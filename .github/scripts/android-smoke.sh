@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Emulator test: install, inject a fake Galaxy Watch ECG, open it in the app via DevTools, screenshot.
 set -x
+set -o pipefail
 PKG=com.feyobas.pulselens
 OUT=smoke; mkdir -p $OUT
 pip install -q websocket-client

@@ -5,13 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>PulseLens EKG HRV</title>
 <meta name="claude:search" content="PulseLens is a mobile ECG and smartwatch stress app. You load an ECG recording, a smartwatch RR/IBI or heart-rate export, or an Apple Health export.xml; a model trained on wrist-wearable stress data estimates stress probability with personal calibration. For ECG files, and it filters the signal, detects R peaks with Pan-Tompkins, and computes SDNN, RMSSD, pNN50, LF/HF, Poincaré SD1/SD2 and sample entropy with a 0–100 stress score. It looks like ECG graph paper with a red trace, bottom tab bar, gauge, charts and a saved history.">
+<script>window.__errs=[];addEventListener('error',e=>__errs.push(String(e.message)));addEventListener('unhandledrejection',e=>__errs.push(String(e.reason&&e.reason.message||e.reason)))</script>
 <meta name="theme-color" content="#d7263d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff6f5,#0b0f14);--card:light-dark(#ffffff,#131a22);--ink:light-dark(#1d1113,#f2ecec);--mute:light-dark(#6e5b5e,#9aa4ae);--line:light-dark(#f1d9d9,#223040);--minor:light-dark(#f8d6d6,#17222d);--major:light-dark(#efabab,#26394a);--acc:light-dark(#d7263d,#ff5a6c);--amber:light-dark(#c97a00,#f0a630);--blue:light-dark(#2563c9,#6aa2ff);--ok:light-dark(#17805a,#3fcf94);--chip:light-dark(#fde9e9,#1b2531)}
+:root{color-scheme:light dark;--bg:#fff6f5;--card:#ffffff;--ink:#1d1113;--mute:#6e5b5e;--line:#f1d9d9;--minor:#f8d6d6;--major:#efabab;--acc:#d7263d;--amber:#c97a00;--blue:#2563c9;--ok:#17805a;--chip:#fde9e9}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b0f14;--card:#131a22;--ink:#f2ecec;--mute:#9aa4ae;--line:#223040;--minor:#17222d;--major:#26394a;--acc:#ff5a6c;--amber:#f0a630;--blue:#6aa2ff;--ok:#3fcf94;--chip:#1b2531}}
+:root[data-theme=dark]{--bg:#0b0f14;--card:#131a22;--ink:#f2ecec;--mute:#9aa4ae;--line:#223040;--minor:#17222d;--major:#26394a;--acc:#ff5a6c;--amber:#f0a630;--blue:#6aa2ff;--ok:#3fcf94;--chip:#1b2531}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
@@ -676,7 +679,11 @@ async function copy(text,label){try{await navigator.clipboard.writeText(text);to
 $('#dlgC').onclick=()=>$('#dlg').classList.remove('on');
 
 /* ---------- native watch bridge (Capacitor app only) ---------- */
-const RH=(()=>{try{const C=window.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform()&&C.isPluginAvailable&&C.isPluginAvailable('PulseLensHealth'))return{api:C.registerPlugin('PulseLensHealth'),os:C.getPlatform()}}catch(e){}return null})();
+const RH=(()=>{try{const C=window.Capacitor,N='PulseLensHealth';
+ if(!C||!C.nativePromise||!(C.isNativePlatform&&C.isNativePlatform())||!(C.PluginHeaders||[]).some(h=>h.name===N))return null;
+ const api={};['isAvailable','requestAuthorization','listEcgs','getEcg','getHeartRates','startWatchMeasurement','getWatches','deleteEcg'].forEach(m=>api[m]=o=>C.nativePromise(N,m,o||{}));
+ api.addListener=(ev,cb)=>C.nativeCallback(N,'addListener',{eventName:ev},d=>{if(d)cb(d)});
+ return{api,os:C.getPlatform()}}catch(e){}return null})();
 const ECLS={1:'Sinüs ritmi',2:'AF',3:'Düşük nabız',4:'Yüksek nabız',5:'Sonuçsuz',6:'Sonuçsuz',100:'Kaydedilemedi'};
 function b64f32(b){const bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const f=new Float32Array(u.buffer,0,u.length>>2);return Float64Array.from(f)}
 const dtTR=ms=>new Date(ms).toLocaleString('tr-TR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});

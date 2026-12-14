@@ -9,7 +9,7 @@ def page():
         except Exception as e: pass
         time.sleep(1)
     raise SystemExit('WebView bulunamadi')
-ws = websocket.create_connection(page(), timeout=30); n = [0]
+ws = websocket.create_connection(page(), timeout=30, suppress_origin=True); n = [0]
 def ev(expr):
     n[0] += 1; ws.send(json.dumps({'id': n[0], 'method': 'Runtime.evaluate', 'params': {'expression': expr, 'returnByValue': True, 'awaitPromise': True}}))
     while True:
@@ -23,10 +23,13 @@ def wait(expr, sec=30):
     return None
 step = sys.argv[1]
 if step == 'list':
-    print('PLUGIN:', ev("!!(window.Capacitor&&Capacitor.isPluginAvailable('PulseLensHealth'))"))
-    print('KART:', wait("(()=>{const c=document.querySelector('#watchCard');return c&&!c.hidden&&document.querySelector('#wList [data-ecg]')?c.innerText:null})()"))
+    print('PLUGIN:', ev("JSON.stringify((window.Capacitor&&Capacitor.PluginHeaders||[]).map(h=>h.name))"))
+    print('JS_HATALARI:', ev("JSON.stringify(window.__errs||[])"))
+    k = wait("(()=>{const c=document.querySelector('#watchCard');return c&&!c.hidden&&document.querySelector('#wList [data-ecg]')?c.innerText:null})()")
+    print('KART:', k)
+    if not k: sys.exit(1)
 elif step == 'open':
     ev("document.querySelector('#wList [data-ecg]').click()")
     r = wait("(()=>{const r=window.__pulselens&&__pulselens.S.res;return r?JSON.stringify({ad:r.name,fs:r.fs,atim:r.m.beats,nabiz:Math.round(r.m.hr),rmssd:Math.round(r.m.rmssd),stres:r.ml&&r.ml.score,mod:r.ml&&(r.ml.personal?'kisisel':'genel'),kural:r.sc.val}):null})()", 40)
-    print('SONUC:', r); print('HATA:', ev("document.querySelector('#err').innerText"))
+    print('SONUC:', r); print('HATA:', ev("document.querySelector('#err').innerText")); print('JS_HATALARI:', ev("JSON.stringify(window.__errs||[])"))
     if not r: sys.exit(1)
