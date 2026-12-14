@@ -1,0 +1,10 @@
+{
+  "name": "pulselens-health",
+  "version": "1.0.0",
+  "description": "PulseLens: Apple Watch ECG/heart rate (HealthKit) and Galaxy Watch ECG (Wear OS Data Layer) bridge",
+  "main": "index.js",
+  "license": "MIT",
+  "files": ["android/src/main/", "android/build.gradle", "ios/Sources", "Package.swift", "index.js"],
+  "capacitor": { "ios": { "src": "ios" }, "android": { "src": "android" } },
+  "peerDependencies": { "@capacitor/core": ">=7.0.0" }
+}

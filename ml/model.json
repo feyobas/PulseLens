@@ -1,0 +1,61 @@
+{
+ "n_windows": 8395,
+ "n_subjects": 55,
+ "datasets": {
+  "StressPredict": 34,
+  "VitaStress": 21
+ },
+ "n_stress": 1940,
+ "window_s": 60,
+ "rule_auc": 0.498,
+ "generic": {
+  "features": [
+   "hr"
+  ],
+  "log": [],
+  "mean": [
+   79.8963
+  ],
+  "scale": [
+   14.01359
+  ],
+  "coef": [
+   0.43861
+  ],
+  "b": -0.04702,
+  "eval": {
+   "auc": 0.612,
+   "within": 0.814,
+   "ba": 0.575,
+   "sens": 0.515,
+   "spec": 0.635,
+   "sp": 0.619,
+   "vs": 0.619
+  }
+ },
+ "personal": {
+  "features": [
+   "hr"
+  ],
+  "log": [],
+  "mean": [
+   0.77867
+  ],
+  "scale": [
+   7.29132
+  ],
+  "coef": [
+   1.049
+  ],
+  "b": -0.17844,
+  "eval": {
+   "auc": 0.766,
+   "within": 0.814,
+   "ba": 0.712,
+   "sens": 0.674,
+   "spec": 0.749,
+   "sp": 0.773,
+   "vs": 0.885
+  }
+ }
+}

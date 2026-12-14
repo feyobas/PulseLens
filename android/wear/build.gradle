@@ -1,0 +1,26 @@
+apply plugin: 'com.android.application'
+
+// Galaxy Watch companion app: measures a 30 s ECG with the Samsung Health Sensor SDK
+// and sends it to the PulseLens phone app over the Wear OS Data Layer.
+// Same applicationId + signing key as the phone app (required by the Data Layer).
+android {
+    namespace "com.feyobas.pulselens.wear"
+    compileSdk rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "com.feyobas.pulselens"
+        minSdkVersion 30
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 1
+        versionName "1.0"
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+}
+
+dependencies {
+    // Download from https://developer.samsung.com/health/sensor/process.html and put it in wear/libs/
+    implementation files('libs/samsung-health-sensor-api.aar')
+    implementation 'com.google.android.gms:play-services-wearable:19.0.0'
+}

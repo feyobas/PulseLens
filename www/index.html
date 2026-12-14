@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PulseLens EKG HRV</title>
+<meta name="claude:search" content="PulseLens is a mobile ECG and smartwatch stress app. You load an ECG recording, a smartwatch RR/IBI or heart-rate export, or an Apple Health export.xml; a model trained on wrist-wearable stress data estimates stress probability with personal calibration. For ECG files, and it filters the signal, detects R peaks with Pan-Tompkins, and computes SDNN, RMSSD, pNN50, LF/HF, Poincaré SD1/SD2 and sample entropy with a 0–100 stress score. It looks like ECG graph paper with a red trace, bottom tab bar, gauge, charts and a saved history.">
+<meta name="theme-color" content="#d7263d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff6f5,#0b0f14);--card:light-dark(#ffffff,#131a22);--ink:light-dark(#1d1113,#f2ecec);--mute:light-dark(#6e5b5e,#9aa4ae);--line:light-dark(#f1d9d9,#223040);--minor:light-dark(#f8d6d6,#17222d);--major:light-dark(#efabab,#26394a);--acc:light-dark(#d7263d,#ff5a6c);--amber:light-dark(#c97a00,#f0a630);--blue:light-dark(#2563c9,#6aa2ff);--ok:light-dark(#17805a,#3fcf94);--chip:light-dark(#fde9e9,#1b2531)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+h1,h2,h3{line-height:1.1;margin:0;letter-spacing:-.01em}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:14px 0}
+.btn{min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:10px 16px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+canvas{display:block;width:100%;touch-action:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+header .wrap{display:flex;align-items:center;gap:10px;height:56px}
+header svg{flex:none}
+header b{font-size:19px;font-weight:800}
+header span{margin-left:auto;font-size:14px}
+</style>
+<header><div class="wrap">
+<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="9" fill="var(--acc)"/><path d="M4 16h6l2-5 3 10 3-14 2 9h6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>
+<b>PulseLens</b><span class="mute" id="hdr">EKG · HRV · Stres</span>
+</div></header>
+
+<main class="wrap">
+
+<!-- ============ ANALİZ ============ -->
+<style>
+.view{display:none}.view.on{display:block}
+#hero{margin:16px -16px 0;position:relative}
+#heroCv{height:min(46vh,340px)}
+#hero .cap{position:absolute;left:16px;bottom:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 10px;font-size:13px}
+#intro h1{font-size:clamp(30px,7.5vw,44px);font-weight:800;margin:18px 0 8px}
+#intro p{margin:0 0 14px;max-width:60ch}
+.acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.acts .btn.pri{grid-column:1/-1}
+.fsrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}
+.chip{min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--chip);font-weight:600}
+.chip[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+#fsIn{width:96px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:8px 10px}
+.fmt{font-size:14px;margin:0;padding-left:18px}
+#busy{display:none;align-items:center;gap:12px;font-weight:600}
+#busy.on{display:flex}
+#busy i{width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--acc);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#err{display:none;border-color:var(--acc);color:var(--acc);font-weight:600}
+</style>
+<section class="view on" id="v-analiz">
+<div id="empty">
+ <div id="hero"><canvas id="heroCv" aria-label="Kayan EKG izi"></canvas><div class="cap mute">Örnek dinlenme EKG'si · 250 Hz</div></div>
+ <div id="intro">
+  <h1>Kalbinin ritmindeki değişkenliği ölç</h1>
+  <p class="mute">EKG kaydını ya da akıllı saat verini yükle. Uygulama atımları bulur, HRV ölçütlerini hesaplar ve 55 kişinin saat verisiyle eğitilmiş modelle stres olasılığını tahmin eder. Veri cihazdan çıkmaz.</p>
+  <div class="card" id="watchCard" hidden></div>
+  <div class="acts">
+   <label class="btn pri" for="file"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>EKG veya saat verisi seç</label>
+   <button class="btn" data-demo="rest">Örnek: dinlenme</button>
+   <button class="btn" data-demo="stress">Örnek: stres</button>
+  </div>
+  <input type="file" id="file" multiple accept=".csv,.txt,.hea,.dat,.xml,text/csv,text/plain,text/xml,application/xml,application/octet-stream" hidden>
+  <div class="card">
+   <b>CSV örnekleme frekansı</b>
+   <div class="fsrow" id="fsChips"></div>
+   <p class="small mute" style="margin:8px 0 0">CSV'de zaman sütunu varsa frekans oradan hesaplanır. WFDB'de .hea dosyasından okunur.</p>
+  </div>
+  <div class="card small">
+   <b>Desteklenen biçimler</b>
+   <ul class="fmt mute">
+    <li>CSV / TXT: <code>ecg</code> başlıklı tek sütun ya da <code>zaman, ecg, …</code></li>
+    <li>WFDB: <code>.hea</code> + <code>.dat</code> birlikte seçilir (PhysioNet, PTB-XL, MIT-BIH; format 16, 212, 80)</li>
+   </ul>
+   <b style="display:block;margin-top:10px">Akıllı saat ve göğüs bandı</b>
+   <ul class="fmt mute">
+    <li>Apple Watch: Sağlık › profil › <i>Tüm sağlık verilerini dışa aktar</i>; zip'i aç, <code>export.xml</code> dosyasını seç</li>
+    <li>RR / IBI dosyası: Polar Sensor Logger, Elite HRV, HRV Logger, Kubios, Empatica <code>IBI.csv</code>, Garmin/Wear OS uygulamalarının RR dışa aktarımı</li>
+    <li>Nabız serisi CSV: <code>zaman, nabız</code> sütunları (Fitbit, Samsung Health, Health Connect dışa aktarımları)</li>
+   </ul>
+  </div>
+ </div>
+</div>
+<div class="card" id="busy"><i></i><span id="busyT">İşleniyor…</span></div>
+<div class="card" id="err"></div>
+<div id="result" hidden></div>
+</section>
+
+<!-- result styles -->
+<style>
+.rec{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.rec h2{font-size:20px;flex:1 1 100%;overflow-wrap:anywhere}
+.rec span{font-size:14px}
+.rec select{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:6px 10px}
+.gauge{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}
+.gauge svg{width:min(100%,340px);height:auto}
+.gauge h3{font-size:26px;font-weight:800;margin-top:2px}
+.gauge p{margin:4px 0 0;max-width:46ch}
+.kp{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.kp div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.kp small{display:block;color:var(--mute);font-size:13px;font-weight:600}
+.kp b{font-size:26px;font-weight:800;line-height:1.15}
+.kp b u{text-decoration:none;font-size:14px;font-weight:600;color:var(--mute);margin-left:3px}
+.kp i{display:block;font-style:normal;font-size:13px;color:var(--mute);line-height:1.35;margin-top:2px}
+.sec{font-size:20px;font-weight:800;margin:24px 0 4px}
+.strip{height:240px;border-radius:12px;background:var(--card)}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.ctrl input[type=range]{flex:1 1 160px;accent-color:var(--acc);min-height:44px}
+.why div{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.2em;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.why div:last-child{border:0}
+.why em{font-style:normal;font-size:13px;color:var(--mute);grid-column:1/-1;margin-top:-4px}
+.bar{height:10px;border-radius:6px;background:var(--chip);overflow:hidden}
+.bar span{display:block;height:100%;background:var(--acc);border-radius:6px}
+.why b{text-align:right}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.warn{border-left:4px solid var(--amber)}
+#watchCard{border:2px solid var(--acc)}
+#watchCard h3{font-size:19px;font-weight:800;margin-bottom:4px}
+.wl{display:grid;gap:8px;margin-top:10px}
+.wl button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px;min-height:52px}
+.wl small{color:var(--mute);font-size:13px}
+.wl em{font-style:normal;font-weight:800;color:var(--acc);grid-row:span 2;align-self:center}
+.mlb{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--chip);color:var(--acc)}
+.days div{display:grid;grid-template-columns:5.2em minmax(0,1fr) 2.6em;gap:8px;align-items:center;margin:5px 0;font-size:14px}
+.hours{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px;align-items:end;height:120px;margin-top:8px}
+.hours span{border-radius:3px 3px 0 0;background:var(--acc);min-height:2px}
+.hl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));font-size:13px;color:var(--mute);margin-top:4px}
+.hl span:last-child{text-align:right}
+</style>
+
+<!-- ============ GRAFİKLER ============ -->
+<style>
+.ch{height:230px}
+.ch-h{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.ch-h h3{font-size:17px;font-weight:800}
+.ch-h span{font-size:13px;color:var(--mute)}
+.none{padding:40px 8px;text-align:center}
+</style>
+<section class="view" id="v-grafik">
+ <h2 class="sec">Grafikler</h2>
+ <div id="gNone" class="card none mute">Önce bir kayıt analiz et ya da geçmişten bir analiz aç.</div>
+ <div id="gAll" hidden>
+  <div class="card"><div class="ch-h"><h3>Takogram</h3><span>RR aralığı · zaman</span></div><canvas class="ch" id="cTach"></canvas></div>
+  <div class="card"><div class="ch-h"><h3>Poincaré</h3><span id="pcInfo"></span></div><canvas class="ch" id="cPoin" style="height:300px"></canvas></div>
+  <div class="card"><div class="ch-h"><h3>RR histogramı</h3><span>20 ms kutular</span></div><canvas class="ch" id="cHist"></canvas></div>
+  <div class="card"><div class="ch-h"><h3>Güç spektrumu</h3><span id="psdInfo"></span></div><canvas class="ch" id="cPsd"></canvas></div>
+ </div>
+</section>
+
+<!-- ============ GEÇMİŞ ============ -->
+<style>
+.hi{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;align-items:center}
+.hi>b,.hi>small{grid-column:2}
+.badge{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-weight:800;font-size:19px;color:#fff;grid-row:span 2}
+.hi b{overflow-wrap:anywhere}
+.hi small{color:var(--mute);font-size:13px}
+.hi .acts2{grid-column:1/-1;display:flex;gap:8px;margin-top:8px}
+.hi .acts2 .btn{flex:1;min-height:44px}
+.trend div{display:grid;grid-template-columns:8.5em minmax(0,1fr) 2.6em;gap:8px;align-items:center;margin:6px 0;font-size:14px}
+</style>
+<section class="view" id="v-gecmis">
+ <h2 class="sec">Geçmiş</h2>
+ <p class="mute small" style="margin:0">Analizler yalnızca bu cihazda saklanır.</p>
+ <div id="hNone" class="card none mute">Henüz kayıtlı analiz yok.</div>
+ <div id="hTrend" class="card trend" hidden></div>
+ <div id="hList"></div>
+ <div class="row2" id="hActs" hidden><button class="btn" id="hCopy">Tümünü kopyala (JSON)</button><button class="btn" id="hClear">Geçmişi temizle</button></div>
+</section>
+
+<!-- ============ BİLGİ ============ -->
+<style>
+.steps{display:grid;gap:8px;margin:10px 0}
+.steps div{display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:10px;align-items:start}
+.steps b.n{width:2.2em;height:2.2em;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#fff;font-size:14px}
+.gl dt{font-weight:800;margin-top:10px}.gl dd{margin:0;color:var(--mute);font-size:15px}
+.th{width:100%;border-collapse:collapse;font-size:14px}.th td,.th th{border-bottom:1px solid var(--line);padding:7px 4px;text-align:left}
+</style>
+<section class="view" id="v-bilgi">
+ <h2 class="sec">Nasıl çalışır</h2>
+ <div class="card steps" id="steps"></div>
+ <div class="card"><b>Yapay zekâ stres modeli</b>
+  <p class="small mute" style="margin:4px 0 10px">Bilekten ölçülen gerçek veriyle eğitildi: Stress-Predict (Empatica E4, 34 kişi: Stroop testi, mülakat) ve VitaStress (Corsano CardioWatch, 21 kişi: bilişsel görev, topluluk önünde konuşma). Toplam 102.194 kalp atımı, 58 saat, 8.395 adet 60 sn pencere. Değerlendirme kişiye göre ayrılmış çapraz doğrulama: model test edilen kişiyi hiç görmedi.</p>
+  <div class="trend" id="mlBars"></div>
+  <p class="small mute" style="margin:10px 0 0">Bulgu: Bilek verisinde 13 HRV ölçütünün tamamı, nabzın kişisel normale göre artışından fazla bilgi taşımadı (AUC 0,756 ve 0,766). Bu yüzden model sade tutuldu: dinlenik nabzın kişisel normalden sapması. Duyarlılık %67, özgüllük %75.</p></div>
+ <div class="card"><b>Klasik kural skoru (0–100)</b>
+  <p class="small mute" style="margin:4px 0 8px">Projedeki kural tabanlı skorla aynı eşikler. Puanlar toplanır, 100'de kesilir. 0–30 düşük, 31–70 orta, 71+ yüksek.</p>
+  <div class="scroll"><table class="th"><thead><tr><th>Ölçüt</th><th>Yüksek puan</th><th>Orta</th><th>Düşük</th></tr></thead><tbody id="rules"></tbody></table></div>
+ </div>
+ <div class="card"><b>Ölçütler</b><dl class="gl" id="gloss"></dl></div>
+ <div class="card warn small"><b>Tıbbi cihaz değildir.</b> Araştırma ve eğitim amaçlıdır; teşhis veya tedavi kararı için kullanılmaz. Göğüs ağrısı, çarpıntı ya da bayılma gibi şikâyetlerde doktora başvurun.</div>
+ <p class="small mute">Kaynak proje: <a href="https://github.com/feyobas/ECGData" style="color:var(--acc)">github.com/feyobas/ECGData</a></p>
+</section>
+</main>
+
+<!-- ============ NAV + TOAST + DIALOG ============ -->
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:0 6px}
+nav button{border:0;background:none;min-height:64px;display:grid;justify-items:center;align-content:center;gap:2px;font-size:13px;font-weight:700;color:var(--mute)}
+nav button[aria-current=page]{color:var(--acc)}
+#toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;font-size:15px;transition:.25s;pointer-events:none;z-index:9;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#dlg{position:fixed;inset:0;background:rgb(0 0 0/.45);display:none;align-items:end;justify-content:center;z-index:10;padding:16px}
+#dlg.on{display:flex}
+#dlg .card{width:min(640px,100%);margin:0}
+#dlg textarea{width:100%;height:42vh;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:13px/1.4 ui-monospace,Menlo,monospace;padding:10px}
+</style>
+<nav aria-label="Bölümler"><div class="wrap" id="nav"></div></nav>
+<div id="toast" role="status"></div>
+<div id="dlg"><div class="card"><b id="dlgT">Kopyala</b><p class="small mute" style="margin:4px 0 8px">Pano erişimi yok; metni seçip kopyalayabilirsin.</p><textarea id="dlgX" readonly></textarea><button class="btn pri" id="dlgC" style="width:100%;margin-top:10px">Kapat</button></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(v,d=1)=>v==null||!isFinite(v)?'—':v.toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const S={rec:null,res:null,win:10,t0:0,fs:250,lead:0};
+
+/* ---------- storage ---------- */
+const KEY='pulselens.history.v1';
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}};
+const save=h=>{try{localStorage.setItem(KEY,JSON.stringify(h));return true}catch(e){return false}};
+try{const f=+localStorage.getItem('pulselens.fs');if(f>0)S.fs=f}catch(e){}
+
+/* ---------- colors ---------- */
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+const C=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color};
+const alpha=(c,a)=>c.replace(/^rgb\(([^)]+)\)$/,`rgba($1,${a})`);
+
+/* ---------- DSP: Butterworth biquads, zero-phase ---------- */
+const Q4=[0.5411961,1.3065630];
+function bq(type,fc,fs,Q){const w=2*Math.PI*fc/fs,c=Math.cos(w),s=Math.sin(w),a=s/(2*Q),a0=1+a;let b0,b1;
+ if(type==='lp'){b0=(1-c)/2;b1=1-c}else{b0=(1+c)/2;b1=-(1+c)}return[b0/a0,b1/a0,b0/a0,-2*c/a0,(1-a)/a0]}
+function runBq(x,k){const[b0,b1,b2,a1,a2]=k,n=x.length,y=new Float64Array(n);
+ const g=(b0+b1+b2)/(1+a1+a2);let x1=x[0],x2=x[0],y1=x[0]*g,y2=y1;
+ for(let i=0;i<n;i++){const v=x[i],o=b0*v+b1*x1+b2*x2-a1*y1-a2*y2;x2=x1;x1=v;y2=y1;y1=o;y[i]=o}return y}
+function filtfilt(x,secs,pad){const n=x.length;pad=Math.min(pad,n-1);const m=n+2*pad;let y=new Float64Array(m);
+ for(let i=0;i<pad;i++){y[i]=2*x[0]-x[pad-i];y[m-1-i]=2*x[n-1]-x[n-2-(pad-1-i)]}
+ y.set(x,pad);
+ for(const k of secs)y=runBq(y,k);y.reverse();for(const k of secs)y=runBq(y,k);y.reverse();
+ return y.slice(pad,pad+n)}
+function bandpass(x,fs,lo,hi,order4=true){const qs=order4?Q4:[Math.SQRT1_2],secs=[];
+ qs.forEach(q=>secs.push(bq('hp',lo,fs,q)));qs.forEach(q=>secs.push(bq('lp',Math.min(hi,fs*.45),fs,q)));
+ return filtfilt(x,secs,Math.round(fs*3))}
+function median(a){const b=Float64Array.from(a).sort(),n=b.length;return n?(n%2?b[n>>1]:(b[n/2-1]+b[n/2])/2):NaN}
+function pct(a,p){const b=Float64Array.from(a).sort();return b[Math.min(b.length-1,Math.max(0,Math.round(p*(b.length-1))))]}
+
+/* ---------- Pan-Tompkins R detection ---------- */
+function detectR(y,fs){
+ const n=y.length,bp=bandpass(y,fs,5,15,false),d=new Float64Array(n),sq=new Float64Array(n),mi=new Float64Array(n);
+ for(let i=2;i<n-2;i++){d[i]=(2*bp[i+1]+bp[i+2]-bp[i-2]-2*bp[i-1])*fs/8;sq[i]=d[i]*d[i]}
+ const W=Math.max(3,Math.round(.15*fs)),h=W>>1;let acc=0;
+ for(let i=0;i<n+h;i++){if(i<n)acc+=sq[i];if(i-W>=0)acc-=sq[i-W];const j=i-h;if(j>=0&&j<n)mi[j]=acc/W}
+ const refr=Math.round(.25*fs);let cand=[];
+ for(let i=1;i<n-1;i++)if(mi[i]>mi[i-1]&&mi[i]>=mi[i+1]){const l=cand[cand.length-1];
+  if(l&&i-l.i<refr){if(mi[i]>l.a)cand[cand.length-1]={i,a:mi[i]}}else cand.push({i,a:mi[i]})}
+ const slope=i=>{let m=0;for(let k=Math.max(0,i-h);k<Math.min(n,i+h);k++)m=Math.max(m,Math.abs(d[k]));return m};
+ const L=Math.min(n,2*fs);let mx=0,mean=0;for(let i=0;i<L;i++){mx=Math.max(mx,mi[i]);mean+=mi[i]}mean/=L;
+ let spki=.25*mx,npki=.5*mean,qrs=[],rrs=[],last=-1e9,lastSl=0,pend=[];
+ const accept=(c,sb)=>{qrs.push(c.i);if(last>0){rrs.push(c.i-last);if(rrs.length>8)rrs.shift()}last=c.i;lastSl=slope(c.i);
+  spki=sb?.25*c.a+.75*spki:.125*c.a+.875*spki;pend=[]};
+ for(const c of cand){
+  let thr=npki+.25*(spki-npki);
+  const rrAvg=rrs.length?rrs.reduce((s,v)=>s+v,0)/rrs.length:0;
+  if(rrAvg&&c.i-last>1.66*rrAvg&&pend.length){const b=pend.filter(p=>p.a>thr*.5&&p.i-last>refr).sort((a,b)=>b.a-a.a)[0];if(b)accept(b,true);thr=npki+.25*(spki-npki)}
+  if(c.a>thr){
+   if(c.i-last<.36*fs&&slope(c.i)<.5*lastSl){npki=.125*c.a+.875*npki;continue}
+   accept(c,false)}
+  else{npki=.125*c.a+.875*npki;pend.push(c)}
+ }
+ /* refine on the filtered ECG */
+ const w=Math.round(.08*fs);let up=0;
+ const ext=qrs.map(i=>{let hi=-1e9,lo=1e9,ih=i,il=i;for(let k=Math.max(0,i-w);k<=Math.min(n-1,i+w);k++){if(y[k]>hi){hi=y[k];ih=k}if(y[k]<lo){lo=y[k];il=k}}if(hi>=-lo)up++;return[ih,il]});
+ const pol=up>=qrs.length/2?0:1;let R=[];
+ for(const e of ext){const p=e[pol];if(R.length&&p-R[R.length-1]<refr){const q=R[R.length-1];if(Math.abs(y[p])>Math.abs(y[q]))R[R.length-1]=p}else R.push(p)}
+ return{R,inv:pol===1}
+}
+
+/* ---------- HRV ---------- */
+function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
+ for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let k=0;k<len/2;k++){const p=i+k,q=p+len/2,tr=re[q]*cr-im[q]*ci,ti=re[q]*ci+im[q]*cr;re[q]=re[p]-tr;im[q]=im[p]-ti;re[p]+=tr;im[p]+=ti;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}}
+function welch(x,fs){const N=x.length,seg=Math.min(N,256),step=seg>>1,nfft=1024,w=new Float64Array(seg);let U=0;
+ for(let i=0;i<seg;i++){w[i]=.5-.5*Math.cos(2*Math.PI*i/(seg-1));U+=w[i]*w[i]}
+ const P=new Float64Array(nfft/2+1);let K=0;
+ for(let s=0;s+seg<=N;s+=step){const re=new Float64Array(nfft),im=new Float64Array(nfft);let m=0;for(let i=0;i<seg;i++)m+=x[s+i];m/=seg;
+  for(let i=0;i<seg;i++)re[i]=(x[s+i]-m)*w[i];fft(re,im);for(let k=0;k<=nfft/2;k++)P[k]+=(re[k]*re[k]+im[k]*im[k]);K++}
+ const f=new Float64Array(nfft/2+1);for(let k=0;k<=nfft/2;k++){f[k]=k*fs/nfft;P[k]=P[k]/K/(fs*U)*(k&&k<nfft/2?2:1)}return{f,P}}
+function band(f,P,a,b){let s=0;for(let k=1;k<f.length;k++){const x0=f[k-1],x1=f[k];if(x1<=a||x0>=b)continue;const lo=Math.max(a,x0),hi=Math.min(b,x1),t=(lo-x0)/(x1-x0),u=(hi-x0)/(x1-x0);s+=(hi-lo)*((P[k-1]+(P[k]-P[k-1])*t)+(P[k-1]+(P[k]-P[k-1])*u))/2}return s}
+function sampen(x,m=2){x=x.slice(-1500);const n=x.length;if(n<20)return null;const mu=x.reduce((a,b)=>a+b,0)/n,sd=Math.sqrt(x.reduce((a,b)=>a+(b-mu)**2,0)/n),r=.2*sd;let A=0,B=0;
+ for(let i=0;i<n-m;i++)for(let j=i+1;j<n-m;j++){let ok=true;for(let k=0;k<m;k++)if(Math.abs(x[i+k]-x[j+k])>r){ok=false;break}if(ok){B++;if(Math.abs(x[i+m]-x[j+m])<=r)A++}}
+ return A&&B?-Math.log(A/B):null}
+const sd=a=>{const n=a.length,m=a.reduce((s,v)=>s+v,0)/n;return Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/n)};
+
+function cleanRR(rrMs){const n=rrMs.length,ok=new Array(n).fill(false);
+ for(let i=0;i<n;i++){const r=rrMs[i];if(r<300||r>2000)continue;const loc=rrMs.slice(Math.max(0,i-5),i+6).filter(v=>v>=300&&v<=2000);ok[i]=Math.abs(r-median(loc))/median(loc)<=.2}return ok}
+function hrv(rrMs,tEnd,cg){ // rrMs: RR in ms; tEnd: time (s) at end of each RR; cg[i]: beat i directly follows beat i-1
+ const n=rrMs.length,ok=cleanRR(rrMs);
+ const nn=rrMs.filter((_,i)=>ok[i]),tt=tEnd.filter((_,i)=>ok[i]),dif=[];
+ for(let i=0;i<n-1;i++)if(ok[i]&&ok[i+1]&&(!cg||cg[i+1]))dif.push(rrMs[i+1]-rrMs[i]);
+ if(nn.length<10||dif.length<5)return{ok,nn,err:'Yeterli temiz ve ardışık atım bulunamadı (en az 10 gerekir).'};
+ const mean=nn.reduce((a,b)=>a+b,0)/nn.length,sdnn=sd(nn),rmssd=Math.sqrt(dif.reduce((a,b)=>a+b*b,0)/dif.length),
+  pnn50=100*dif.filter(d=>Math.abs(d)>50).length/dif.length,sdd=sd(dif),sd1=Math.SQRT1_2*sdd,sd2=Math.sqrt(Math.max(0,2*sdnn*sdnn-.5*sdd*sdd));
+ const hr=nn.map(v=>60000/v);
+ let freq=null;const dur=tt[tt.length-1]-tt[0],cover=nn.reduce((a,b)=>a+b,0)/1000/Math.max(1,dur);
+ if(dur>=60&&cover>.8){const fs=4,N=Math.floor(dur*fs),xi=new Float64Array(N);let j=0;
+  for(let i=0;i<N;i++){const t=tt[0]+i/fs;while(j<tt.length-2&&tt[j+1]<t)j++;const u=(t-tt[j])/(tt[j+1]-tt[j]);xi[i]=nn[j]+(nn[j+1]-nn[j])*Math.min(1,Math.max(0,u))}
+  let sx=0,sy=0,sxx=0,sxy=0;for(let i=0;i<N;i++){sx+=i;sy+=xi[i];sxx+=i*i;sxy+=i*xi[i]}const b=(N*sxy-sx*sy)/(N*sxx-sx*sx),a=(sy-b*sx)/N;for(let i=0;i<N;i++)xi[i]-=a+b*i;
+  const{f,P}=welch(xi,fs),vlf=band(f,P,.0033,.04),lf=band(f,P,.04,.15),hf=band(f,P,.15,.4);
+  freq={f:Array.from(f.filter(v=>v<=.5)),P:Array.from(P.slice(0,f.filter(v=>v<=.5).length)),vlf,lf,hf,total:vlf+lf+hf,lfhf:hf>0?lf/hf:null,short:dur<120}}
+ return{ok,nn,mean,hr:60000/mean,hrMin:Math.min(...hr),hrMax:Math.max(...hr),sdnn,rmssd,pnn50,sd1,sd2,sampen:sampen(nn),freq,dur,cover,beats:n+1,clean:100*nn.length/n}
+}
+
+/* ---------- ML stress model (trained on 55 people, wrist wearables) ---------- */
+const ML={g:{m:79.8963,s:14.01359,c:0.43861,b:-0.04702},p:{m:0.77867,s:7.29132,c:1.049,b:-0.17844},
+ ev:{subj:55,sp:34,vs:21,win:8395,stress:1940,beats:102194,hours:58,rule:.498,pAuc:.766,pWithin:.814,pSens:.674,pSpec:.749,pSP:.773,pVS:.885,gAuc:.612,hrvAll:.756}};
+const sig=z=>1/(1+Math.exp(-z));
+const pGen=hr=>sig(ML.g.c*(hr-ML.g.m)/ML.g.s+ML.g.b);
+const pPer=(hr,base)=>sig(ML.p.c*((hr-base)-ML.p.m)/ML.p.s+ML.p.b);
+const BKEY='pulselens.base.v1';
+const baseLoad=()=>{try{return JSON.parse(localStorage.getItem(BKEY))||{}}catch(e){return{}}};
+function baseSave(id,hrs){const b=baseLoad();delete b[id];b[id]=hrs.map(v=>Math.round(v*10)/10);let ks=Object.keys(b);
+ while(ks.length>1&&ks.reduce((a,k)=>a+b[k].length,0)>6000){delete b[ks[0]];ks.shift()}try{localStorage.setItem(BKEY,JSON.stringify(b))}catch(e){}}
+function windowsHR(rr,te,cg){const out=[],n=rr.length;if(n<15)return out;const T0=te[0]-rr[0]/1000,T1=te[n-1];let j0=0;
+ if(T1-T0<60){if(T1-T0<20)return out;const ok=cleanRR(rr),nn=rr.filter((_,i)=>ok[i]);if(nn.length<15)return out;return[{t:0,hr:60000/(nn.reduce((a,b)=>a+b,0)/nn.length),short:true}]}
+ for(let a=T0;a+60<=T1+1e-9;a+=10){while(j0<n&&te[j0]<a)j0++;let j1=j0;while(j1<n&&te[j1]<a+60)j1++;if(j1-j0<20)continue;
+  const seg=rr.slice(j0,j1),ok=cleanRR(seg);let pairs=0,sum=0,c=0;for(let i=0;i<seg.length;i++){if(ok[i]){sum+=seg[i];c++}if(i&&ok[i]&&ok[i-1]&&(!cg||cg[j0+i]))pairs++}
+  if(c<20||pairs<10)continue;out.push({t:a-T0,hr:60000/(sum/c)})}
+ return out}
+function mlAssess(rr,te,cg,id,keep){const W=windowsHR(rr,te,cg);if(!W.length)return null;
+ const st=baseLoad();delete st[id];const hist=Object.values(st).flat(),all=hist.concat(W.map(w=>w.hr)),personal=all.length>=20,base=personal?median(all):null;
+ W.forEach(w=>w.p=personal?pPer(w.hr,base):pGen(w.hr));
+ const p=W.reduce((a,w)=>a+w.p,0)/W.length;if(keep)baseSave(id,W.map(w=>w.hr));
+ return{W,p,score:Math.round(p*100),personal,base,hr:median(W.map(w=>w.hr)),nHist:hist.length,frac:W.filter(w=>w.p>.5).length/W.length}}
+const mlLevel=v=>v<=35?{t:'Düşük stres',c:'--ok'}:v<=60?{t:'Orta stres',c:'--amber'}:{t:'Yüksek stres',c:'--acc'};
+
+/* ---------- stress score (repo rules) ---------- */
+const RULES=[
+ {k:'sdnn',l:'SDNN',u:'ms',max:25,f:v=>v<50?0:v<=100?1:2,pts:[25,15,5],t:['< 50 ms → 25','50–100 → 15','> 100 → 5'],why:['Toplam değişkenlik düşük','Toplam değişkenlik orta','Toplam değişkenlik yüksek']},
+ {k:'rmssd',l:'RMSSD',u:'ms',max:25,f:v=>v<15?0:v<=30?1:2,pts:[25,15,5],t:['< 15 ms → 25','15–30 → 15','> 30 → 5'],why:['Parasempatik (vagal) etki zayıf','Vagal etki orta','Vagal etki güçlü']},
+ {k:'pnn50',l:'pNN50',u:'%',max:20,f:v=>v<10?0:v<=20?1:2,pts:[20,10,5],t:['< %10 → 20','%10–20 → 10','> %20 → 5'],why:['Ardışık atımlar arası büyük farklar seyrek','Büyük farklar ara sıra','Büyük farklar sık']},
+ {k:'lfhf',l:'LF/HF',u:'',max:20,f:v=>v>2?0:v>=.5?1:2,pts:[20,10,5],t:['> 2 → 20','0,5–2 → 10','< 0,5 → 5'],why:['Sempatik baskınlık','Denge','Parasempatik baskınlık']},
+ {k:'total',l:'Toplam güç',u:'ms²',max:10,f:v=>v<500?0:v<=1000?1:2,pts:[10,5,0],t:['< 500 ms² → 10','500–1000 → 5','> 1000 → 0'],why:['Spektral güç düşük','Spektral güç orta','Spektral güç yüksek']}
+];
+function score(m){const v={sdnn:m.sdnn,rmssd:m.rmssd,pnn50:m.pnn50,lfhf:m.freq?.lfhf,total:m.freq?.total};let s=0,used=0,parts=[];
+ for(const r of RULES){const x=v[r.k];if(x==null||!isFinite(x)){parts.push({r,x:null,p:null});continue}const lvl=r.f(x),p=r.pts[lvl];s+=p;used+=r.max;parts.push({r,x,p,lvl})}
+ const val=used?Math.round(Math.min(100,s*100/used)):null;return{val,parts,partial:used<100}}
+const level=v=>v<=30?{t:'Düşük stres',c:'--ok',d:'HRV ölçütleri dinlenmiş, parasempatik etkinin belirgin olduğu bir tabloya işaret ediyor.'}:v<=70?{t:'Orta stres',c:'--amber',d:'Ölçütler karışık: bazıları düşük değişkenlik, bazıları dengeli bir otonom yapı gösteriyor.'}:{t:'Yüksek stres',c:'--acc',d:'Kalp atımları arası değişkenlik düşük ve sempatik etki baskın görünüyor.'};
+
+/* ---------- file parsing ---------- */
+function parseCSV(text){
+ const lines=text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);if(!lines.length)throw Error('Dosya boş.');
+ const sep=[',',';','\t',' '].map(s=>[s,lines[0].split(s).length]).sort((a,b)=>b[1]-a[1])[0][0];
+ const split=l=>l.split(sep===' '?/\s+/:sep).map(s=>s.trim().replace(/^"|"$/g,''));
+ let head=split(lines[0]),start=0;const isNum=s=>s!==''&&!isNaN(+s.replace(',','.'));
+ if(!head.every(isNum)){start=1}else head=head.map((_,i)=>'sütun '+(i+1));
+ const rows=[];for(let i=start;i<lines.length;i++){const r=split(lines[i]).map(s=>s===''?NaN:+(sep===','?s:s.replace(',','.')));if(r.some(v=>isFinite(v)))rows.push(r)}
+ const nc=head.length;let ecg=head.findIndex(h=>/ecg|ekg|mlii|ii|lead|signal|sinyal|val/i.test(h)&&!/time|zaman|sec|ms/i.test(h)),tc=head.findIndex(h=>/time|zaman|^t$|sec|ms/i.test(h));
+ if(nc===1)ecg=0;if(ecg<0)ecg=nc>1&&tc===0?1:0;
+ const x=new Float64Array(rows.length);for(let i=0;i<rows.length;i++)x[i]=rows[i][ecg];
+ let fs=null;if(tc>=0&&rows.length>10){const dt=median(rows.slice(1,200).map((r,i)=>r[tc]-rows[i][tc]));if(dt>0){fs=1/dt;if(/ms/i.test(head[tc])||fs<5)fs=1000/dt}}
+ for(let i=0;i<x.length;i++)if(!isFinite(x[i]))x[i]=i?x[i-1]:0;
+ if(fs&&Math.abs(fs-Math.round(fs))/fs<.003)fs=Math.round(fs);return{leads:[{name:head[ecg],x}],fs:fs?Math.round(fs*100)/100:null}
+}
+function parseWFDB(hea,dats){
+ const L=hea.split(/\r?\n/).map(l=>l.trim()).filter(l=>l&&!l.startsWith('#')),h=L[0].split(/\s+/),ns=+h[1],fs=parseFloat((h[2]||'250').split('/')[0]),nsamp=+h[3]||0;
+ const sig=L.slice(1,1+ns).map(l=>{const p=l.split(/\s+/),fm=parseInt(p[1]),g=(p[2]||'200').match(/^([\d.eE+-]+)(?:\(([-\d]+)\))?/)||[];const zero=+(p[4]||0);
+  return{file:p[0],fmt:fm,gain:+g[1]||200,base:g[2]!=null?+g[2]:zero,name:p[8]||('Kanal '+(ns>1?'':'1'))}});
+ const groups={};sig.forEach((s,i)=>(groups[s.file]=groups[s.file]||[]).push(i));const out=new Array(ns);
+ for(const[file,idx]of Object.entries(groups)){const buf=dats[file]||dats[Object.keys(dats).find(k=>k.toLowerCase()===file.toLowerCase())];if(!buf)throw Error(`${file} bulunamadı; .dat dosyasını da seç.`);
+  const fm=sig[idx[0]].fmt,k=idx.length,dv=new DataView(buf),raw=idx.map(()=>[]);
+  if(fm===16){const n=Math.floor(buf.byteLength/2/k);for(let i=0;i<n;i++)for(let c=0;c<k;c++)raw[c].push(dv.getInt16((i*k+c)*2,true))}
+  else if(fm===212){const b=new Uint8Array(buf);let c=0;for(let i=0;i+2<b.length;i+=3){let s1=b[i]|((b[i+1]&15)<<8),s2=b[i+2]|((b[i+1]>>4)<<8);if(s1>2047)s1-=4096;if(s2>2047)s2-=4096;raw[c].push(s1);c=(c+1)%k;raw[c].push(s2);c=(c+1)%k}}
+  else if(fm===80){const b=new Uint8Array(buf);for(let i=0;i<b.length;i++)raw[i%k].push(b[i]-128)}
+  else throw Error(`WFDB format ${fm} desteklenmiyor (16, 212, 80 destekli).`);
+  idx.forEach((si,c)=>{const s=sig[si];let r=raw[c];if(nsamp)r=r.slice(0,nsamp);const x=new Float64Array(r.length);for(let i=0;i<r.length;i++)x[i]=(r[i]-s.base)/s.gain;out[si]={name:s.name,x}})}
+ return{leads:out,fs}
+}
+
+/* ---------- smartwatch data ---------- */
+function parseTime(v){if(v==null||v==='')return NaN;const x=+v;if(isFinite(x)&&/^[-\d.eE+]+$/.test(v.trim()))return x>1e12?x/1000:x;
+ let s=v.trim().replace(/^(\d{4}-\d\d-\d\d) (\d\d:\d\d(:\d\d(\.\d+)?)?)/,'$1T$2').replace(/ ?([+-]\d\d):?(\d\d)$/,'$1:$2');const d=Date.parse(s);return isFinite(d)?d/1000:NaN}
+function rrSession(name,rr,t){ // rr ms, t: beat times in s (NaN allowed)
+ const n=rr.length,hasT=t&&t.filter(isFinite).length>n*.9;let te=new Array(n),cg=new Array(n).fill(true);cg[0]=false;
+ if(hasT){const t0=t.find(isFinite);for(let i=0;i<n;i++){te[i]=(isFinite(t[i])?t[i]:te[i-1]+rr[i]/1000)-t0+rr[0]/1000;if(i){const d=te[i]-te[i-1];cg[i]=d>=0&&d<=Math.max(2,1.5*rr[i]/1000)}}
+  const o=[...te.keys()].sort((a,b)=>te[a]-te[b]);if(o.some((v,i)=>v!==i)){rr=o.map(i=>rr[i]);te=o.map(i=>te[i]);cg=o.map(i=>cg[i]);cg[0]=false}}
+ else{let c=0;for(let i=0;i<n;i++){c+=rr[i]/1000;te[i]=c}}
+ return{kind:'rr',name,rr,te,cg}}
+function parseWatchCSV(text,name){
+ const L=text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);if(L.length<5)return null;
+ if(/^[\d.]+\s*,\s*IBI/i.test(L[0])){const t0=parseFloat(L[0]),rr=[],t=[];for(const l of L.slice(1)){const[a,b]=l.split(',').map(Number);if(isFinite(a)&&isFinite(b)){t.push(t0+a);rr.push(b*1000)}}return rrSession(name,rr,t)}
+ const sep=[',',';','\t'].map(c=>[c,L[0].split(c).length]).sort((a,b)=>b[1]-a[1])[0];const sp=sep[1]>1?sep[0]:/\s+/;
+ const split=l=>l.split(sp).map(x=>x.trim().replace(/^"|"$/g,''));let H=split(L[0]),start=1;const num=x=>x!==''&&isFinite(+x.replace(',','.'));
+ if(H.every(num)){start=0;H=H.map(()=>'')}
+ const f=re=>H.findIndex(h=>re.test(h));let ri=f(/(^|[^a-z])(rr|ibi|nn)([^a-z]|$)|interval|r-r|inter.?beat/i),hi=f(/heart.?rate|^hr\b|bpm|nab[ıi]z|^value$|^heart_rate/i),ti=f(/time|date|stamp|zaman|tarih/i);
+ const rows=L.slice(start).map(split);const col=i=>rows.map(r=>r[i]);
+ if(ri<0&&hi<0){const nc=H.length;if(nc>2)return null;
+  const vi=nc===1?0:1;if(nc===2&&ti<0)ti=0;const v=col(vi).map(x=>+x.replace(',','.')).filter(isFinite);if(v.length<20)return null;const md=median(v);
+  if(md>=250&&md<=2500||md>=.25&&md<=2.5){if(nc===1&&!start){ // single numeric column: ECG or RR? RR is weakly autocorrelated sample-to-sample
+    const a=v.slice(0,3000),m=a.reduce((x,y)=>x+y,0)/a.length;let num=0,den=0;for(let i=0;i<a.length;i++){den+=(a[i]-m)**2;if(i)num+=(a[i]-m)*(a[i-1]-m)}if(num/den>.97)return null}
+   ri=vi}else if(md>=30&&md<=220&&ti>=0)hi=vi;else return null}
+ const tv=ti>=0?col(ti).map(parseTime):null;
+ if(ri>=0){let rr=col(ri).map(x=>+x.replace(',','.'));const md=median(rr.filter(isFinite));if(md<5)rr=rr.map(x=>x*1000);
+  const keep=rr.map(isFinite);return rrSession(name,rr.filter((_,i)=>keep[i]),tv?tv.filter((_,i)=>keep[i]):null)}
+ const pts=[];col(hi).forEach((x,i)=>{const hr=+x.replace(',','.');if(isFinite(hr))pts.push({t:tv&&isFinite(tv[i])?tv[i]*1000:i*60000,hr,act:null})});
+ return{kind:'hr',name,pts}}
+async function parseApple(file){const CH=8<<20,pts=[],re=/<Record type="HKQuantityTypeIdentifierHeartRate"([^>]*?)(\/>|>([\s\S]*?)<\/Record>)/g;let rest='';
+ const ad=s=>Date.parse(s.replace(/^(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d) ?([+-]\d\d)(\d\d)$/,'$1T$2$3:$4'));
+ for(let off=0;off<file.size;off+=CH){const txt=rest+await file.slice(off,off+CH).text(),last=off+CH>=file.size,cut=last?txt.length:Math.max(0,txt.lastIndexOf('<Record'));
+  const body=txt.slice(0,cut);rest=txt.slice(cut);re.lastIndex=0;let m;
+  while((m=re.exec(body))){const a=m[1],d=/startDate="([^"]+)"/.exec(a),v=/value="([\d.]+)"/.exec(a);if(!d||!v)continue;let act=null;
+   if(m[3]){const c=/HeartRateMotionContext" value="(\d)"/.exec(m[3]);if(c)act=c[1]==='2'?true:c[1]==='1'?false:null}pts.push({t:ad(d[1]),hr:+v[1],act})}
+  busy(true,`Apple Sağlık verisi okunuyor… %${Math.round(Math.min(1,(off+CH)/file.size)*100)} · ${pts.length.toLocaleString('tr-TR')} nabız ölçümü`);await tick()}
+ if(!pts.length)throw Error('Dosyada nabız (HeartRate) kaydı bulunamadı. Apple Sağlık > Profil > Tüm sağlık verilerini dışa aktar ile alınan export.xml gerekir.');
+ return{kind:'hr',name:'Apple Sağlık',pts:pts.filter(p=>isFinite(p.t))}}
+function hrSummary(d){
+ const pts=d.pts.filter(p=>p.hr>=30&&p.hr<=220).sort((a,b)=>a.t-b.t);if(pts.length<20)throw Error('Kişisel kalibrasyon için en az 20 nabız ölçümü gerekir.');
+ const sed=pts.filter(p=>p.act===false);let base=median((sed.length>=20?sed:pts).map(p=>p.hr));
+ pts.forEach(p=>p.active=p.act===true||(p.act==null&&p.hr>1.35*base));const rest=pts.filter(p=>!p.active);base=median(rest.map(p=>p.hr));
+ rest.forEach(p=>p.p=pPer(p.hr,base));const key=t=>{const x=new Date(t);return`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`};
+ const dm=new Map(),hs=Array.from({length:24},()=>[0,0]);for(const p of rest){const k=key(p.t),e=dm.get(k)||[0,0];e[0]+=p.p;e[1]++;dm.set(k,e);const h=new Date(p.t).getHours();hs[h][0]+=p.p;hs[h][1]++}
+ const days=[...dm].map(([k,[s,n]])=>[k,s/n,n]).slice(-60),lastT=pts[pts.length-1].t,w7=rest.filter(p=>p.t>lastT-7*864e5);
+ const p7=w7.reduce((a,p)=>a+p.p,0)/w7.length;
+ return{kind:'watch',name:d.name,from:pts[0].t,to:lastT,n:pts.length,nAct:pts.length-rest.length,nSed:sed.length,base,score:Math.round(p7*100),p7,frac:rest.filter(p=>p.p>.5).length/rest.length,
+  days,hours:hs.map(([s,n])=>n?s/n:null),hr7:median(w7.map(p=>p.hr)),date:Date.now(),id:Date.now()}}
+
+/* ---------- synthetic demo ---------- */
+function synth(kind,dur=180,fs=250){let s=kind==='stress'?11:5;const rnd=()=>(s=(s*16807)%2147483647)/2147483647,gau=()=>Math.sqrt(-2*Math.log(rnd()+1e-12))*Math.cos(2*Math.PI*rnd());
+ const P=kind==='stress'?{rr:640,lf:22,hf:7,lff:.09,hff:.32,n:10,T:.2}:{rr:930,lf:38,hf:62,lff:.1,hff:.25,n:20,T:.32};
+ const n=dur*fs,x=new Float64Array(n);let t=.6;
+ const W=[[-.17,.025,.12],[-.03,.01,-.13],[0,.011,1.1],[.03,.012,-.26],[null,.05,P.T]];
+ while(t<dur-.8){const rr=P.rr+P.lf*Math.sin(2*Math.PI*P.lff*t)+P.hf*Math.sin(2*Math.PI*P.hff*t+.4)+P.n*gau(),q=Math.sqrt(rr/1000);
+  for(const[mu0,w,a]of W){const mu=t+(mu0==null?.26*q:mu0),a2=a*(1+.03*gau());for(let i=Math.max(0,Math.floor((mu-5*w)*fs));i<Math.min(n,Math.ceil((mu+5*w)*fs));i++){const z=(i/fs-mu)/w;x[i]+=a2*Math.exp(-.5*z*z)}}
+  t+=rr/1000}
+ for(let i=0;i<n;i++){const tt=i/fs;x[i]+=.15*Math.sin(2*Math.PI*.22*tt)+.06*Math.sin(2*Math.PI*.05*tt+1)+.012*Math.sin(2*Math.PI*50*tt)+.02*gau()}
+ return{name:kind==='stress'?'Örnek · stres (sentetik)':'Örnek · dinlenme (sentetik)',leads:[{name:'II',x}],fs,demo:true}}
+
+/* ---------- pipeline ---------- */
+const busy=(on,t)=>{$('#busy').classList.toggle('on',on);if(t)$('#busyT').textContent=t};
+const showErr=m=>{const e=$('#err');e.style.display=m?'block':'none';e.textContent=m||''};
+const tick=()=>new Promise(r=>setTimeout(r,30));
+async function analyze(rec,lead=0){
+ showErr('');busy(true,'Sinyal filtreleniyor (0,5–40 Hz)…');await tick();
+ try{
+  const raw=rec.leads[lead].x,fs=rec.fs;if(raw.length<fs*10)throw Error('Kayıt çok kısa: en az 10 saniye gerekir.');
+  const y=bandpass(raw,fs,.5,40);busy(true,'R tepeleri bulunuyor (Pan-Tompkins)…');await tick();
+  const{R,inv}=detectR(y,fs);busy(true,'HRV hesaplanıyor…');await tick();
+  const rr=[],te=[];for(let i=1;i<R.length;i++){rr.push((R[i]-R[i-1])/fs*1000);te.push(R[i]/fs)}
+  const m=hrv(rr,te);if(m.err)throw Error(m.err);
+  const sc=score(m),id=`${rec.name}|${rec.leads[lead].name}|${raw.length}`,ml=mlAssess(rr,te,null,id,!rec.demo);
+  S.watch=null;S.rec=rec;S.lead=lead;S.res={id,name:rec.name,fs,y,R,inv,rr,te,m,sc,ml,demo:rec.demo,lead:rec.leads[lead].name,date:Date.now(),len:raw.length/fs};
+  S.t0=0;S.win=10;S.yr=null;
+  saveHist();renderResult();busy(false);
+ }catch(e){busy(false);showErr(e.message||String(e));if(!S.res)$('#empty').hidden=false}
+}
+async function analyzeRR(d){showErr('');busy(true,'RR aralıkları işleniyor…');await tick();
+ try{if(d.rr.length<30)throw Error('En az 30 kalp atımı (RR aralığı) gerekir.');
+  const m=hrv(d.rr,d.te,d.cg);if(m.err)throw Error(m.err);const id=`${d.name}|RR|${d.rr.length}`,ml=mlAssess(d.rr,d.te,d.cg,id,true);
+  S.watch=null;S.rec=null;S.res={id,name:d.name,fs:null,y:null,R:null,rr:d.rr,te:d.te,cg:d.cg,m,sc:score(m),ml,lead:'RR',src:'rr',date:Date.now(),len:d.te[d.te.length-1]-d.te[0]+d.rr[0]/1000};
+  saveHist();renderResult();busy(false)}catch(e){busy(false);showErr(e.message||String(e))}}
+async function analyzeHR(d){showErr('');busy(true,'Nabız verisi işleniyor…');await tick();
+ try{const w=hrSummary(d);S.res=null;S.watch=w;const h=load();h.unshift(w);while(h.length>60)h.pop();save(h);renderHist();renderWatch(w);busy(false)}catch(e){busy(false);showErr(e.message||String(e))}}
+function saveHist(){const r=S.res,m=r.m,h=load();
+ const e={id:r.date,rid:r.id,ml:r.ml?r.ml.score:null,mlp:r.ml?.personal||false,rule:r.sc.val,src:r.src||'ecg',cg:r.cg?r.cg.map(b=>b?1:0).join(''):null,name:r.name,date:r.date,lead:r.lead,fs:r.fs,dur:r.len,score:r.ml?r.ml.score:r.sc.val,partial:r.sc.partial,hr:m.hr,sdnn:m.sdnn,rmssd:m.rmssd,pnn50:m.pnn50,lfhf:m.freq?.lfhf??null,total:m.freq?.total??null,sd1:m.sd1,sd2:m.sd2,sampen:m.sampen,clean:m.clean,rr:r.rr.map(v=>Math.round(v*10)/10),te:r.te.map(v=>Math.round(v*1000)/1000)};
+ const i=h.findIndex(x=>x.name===e.name&&x.lead===e.lead&&Math.abs(x.dur-e.dur)<.01&&x.score===e.score);if(i>=0)h.splice(i,1);
+ h.unshift(e);while(h.length>60)h.pop();
+ if(!save(h)){e.rr=[];e.te=[];h[0]=e;save(h)}renderHist()}
+function openHist(id){const e=load().find(x=>x.id===id);if(!e)return;
+ if(e.kind==='watch'){S.res=null;S.watch=e;renderWatch(e);go('analiz');scrollTo(0,0);return}
+ if(!e.rr||!e.rr.length){toast('Bu kaydın RR verisi saklanmamış.');return}
+ const cg=e.cg?[...e.cg].map(c=>c==='1'):null,m=hrv(e.rr,e.te,cg);if(m.err){toast(m.err);return}
+ S.watch=null;S.rec=null;S.res={id:e.rid,name:e.name,fs:e.fs,y:null,R:null,rr:e.rr,te:e.te,cg,m,sc:score(m),ml:mlAssess(e.rr,e.te,cg,e.rid,false),src:e.src,lead:e.lead,date:e.date,len:e.dur,fromHist:true};renderResult();go('analiz');scrollTo(0,0)}
+
+/* ---------- render result ---------- */
+function gaugeSVG(v,col){const a=v==null?0:v/100,ang=Math.PI*(1-a),cx=160,cy=150,r=120,x=cx+r*Math.cos(ang),y=cy-r*Math.sin(ang);
+ const seg=(f0,f1,c)=>{const a0=Math.PI*(1-f0),a1=Math.PI*(1-f1);return`<path d="M${cx+r*Math.cos(a0)} ${cy-r*Math.sin(a0)}A${r} ${r} 0 0 1 ${cx+r*Math.cos(a1)} ${cy-r*Math.sin(a1)}" stroke="var(${c})" stroke-width="22" fill="none" opacity=".22"/>`};
+ return`<svg viewBox="0 0 320 180" role="img" aria-label="Stres skoru ${v}">${seg(0,.3,'--ok')}${seg(.3,.7,'--amber')}${seg(.7,1,'--acc')}
+ <path d="M${cx-r} ${cy}A${r} ${r} 0 ${a>.5?0:0} 1 ${x} ${y}" stroke="var(${col})" stroke-width="22" fill="none" stroke-linecap="round"/>
+ <circle cx="${x}" cy="${y}" r="9" fill="var(--card)" stroke="var(${col})" stroke-width="5"/>
+ <text x="160" y="138" text-anchor="middle" font-size="58" font-weight="800" fill="currentColor">${v??'—'}</text>
+ <text x="160" y="168" text-anchor="middle" font-size="15" fill="var(--mute)">/ 100</text>
+ <text x="${cx-r}" y="176" text-anchor="middle" font-size="13" fill="var(--mute)">0</text><text x="${cx+r}" y="176" text-anchor="middle" font-size="13" fill="var(--mute)">100</text></svg>`}
+function renderResult(){
+ const r=S.res,m=r.m,sc=r.sc,lv=level(sc.val??0),f=m.freq,ml=r.ml;
+ $('#empty').hidden=true;const el=$('#result');el.hidden=false;
+ const leadSel=S.rec&&S.rec.leads.length>1?`<select id="leadSel" aria-label="Derivasyon">${S.rec.leads.map((l,i)=>`<option value="${i}" ${i===S.lead?'selected':''}>${esc(l.name)}</option>`).join('')}</select>`:'';
+ const mins=r.len/60;
+ const K=[
+  ['Ortalama nabız',fmt(m.hr,0),'atım/dk',`${fmt(m.hrMin,0)}–${fmt(m.hrMax,0)} aralığında`],
+  ['SDNN',fmt(m.sdnn),'ms','Toplam değişkenlik'],
+  ['RMSSD',fmt(m.rmssd),'ms','Kısa dönem, vagal'],
+  ['pNN50',fmt(m.pnn50),'%','> 50 ms farkların oranı'],
+  ['LF/HF',f?fmt(f.lfhf,2):'—','',f?'Sempatik / parasempatik':m.dur<60?'≥ 60 sn kayıt gerekir':'Kesintili veride hesaplanmaz'],
+  ['Toplam güç',f?fmt(f.total,0):'—','ms²','VLF + LF + HF'],
+  ['SD1 / SD2',`${fmt(m.sd1,0)}/${fmt(m.sd2,0)}`,'ms','Poincaré eksenleri'],
+  ['Örnek entropi',fmt(m.sampen,2),'','Düzensizlik (m=2, r=0,2·SD)']
+ ];
+ el.innerHTML=`
+ <div class="card rec"><h2>${esc(r.name)}</h2>
+  <span class="mute">${fmt(mins,1)} dk · ${r.fs?fmt(r.fs,0)+' Hz':'RR / IBI verisi'} · ${m.beats} atım · %${fmt(m.clean,0)} temiz</span>${leadSel}</div>
+ ${f&&f.short?`<div class="card warn small">Kayıt 2 dakikadan kısa; LF/HF ve toplam güç güvenilirliği düşük. Frekans analizi için en az 2–5 dk önerilir.</div>`:''}
+ ${!f?`<div class="card warn small">${m.dur<60?'Kayıt 60 saniyeden kısa olduğu için':`Veride kesintiler var (kapsama %${fmt(m.cover*100,0)});`} frekans ölçütleri hesaplanmadı; kural skoru mevcut ölçütlerle yeniden ölçeklendi.</div>`:''}
+ ${m.clean<85?`<div class="card warn small">Atımların %${fmt(100-m.clean,0)}'i gürültü/ekstra atım şüphesiyle analiz dışı bırakıldı. Sonuçları dikkatle yorumla.</div>`:''}
+ ${ml?(()=>{const L=mlLevel(ml.score),d=ml.personal?ml.hr-ml.base:null;return`<div class="card gauge" style="color:var(--ink)"><span class="mlb">Yapay zekâ · ${ml.personal?'kişisel mod':'genel mod'}</span>${gaugeSVG(ml.score,L.c)}<h3 style="color:var(${L.c})">${L.t}</h3>
+  <p class="mute">${ml.personal?`Bu kayıtta nabzın ${fmt(ml.hr,0)} atım/dk; kişisel normalin ${fmt(ml.base,0)} atım/dk. Fark <b style="color:var(--ink)">${d>=0?'+':''}${fmt(d,0)} atım/dk</b>.`:`Kişisel normalin henüz yok; nabzın (${fmt(ml.hr,0)} atım/dk) 55 kişilik eğitim grubunun ortalamasıyla (80 atım/dk) karşılaştırıldı.`}
+  Pencerelerin %${fmt(ml.frac*100,0)}'i stresli sınıflandı.</p></div>
+ ${ml.W.length>=3?`<div class="card"><div class="ch-h"><h3>Stres olasılığı · zaman</h3><span>60 sn pencereler</span></div><canvas class="ch" id="mlTl" style="height:170px"></canvas></div>`:''}
+ ${!ml.personal?`<div class="card warn small"><b>Kişisel kalibrasyon:</b> Model, nabzını kendi normalinle karşılaştırdığında çok daha isabetli (AUC ${fmt(ML.ev.pAuc,2)} ve genel modde ${fmt(ML.ev.gAuc,2)}). Toplam ~20 dakikalık ölçüm biriktiğinde (şu an ${Math.round((ml.nHist+ml.W.length)/6)} dk) kişisel moda geçer. Apple Sağlık dışa aktarımı yüklersen kalibrasyon anında yapılır.</div>`:''}`})():`<div class="card gauge" style="color:var(--ink)">${gaugeSVG(sc.val,lv.c)}<h3 style="color:var(${lv.c})">${lv.t}</h3><p class="mute">${lv.d}</p></div>`}
+ <div class="kp">${K.map(k=>`<div><small>${k[0]}</small><b>${k[1]}<u>${k[2]}</u></b><i>${k[3]}</i></div>`).join('')}</div>
+ ${r.y?`<h2 class="sec">EKG şeridi</h2><p class="small mute" style="margin:0">Sürükleyerek kaydır, iki parmakla yakınlaştır. Kırmızı noktalar R tepeleri, sayılar RR (ms).${r.inv?' Sinyal ters kutuplu; tepeler negatif yönde arandı.':''}</p>
+ <div class="card" style="padding:10px"><canvas class="strip" id="strip"></canvas>
+  <div class="ctrl" id="winBtns">${[5,10,30,0].map(w=>`<button class="chip" data-w="${w}" aria-pressed="${w===S.win}">${w?w+' sn':'Tümü'}</button>`).join('')}</div>
+  <div class="ctrl"><input type="range" id="pos" min="0" max="1000" value="0" aria-label="Konum"><span class="small mute" id="posT"></span></div></div>`:`<div class="card small mute">${r.src==='rr'?'Akıllı saat / RR verisi: EKG şeridi yok; takogram, Poincaré ve histogram Grafikler sekmesinde.':'Geçmişten açıldı: EKG ham sinyali saklanmadığı için şerit yok; grafikler RR verisinden çiziliyor.'}</div>`}
+ <h2 class="sec">${ml?`Klasik HRV kural skoru: ${sc.val}/100`:`Skor neden ${sc.val}?`}</h2>${ml?`<p class="small mute" style="margin:0">Orijinal projedeki eşikler. 55 kişinin gerçek saat verisinde stresi ayırt edemedi (AUC ${fmt(ML.ev.rule,2)}, yazı-tura düzeyi); bilgi amaçlı gösteriliyor.</p>`:''}
+ <div class="card why">${sc.parts.map(p=>`<div><span><b style="text-align:left">${p.r.l}</b><br><span class="small mute">${p.x==null?'—':fmt(p.x,p.r.k==='lfhf'?2:p.r.k==='total'?0:1)+' '+p.r.u}</span></span>
+   <span class="bar"><span style="width:${p.p==null?0:p.p/p.r.max*100}%;${p.lvl===0?'':p.lvl===1?'background:var(--amber)':'background:var(--ok)'}"></span></span><b>${p.p??'—'}/${p.r.max}</b>
+   <em>${p.x==null?'Kısa ya da kesintili kayıtta hesaplanmadı':p.r.why[p.lvl]}</em></div>`).join('')}
+  ${sc.partial?'<p class="small mute" style="margin:8px 0 0">Eksik ölçütler nedeniyle toplam puan 100 üzerinden yeniden ölçeklendi.</p>':''}</div>
+ <div class="row2"><button class="btn" id="cpRep">Raporu kopyala</button><button class="btn" id="cpRR">RR verisini kopyala</button></div>
+ <div class="row2" style="margin-top:10px"><button class="btn" id="toG">Grafiklere git</button><button class="btn pri" id="newA">Yeni analiz</button></div>`;
+ $('#hdr').textContent=`${ml?'Stres %'+ml.score:'Skor '+sc.val} · ${fmt(m.hr,0)} bpm`;
+ if(r.y){setupStrip()}
+ $('#leadSel')?.addEventListener('change',e=>analyze(S.rec,+e.target.value));
+ $('#cpRep').onclick=()=>copy(report(),'Rapor');
+ $('#cpRR').onclick=()=>copy('zaman_s,rr_ms,gecerli\n'+r.rr.map((v,i)=>`${r.te[i].toFixed(3)},${v.toFixed(1)},${m.ok[i]?1:0}`).join('\n'),'RR verisi');
+ $('#toG').onclick=()=>{go('grafik');scrollTo(0,0)};
+ $('#newA').onclick=newAnalysis;
+ heroStop();drawCharts();drawMlTl();
+}
+function renderWatch(w){
+ $('#empty').hidden=true;const el=$('#result');el.hidden=false;heroStop();const L=mlLevel(w.score);
+ const days=w.days.slice(-30),dfmt=k=>new Date(k+'T12:00').toLocaleDateString('tr-TR',{day:'numeric',month:'short'});
+ const top=[...w.days].sort((a,b)=>b[1]-a[1])[0],hv=w.hours.map(v=>v??0),hm=Math.max(...hv,.01);
+ const span=(w.to-w.from)/864e5;
+ el.innerHTML=`<div class="card rec"><h2>${esc(w.name)}</h2><span class="mute">${new Date(w.from).toLocaleDateString('tr-TR')} – ${new Date(w.to).toLocaleDateString('tr-TR')} · ${w.n.toLocaleString('tr-TR')} nabız ölçümü${w.nAct?` · ${w.nAct.toLocaleString('tr-TR')} aktivite ölçümü hariç`:''}</span></div>
+ <div class="card gauge" style="color:var(--ink)"><span class="mlb">Yapay zekâ · kişisel mod</span>${gaugeSVG(w.score,L.c)}<h3 style="color:var(${L.c})">${L.t}</h3>
+  <p class="mute">${span>7?'Son 7 günün':'Dönemin'} ortalama stres olasılığı. Dinlenik nabzın kişisel normalin ${fmt(w.base,0)} atım/dk ile karşılaştırıldı.</p></div>
+ <div class="kp">
+  <div><small>Kişisel normal nabız</small><b>${fmt(w.base,0)}<u>atım/dk</u></b><i>${w.nSed>=20?'Apple "hareketsiz" ölçümlerinden':'Dinlenik ölçümlerin medyanı'}</i></div>
+  <div><small>Stresli ölçüm oranı</small><b>%${fmt(w.frac*100,0)}</b><i>Olasılık > %50</i></div>
+  <div><small>${span>7?'Son 7 gün nabız':'Medyan nabız'}</small><b>${fmt(w.hr7,0)}<u>atım/dk</u></b><i>Aktivite hariç</i></div>
+  <div><small>En stresli gün</small><b>${top?dfmt(top[0]):'—'}</b><i>${top?'%'+Math.round(top[1]*100)+' · '+top[2]+' ölçüm':''}</i></div></div>
+ ${days.length>1?`<h2 class="sec">Günlük stres</h2><div class="card days">${days.map(([k,p,n])=>`<div><span class="mute">${dfmt(k)}</span><span class="bar"><span style="width:${Math.round(p*100)}%;background:var(${mlLevel(p*100).c})"></span></span><b>${Math.round(p*100)}</b></div>`).join('')}</div>`:''}
+ <h2 class="sec">Günün saatlerine göre</h2><div class="card"><p class="small mute" style="margin:0">Her sütun o saatteki ortalama stres olasılığı.</p>
+  <div class="hours">${hv.map((v,i)=>`<span title="${i}:00 · %${Math.round(v*100)}" style="height:${Math.max(2,v/hm*100)}%;${w.hours[i]==null?'background:var(--line)':v<.36?'background:var(--ok)':v<.6?'background:var(--amber)':''}"></span>`).join('')}</div>
+  <div class="hl"><span>00</span><span>06</span><span>12</span><span>18</span></div></div>
+ <div class="card warn small">Model nabzı kişisel normalinle karşılaştırır; kahve, ateş, uykusuzluk ve hareket de nabzı yükseltir. Egzersiz sırasındaki ölçümler ayıklanır, yine de sonuçları bağlamla yorumla.</div>
+ <div class="row2"><button class="btn" id="cpW">Günlük veriyi kopyala</button><button class="btn pri" id="newA">Yeni analiz</button></div>`;
+ $('#hdr').textContent=`Stres %${w.score} · normal ${fmt(w.base,0)} bpm`;
+ $('#cpW').onclick=()=>copy('tarih,stres_olasiligi,olcum\n'+w.days.map(([k,p,n])=>`${k},${p.toFixed(3)},${n}`).join('\n'),'Günlük veri');
+ $('#newA').onclick=newAnalysis;drawCharts()}
+function newAnalysis(){S.res=null;S.watch=null;$('#result').hidden=true;$('#empty').hidden=false;$('#hdr').textContent='EKG · HRV · Stres';scrollTo(0,0);heroStart()}
+function report(){const r=S.res,m=r.m,f=m.freq,lv=level(r.sc.val);return[
+ 'PulseLens · EKG HRV raporu',`Kayıt: ${r.name} (${r.lead})`,`Tarih: ${new Date(r.date).toLocaleString('tr-TR')}`,`Süre: ${fmt(r.len/60,1)} dk · ${fmt(r.fs,0)} Hz · ${m.beats} atım · %${fmt(m.clean,0)} temiz`,'',
+ ...(r.ml?[`Yapay zekâ stres olasılığı: %${r.ml.score} · ${mlLevel(r.ml.score).t} (${r.ml.personal?`kişisel mod, normal nabız ${fmt(r.ml.base,0)}`:'genel mod'})`]:[]),`Kural skoru: ${r.sc.val}/100 · ${lv.t}`,`Ortalama nabız: ${fmt(m.hr,0)} atım/dk`,`SDNN: ${fmt(m.sdnn)} ms`,`RMSSD: ${fmt(m.rmssd)} ms`,`pNN50: %${fmt(m.pnn50)}`,
+ `LF/HF: ${f?fmt(f.lfhf,2):'—'}`,`Toplam güç: ${f?fmt(f.total,0):'—'} ms² (VLF ${f?fmt(f.vlf,0):'—'}, LF ${f?fmt(f.lf,0):'—'}, HF ${f?fmt(f.hf,0):'—'})`,
+ `SD1/SD2: ${fmt(m.sd1)} / ${fmt(m.sd2)} ms`,`Örnek entropi: ${fmt(m.sampen,2)}`,'',
+ 'Skor dağılımı:',...r.sc.parts.map(p=>`- ${p.r.l}: ${p.p??'—'}/${p.r.max}`),'','Tıbbi cihaz değildir; araştırma ve eğitim amaçlıdır.'].join('\n')}
+
+/* ---------- canvas helpers ---------- */
+function cv(el){const b=el.getBoundingClientRect(),d=devicePixelRatio||1;el.width=Math.max(1,Math.round(b.width*d));el.height=Math.max(1,Math.round(b.height*d));const g=el.getContext('2d');g.setTransform(d,0,0,d,0,0);return[g,b.width,b.height]}
+const nice=(lo,hi,n=4)=>{const s=(hi-lo)/n,p=10**Math.floor(Math.log10(s)),m=s/p,st=(m<1.5?1:m<3?2:m<7?5:10)*p,out=[];for(let v=Math.ceil(lo/st)*st;v<=hi+1e-9;v+=st)out.push(+v.toFixed(10));return out};
+function axes(g,w,h,x0,x1,y0,y1,pad,xl,yl,xf=v=>v,yf=v=>v){
+ g.font='12px Manrope,system-ui';g.fillStyle=C('--mute');g.strokeStyle=C('--line');g.lineWidth=1;
+ const X=v=>pad.l+(v-x0)/(x1-x0)*(w-pad.l-pad.r),Y=v=>h-pad.b-(v-y0)/(y1-y0)*(h-pad.t-pad.b);
+ g.textAlign='right';g.textBaseline='middle';for(const v of nice(y0,y1)){g.beginPath();g.moveTo(pad.l,Y(v));g.lineTo(w-pad.r,Y(v));g.stroke();g.fillText(yf(v),pad.l-6,Y(v))}
+ g.textAlign='center';g.textBaseline='top';for(const v of nice(x0,x1,Math.max(2,Math.floor(w/90))))if(X(v)<w-pad.r-34)g.fillText(xf(v),X(v),h-pad.b+5);
+ g.textAlign='left';g.textBaseline='top';if(yl)g.fillText(yl,pad.l,2);g.textAlign='right';g.textBaseline='bottom';if(xl)g.fillText(xl,w-pad.r,h-1);
+ return[X,Y]}
+
+/* ---------- ECG strip ---------- */
+function setupStrip(){const c=$('#strip'),r=S.res,dur=r.y.length/r.fs;
+ if(!S.yr){const lo=pct(r.y,.002),hi=pct(r.y,.998),p=(hi-lo)*.15;S.yr=[lo-p,hi+p]}
+ const clamp=()=>{const w=S.win||dur;S.t0=Math.max(0,Math.min(dur-w,S.t0))};
+ const sync=()=>{const w=S.win||dur;$('#pos').value=dur>w?Math.round(S.t0/(dur-w)*1000):0;$('#posT').textContent=`${fmt(S.t0,1)}–${fmt(S.t0+w,1)} sn`;$('#pos').disabled=dur<=w};
+ S.drawStrip=()=>{clamp();drawStrip();sync()};
+ $('#winBtns').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;const mid=S.t0+(S.win||dur)/2;S.win=+b.dataset.w;S.t0=mid-(S.win||dur)/2;$$('#winBtns .chip').forEach(x=>x.setAttribute('aria-pressed',x===b));S.drawStrip()};
+ $('#pos').oninput=e=>{const w=S.win||dur;S.t0=e.target.value/1000*(dur-w);S.drawStrip()};
+ const pts=new Map();let st=null;
+ c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);pts.set(e.pointerId,e.clientX);st={t0:S.t0,win:S.win||dur,x:[...pts.values()]}};
+ c.onpointermove=e=>{if(!pts.has(e.pointerId)||!st)return;pts.set(e.pointerId,e.clientX);const W=c.clientWidth,v=[...pts.values()];
+  if(v.length===1&&st.x.length===1){S.t0=st.t0-(v[0]-st.x[0])/W*st.win}
+  else if(v.length>=2&&st.x.length>=2){const d0=Math.abs(st.x[1]-st.x[0])||1,d1=Math.abs(v[1]-v[0])||1,nw=Math.max(2,Math.min(dur,st.win*d0/d1)),cx=(st.x[0]+st.x[1])/2/W;S.win=nw>=dur-.01?0:nw;S.t0=st.t0+cx*st.win-cx*nw;$$('#winBtns .chip').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.w===S.win))}
+  S.drawStrip()};
+ const up=e=>{pts.delete(e.pointerId);st=pts.size?{t0:S.t0,win:S.win||dur,x:[...pts.values()]}:null};c.onpointerup=up;c.onpointercancel=up;
+ c.onwheel=e=>{e.preventDefault();const w=S.win||dur,nw=Math.max(2,Math.min(dur,w*(e.deltaY>0?1.2:1/1.2)));S.t0+=(w-nw)/2;S.win=nw>=dur-.01?0:nw;S.drawStrip()};
+ S.drawStrip()}
+function drawStrip(){const c=$('#strip');if(!c)return;const[g,w,h]=cv(c),r=S.res,fs=r.fs,y=r.y,dur=y.length/fs,win=S.win||dur,t0=S.t0,[y0,y1]=S.yr;
+ const X=t=>(t-t0)/win*w,Y=v=>h-14-(v-y0)/(y1-y0)*(h-34);
+ const pxs=w/win;// px per second
+ g.lineWidth=1;
+ if(pxs*.04>=4){g.strokeStyle=C('--minor');g.beginPath();for(let t=Math.ceil(t0/.04)*.04;t<t0+win;t+=.04){g.moveTo(X(t),0);g.lineTo(X(t),h)}for(let v=h;v>0;v-=pxs*.04){g.moveTo(0,v);g.lineTo(w,v)}g.stroke()}
+ g.strokeStyle=C('--major');g.beginPath();const st=pxs*.2>=12?.2:pxs>=12?1:10;for(let t=Math.ceil(t0/st)*st;t<t0+win;t+=st){g.moveTo(X(t),0);g.lineTo(X(t),h)}for(let v=h;v>0;v-=pxs*st>=12?pxs*st:40){g.moveTo(0,v);g.lineTo(w,v)}g.stroke();
+ const i0=Math.max(0,Math.floor(t0*fs)),i1=Math.min(y.length-1,Math.ceil((t0+win)*fs)),per=(i1-i0)/w;
+ g.strokeStyle=C('--ink');g.lineWidth=1.6;g.lineJoin='round';g.beginPath();
+ if(per<=2){for(let i=i0;i<=i1;i++){const px=X(i/fs),py=Y(y[i]);i===i0?g.moveTo(px,py):g.lineTo(px,py)}}
+ else{for(let p=0;p<w;p++){const a=i0+Math.floor(p*per),b=Math.min(i1,i0+Math.floor((p+1)*per));let lo=1e9,hi=-1e9;for(let i=a;i<=b;i++){if(y[i]<lo)lo=y[i];if(y[i]>hi)hi=y[i]}g.moveTo(p+.5,Y(hi));g.lineTo(p+.5,Y(lo))}}
+ g.stroke();
+ const acc=C('--acc'),am=C('--amber');g.font='600 12px Manrope,system-ui';g.textAlign='center';g.textBaseline='bottom';
+ const R=r.R;for(let k=0;k<R.length;k++){const t=R[k]/fs;if(t<t0-2||t>t0+win+2)continue;const bad=k>0&&!r.m.ok[k-1];
+  g.fillStyle=bad?am:acc;g.beginPath();g.arc(X(t),Y(y[R[k]]),win<=30?4:2.5,0,7);g.fill();
+  if(k>0&&(R[k]-R[k-1])/fs*pxs>=34){const tp=R[k-1]/fs,mx=X((t+tp)/2);g.fillStyle=bad?am:C('--mute');g.fillText(Math.round(r.rr[k-1]),mx,18)}}
+ g.fillStyle=C('--mute');g.textAlign='left';g.textBaseline='bottom';g.font='12px Manrope,system-ui';g.fillText(win>=dur?'Tüm kayıt':`${fmt(win,win<10?1:0)} sn pencere`,6,h-1)}
+
+/* ---------- ML timeline ---------- */
+function drawMlTl(){const c=$('#mlTl'),ml=S.res?.ml;if(!c||!ml)return;const[g,w,h]=cv(c),W=ml.W,pad={l:40,r:10,t:16,b:24},T=W[W.length-1].t+60;
+ const[X,Y]=axes(g,w,h,0,T/60,0,100,pad,'dk','%',v=>Math.round(v),v=>Math.round(v));
+ g.fillStyle=alpha(C('--acc'),.1);g.fillRect(pad.l,Y(100),w-pad.l-pad.r,Y(50)-Y(100));
+ g.strokeStyle=C('--mute');g.setLineDash([4,4]);g.beginPath();g.moveTo(pad.l,Y(50));g.lineTo(w-pad.r,Y(50));g.stroke();g.setLineDash([]);
+ g.strokeStyle=C('--acc');g.lineWidth=2;g.beginPath();W.forEach((v,i)=>{const x=X((v.t+30)/60),y=Y(v.p*100);i&&W[i].t-W[i-1].t<=30?g.lineTo(x,y):g.moveTo(x,y)});g.stroke()}
+
+/* ---------- charts ---------- */
+function drawCharts(){const r=S.res;$('#gNone').hidden=!!r;$('#gNone').textContent=S.watch?'Nabız serisi analizinde günlük ve saatlik stres grafikleri Analiz sekmesinde.':'Önce bir kayıt analiz et ya da geçmişten bir analiz aç.';$('#gAll').hidden=!r;if(!r||!$('#v-grafik').classList.contains('on'))return;
+ const m=r.m,nn=[],tt=[],bad=[];r.rr.forEach((v,i)=>{if(m.ok[i]){nn.push(v);tt.push(r.te[i])}else bad.push([r.te[i],v])});
+ const acc=C('--acc'),ink=C('--ink'),blue=C('--blue'),am=C('--amber');
+ // tachogram
+ {const[g,w,h]=cv($('#cTach')),lo=Math.min(...nn)-30,hi=Math.max(...nn)+30,pad={l:44,r:10,t:22,b:24};
+  const[X,Y]=axes(g,w,h,tt[0],tt[tt.length-1],lo,hi,pad,'sn','ms',v=>Math.round(v),v=>Math.round(v));
+  g.strokeStyle=acc;g.lineWidth=1.8;g.beginPath();nn.forEach((v,i)=>i?g.lineTo(X(tt[i]),Y(v)):g.moveTo(X(tt[i]),Y(v)));g.stroke();
+  g.strokeStyle=am;g.lineWidth=2;for(const[t,v]of bad){if(v<lo||v>hi)continue;const x=X(t),y=Y(v);g.beginPath();g.moveTo(x-4,y-4);g.lineTo(x+4,y+4);g.moveTo(x+4,y-4);g.lineTo(x-4,y+4);g.stroke()}}
+ // poincare
+ {const c=$('#cPoin'),[g,w,h]=cv(c),lo=Math.min(...nn)-40,hi=Math.max(...nn)+40,pad={l:44,r:10,t:22,b:24};
+  const[X,Y]=axes(g,w,h,lo,hi,lo,hi,pad,'RRₙ (ms)','RRₙ₊₁ (ms)',v=>Math.round(v),v=>Math.round(v));
+  g.strokeStyle=C('--mute');g.setLineDash([4,4]);g.beginPath();g.moveTo(X(lo),Y(lo));g.lineTo(X(hi),Y(hi));g.stroke();g.setLineDash([]);
+  g.fillStyle=alpha(acc,.45);for(let i=0;i<nn.length-1;i++){g.beginPath();g.arc(X(nn[i]),Y(nn[i+1]),2.6,0,7);g.fill()}
+  const mu=m.mean;g.strokeStyle=blue;g.lineWidth=2;g.beginPath();for(let a=0;a<=64;a++){const th=a/64*2*Math.PI,u=m.sd2*Math.cos(th),v=m.sd1*Math.sin(th),px=mu+(u-v)*Math.SQRT1_2,py=mu+(u+v)*Math.SQRT1_2;a?g.lineTo(X(px),Y(py)):g.moveTo(X(px),Y(py))}g.stroke();
+  $('#pcInfo').textContent=`SD1 ${fmt(m.sd1)} · SD2 ${fmt(m.sd2)} ms`}
+ // histogram
+ {const[g,w,h]=cv($('#cHist')),b0=Math.floor(Math.min(...nn)/20)*20,b1=Math.ceil((Math.max(...nn)+1)/20)*20,nb=Math.max(1,(b1-b0)/20),cnt=new Array(nb).fill(0);nn.forEach(v=>cnt[Math.min(nb-1,Math.floor((v-b0)/20))]++);
+  const pad={l:40,r:10,t:22,b:24},[X,Y]=axes(g,w,h,b0,b1,0,Math.max(...cnt)*1.1,pad,'ms','atım',v=>Math.round(v),v=>Math.round(v));
+  g.fillStyle=acc;cnt.forEach((c,i)=>{const x0=X(b0+i*20)+1,x1=X(b0+(i+1)*20)-1;g.fillRect(x0,Y(c),Math.max(1,x1-x0),Y(0)-Y(c))})}
+ // psd
+ {const c=$('#cPsd'),[g,w,h]=cv(c),f=m.freq;
+  if(!f){g.fillStyle=C('--mute');g.font='14px Manrope,system-ui';g.textAlign='center';g.fillText('Spektrum için en az 60 sn kayıt gerekir.',w/2,h/2);$('#psdInfo').textContent='';}
+  else{const pk=Math.max(...f.P.slice(1))*1.1,pad={l:52,r:10,t:22,b:24},[X,Y]=axes(g,w,h,0,.5,0,pk,pad,'Hz','ms²/Hz',v=>v.toFixed(1),v=>v>=1e4?Math.round(v/1e3)+'k':Math.round(v));
+   const fill=(a,b,col)=>{g.fillStyle=col;g.beginPath();g.moveTo(X(a),Y(0));for(let k=0;k<f.f.length;k++)if(f.f[k]>=a&&f.f[k]<=b)g.lineTo(X(f.f[k]),Y(f.P[k]));g.lineTo(X(b),Y(0));g.fill()};
+   fill(.0033,.04,alpha(C('--mute'),.25));fill(.04,.15,alpha(am,.45));fill(.15,.4,alpha(blue,.4));
+   g.strokeStyle=ink;g.lineWidth=1.6;g.beginPath();f.f.forEach((v,k)=>k?g.lineTo(X(v),Y(f.P[k])):g.moveTo(X(v),Y(f.P[k])));g.stroke();
+   g.font='700 13px Manrope,system-ui';g.textAlign='center';g.textBaseline='top';g.fillStyle=am;g.fillText('LF',X(.095),pad.t+2);g.fillStyle=blue;g.fillText('HF',X(.275),pad.t+2);
+   $('#psdInfo').textContent=`LF ${fmt(f.lf,0)} · HF ${fmt(f.hf,0)} ms² · LF/HF ${fmt(f.lfhf,2)}`}}
+}
+
+/* ---------- history ---------- */
+function renderHist(){const h=load();$('#hNone').hidden=!!h.length;$('#hActs').hidden=!h.length;$('#hTrend').hidden=h.length<2;
+ const lc=v=>level(v??0).c;
+ $('#hTrend').innerHTML='<b>Son analizlerde stres skoru</b>'+h.slice(0,10).reverse().map(e=>`<div><span class="mute">${new Date(e.date).toLocaleDateString('tr-TR',{day:'numeric',month:'short'})}</span><span class="bar"><span style="width:${e.score}%;background:var(${lc(e.score)})"></span></span><b>${e.score}</b></div>`).join('');
+ $('#hList').innerHTML=h.map(e=>`<div class="card hi"><span class="badge" style="background:var(${lc(e.score)})">${e.score}</span><b>${esc(e.name)}</b><small>${new Date(e.date).toLocaleString('tr-TR',{dateStyle:'medium',timeStyle:'short'})}${e.dur?' · '+fmt(e.dur/60,1)+' dk':''}</small>
+  <small>${e.kind==='watch'?`Nabız serisi · ${e.n} ölçüm · normal ${fmt(e.base,0)} bpm`:`${e.src==='rr'?'RR · ':''}${fmt(e.hr,0)} bpm · RMSSD ${fmt(e.rmssd,0)} ms${e.ml!=null?` · ${e.mlp?'kişisel':'genel'} model`:` · kural skoru`}`}</small>
+  <div class="acts2"><button class="btn" data-open="${e.id}">Aç</button><button class="btn" data-del="${e.id}">Sil</button></div></div>`).join('')}
+$('#hList').onclick=e=>{const o=e.target.closest('[data-open]'),d=e.target.closest('[data-del]');if(o)openHist(+o.dataset.open);
+ if(d){if(d.dataset.sure){save(load().filter(x=>x.id!==+d.dataset.del));renderHist();toast('Silindi')}else{d.dataset.sure=1;d.textContent='Emin misin?';d.style.color='var(--acc)';setTimeout(()=>{if(d.isConnected){delete d.dataset.sure;d.textContent='Sil';d.style.color=''}},3000)}}};
+$('#hCopy').onclick=()=>copy(JSON.stringify(load().map(({rr,te,...x})=>x),null,1),'Geçmiş');
+$('#hClear').onclick=e=>{const b=e.currentTarget;if(b.dataset.sure){save([]);renderHist();toast('Geçmiş temizlendi');delete b.dataset.sure;b.textContent='Geçmişi temizle'}else{b.dataset.sure=1;b.textContent='Emin misin?';setTimeout(()=>{delete b.dataset.sure;b.textContent='Geçmişi temizle'},3000)}};
+
+/* ---------- copy / toast ---------- */
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)}
+async function copy(text,label){try{await navigator.clipboard.writeText(text);toast(label+' panoya kopyalandı')}catch(e){$('#dlgT').textContent=label;$('#dlgX').value=text;$('#dlg').classList.add('on');$('#dlgX').select()}}
+$('#dlgC').onclick=()=>$('#dlg').classList.remove('on');
+
+/* ---------- native watch bridge (Capacitor app only) ---------- */
+const RH=(()=>{try{const C=window.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform()&&C.isPluginAvailable&&C.isPluginAvailable('PulseLensHealth'))return{api:C.registerPlugin('PulseLensHealth'),os:C.getPlatform()}}catch(e){}return null})();
+const ECLS={1:'Sinüs ritmi',2:'AF',3:'Düşük nabız',4:'Yüksek nabız',5:'Sonuçsuz',6:'Sonuçsuz',100:'Kaydedilemedi'};
+function b64f32(b){const bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const f=new Float32Array(u.buffer,0,u.length>>2);return Float64Array.from(f)}
+const dtTR=ms=>new Date(ms).toLocaleString('tr-TR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+async function watchOpen(id){try{busy(true,'Saat EKG\'si alınıyor…');const e=await RH.api.getEcg({id});const x=b64f32(e.samples);
+  await analyze({name:`${RH.os==='ios'?'Apple Watch':'Galaxy Watch'} EKG · ${dtTR(e.start)}`,leads:[{name:'Saat (I. derivasyon benzeri)',x}],fs:e.fs||512,watch:true},0)}catch(err){busy(false);showErr('Saat EKG\'si okunamadı: '+(err.message||err))}}
+async function watchHRBaseline(){if(RH?.os!=='ios')return null;try{const r=await RH.api.getHeartRates({since:Date.now()-60*864e5});
+  const pts=r.t.map((t,i)=>({t,hr:r.hr[i],act:r.motion[i]===2?true:r.motion[i]===1?false:null}));if(pts.length<20)return null;
+  const sed=pts.filter(p=>p.act===false&&p.hr>=35&&p.hr<=150).map(p=>p.hr);if(sed.length>=20){const step=Math.max(1,Math.floor(sed.length/400));baseSave('apple-hr-rest',sed.filter((_,i)=>i%step===0))}
+  return pts}catch(e){return null}}
+let watchList=[];
+async function watchRefresh(auto){const c=$('#watchCard');if(!RH||!c)return;c.hidden=false;$('#hero').hidden=true;
+ const ios=RH.os==='ios',name=ios?'Apple Watch':'Galaxy Watch';
+ c.innerHTML=`<h3>${name}</h3><p class="small mute" style="margin:0">${ios?'Saatindeki EKG uygulamasıyla aldığın kayıtlar Sağlık\'tan otomatik okunur.':'Saatteki PulseLens EKG uygulamasıyla ölç; kayıt telefona kendiliğinden gelir.'}</p>
+  <div class="row2" style="margin-top:10px">${ios?`<button class="btn pri" id="wSync">EKG'leri getir</button><button class="btn" id="wHR">Nabız geçmişinden stres</button>`:`<button class="btn pri" id="wStart">Saatte ölçüm başlat</button><button class="btn" id="wSync">Yenile</button>`}</div><div class="wl" id="wList"><p class="small mute" style="margin:0">Yükleniyor…</p></div>`;
+ $('#wSync').onclick=()=>watchRefresh(false);
+ if($('#wStart'))$('#wStart').onclick=async()=>{try{await RH.api.startWatchMeasurement();toast('Saatte PulseLens EKG açıldı; parmağını üst tuşa koy')}catch(e){toast(e.message||'Saat bulunamadı')}};
+ if($('#wHR'))$('#wHR').onclick=async()=>{busy(true,'Apple Sağlık nabız geçmişi okunuyor…');const pts=await watchHRBaseline();busy(false);if(!pts){showErr('Nabız verisi okunamadı ya da izin verilmedi.');return}await analyzeHR({kind:'hr',name:'Apple Watch nabız',pts})};
+ try{if(ios){if(!auto||localStorage.getItem('pulselens.hk')){await RH.api.requestAuthorization();try{localStorage.setItem('pulselens.hk','1')}catch(e){}watchHRBaseline()}else{$('#wList').innerHTML='<p class="small mute" style="margin:0">Sağlık verisine erişim için “EKG\'leri getir”e dokun.</p>';return}}
+  const r=await RH.api.listEcgs({limit:20});watchList=r.ecgs||[];
+  $('#wList').innerHTML=watchList.length?watchList.slice(0,10).map(e=>`<button data-ecg="${esc(e.id)}"><b>${dtTR(e.start)}</b><em>Analiz et</em><small>${e.avgHR?Math.round(e.avgHR)+' bpm · ':''}${ECLS[e.classification]||esc(e.source||'')}${e.n?` · ${Math.round(e.n/(e.fs||512))} sn`:''}</small></button>`).join(''):`<p class="small mute" style="margin:0">${ios?'Sağlık\'ta EKG kaydı yok. Saatinde EKG uygulamasını açıp 30 sn ölçüm al.':'Henüz saatten EKG gelmedi.'}</p>`;
+  const seen=localStorage.getItem('pulselens.lastEcg');if(auto&&watchList[0]&&watchList[0].id!==seen){try{localStorage.setItem('pulselens.lastEcg',watchList[0].id)}catch(e){}if(seen)watchOpen(watchList[0].id)}
+ }catch(e){$('#wList').innerHTML=`<p class="small" style="margin:0;color:var(--acc)">${esc(e.message||String(e))}</p>`}}
+if(RH){
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-ecg]');if(b)watchOpen(b.dataset.ecg)});
+ if(RH.os==='android'){try{RH.api.addListener('watchEcg',m=>{toast('Saatten yeni EKG geldi');try{localStorage.setItem('pulselens.lastEcg',m.id)}catch(e){}watchOpen(m.id)})}catch(e){}}
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!S.res&&!S.watch)watchRefresh(true)});
+ setTimeout(()=>watchRefresh(true),300);
+}
+
+/* ---------- nav ---------- */
+const NAV=[['analiz','Analiz','<path d="M3 12h4l2-6 4 12 2-6h6"/>'],['grafik','Grafikler','<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'],['gecmis','Geçmiş','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],['bilgi','Bilgi','<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>']];
+$('#nav').innerHTML=NAV.map(([k,l,p])=>`<button data-v="${k}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${p}</svg>${l}</button>`).join('');
+function go(v){$$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));$$('#nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+ if(v==='grafik')drawCharts();if(v==='gecmis')renderHist();if(v==='analiz'&&S.res&&S.drawStrip)S.drawStrip();if(v==='analiz'&&!S.res&&!S.watch)heroStart();else heroStop()}
+$('#nav').onclick=e=>{const b=e.target.closest('[data-v]');if(b){go(b.dataset.v);scrollTo(0,0)}};
+
+/* ---------- inputs ---------- */
+const FSS=[100,128,250,360,500,1000];
+function fsUI(){$('#fsChips').innerHTML=FSS.map(f=>`<button class="chip" data-fs="${f}" aria-pressed="${f===S.fs}">${f}</button>`).join('')+`<input id="fsIn" type="number" inputmode="decimal" min="10" max="10000" value="${S.fs}" aria-label="Hz"><span class="mute">Hz</span>`}
+fsUI();
+$('#fsChips').onclick=e=>{const b=e.target.closest('[data-fs]');if(b){S.fs=+b.dataset.fs;try{localStorage.setItem('pulselens.fs',S.fs)}catch(_){}fsUI()}};
+$('#fsChips').onchange=e=>{if(e.target.id==='fsIn'){const v=+e.target.value;if(v>=10){S.fs=v;try{localStorage.setItem('pulselens.fs',v)}catch(_){}fsUI()}}};
+$$('[data-demo]').forEach(b=>b.onclick=()=>analyze(synth(b.dataset.demo)));
+$('#file').onchange=async e=>{const files=[...e.target.files];e.target.value='';if(!files.length)return;showErr('');
+ try{busy(true,'Dosya okunuyor…');
+  const xml=files.find(f=>/\.xml$/i.test(f.name)),zip=files.find(f=>/\.zip$/i.test(f.name));
+  if(zip)throw Error('Zip dosyasını önce aç; içindeki apple_health_export/export.xml dosyasını seç.');
+  if(xml){await analyzeHR(await parseApple(xml));return}
+  const hea=files.find(f=>/\.hea$/i.test(f.name));let rec;
+  if(hea){const dats={};for(const f of files)if(!/\.hea$/i.test(f.name))dats[f.name]=await f.arrayBuffer();rec=parseWFDB(await hea.text(),dats);rec.name=hea.name.replace(/\.hea$/i,'')}
+  else if(files.some(f=>/\.dat$/i.test(f.name)))throw Error('WFDB için .hea başlık dosyasını da seç (aynı anda iki dosya).');
+  else{const f=files[0],txt=await f.text(),w=parseWatchCSV(txt,f.name.replace(/\.(csv|txt)$/i,''));
+   if(w){if(w.kind==='rr')await analyzeRR(w);else await analyzeHR(w);return}
+   rec=parseCSV(txt);rec.name=f.name.replace(/\.(csv|txt)$/i,'');if(!rec.fs)rec.fs=S.fs;else toast(`Zaman sütunundan ${fmt(rec.fs,0)} Hz bulundu`)}
+  let lead=rec.leads.findIndex(l=>/^(ii|mlii|lead ?ii)$/i.test(l.name.trim()));if(lead<0)lead=0;
+  await analyze(rec,lead)}catch(err){busy(false);showErr(err.message||String(err))}};
+
+/* ---------- static content ---------- */
+$('#steps').innerHTML=[['Filtre','0,5–40 Hz, 4. derece Butterworth, sıfır fazlı (ileri-geri). Taban kayması ve şebeke gürültüsü bastırılır.'],['R tepesi','Pan-Tompkins: 5–15 Hz bant, türev, kare, 150 ms hareketli entegrasyon, uyarlanır eşik, geri arama ve T dalgası ayırımı.'],['RR temizliği','300–2000 ms dışı ve yerel medyandan %20 fazla sapan aralıklar (ekstra atım, gürültü) çıkarılır.'],['HRV','Zaman (SDNN, RMSSD, pNN50), frekans (4 Hz yeniden örnekleme + Welch, VLF/LF/HF) ve doğrusal olmayan (Poincaré, örnek entropi) ölçütler.'],['Yapay zekâ','60 sn pencerelerde dinlenik nabız, kişisel normalinle karşılaştırılır; 55 kişinin saat verisiyle eğitilmiş model stres olasılığı verir.'],['Kural skoru','Orijinal projenin eşikleriyle 0–100 skor; karşılaştırma için gösterilir.']].map((s,i)=>`<div><b class="n">${i+1}</b><span><b>${s[0]}</b><br><span class="mute small">${s[1]}</span></span></div>`).join('');
+$('#mlBars').innerHTML=[['Kişisel model',ML.ev.pAuc,'--ok'],['Kişi içi sıralama',ML.ev.pWithin,'--ok'],['Genel model',ML.ev.gAuc,'--amber'],['Orijinal kural skoru',ML.ev.rule,'--acc']].map(([l,v,c])=>`<div><span class="mute">${l}</span><span class="bar"><span style="width:${(v-.5)/.5*100}%;background:var(${c})"></span></span><b>${fmt(v,2)}</b></div>`).join('')+'<p class="small mute" style="margin:4px 0 0">AUC: 0,50 yazı-tura, 1,00 kusursuz.</p>';
+$('#rules').innerHTML=RULES.map(r=>`<tr><td><b>${r.l}</b></td>${r.t.map(t=>`<td>${t}</td>`).join('')}</tr>`).join('');
+$('#gloss').innerHTML=[['SDNN','Normal atımlar arası sürelerin standart sapması; toplam değişkenlik.'],['RMSSD','Ardışık RR farklarının karekök ortalaması; vagal (parasempatik) etkinin en güvenilir kısa süreli göstergesi.'],['pNN50','Ardışık farkı 50 ms\'yi aşan atım çiftlerinin yüzdesi.'],['LF / HF','0,04–0,15 Hz ve 0,15–0,4 Hz bantlarındaki güç oranı; sempatovagal denge için yaygın ama tartışmalı bir gösterge.'],['SD1 / SD2','Poincaré grafiğinde kısa (SD1) ve uzun (SD2) dönem değişkenlik.'],['Örnek entropi','RR dizisinin öngörülemezliği; düşük değer daha düzenli, daha az karmaşık ritim demektir.']].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
+
+/* ---------- hero animation ---------- */
+let heroRAF=null,heroSig=null;
+function heroFrame(ts){const c=$('#heroCv');if(!c||!c.offsetParent){heroRAF=null;return}
+ if(!heroSig)heroSig=synth('rest',20,250).leads[0].x.map((v,i,a)=>v-.15*Math.sin(2*Math.PI*.22*i/250)-.06*Math.sin(2*Math.PI*.05*i/250+1));
+ const[g,w,h]=cv(c),fs=250,span=6,speed=1,tNow=(ts||0)/1000*speed%14,head=(tNow%span)/span*w;
+ g.strokeStyle=C('--minor');g.lineWidth=1;g.beginPath();const sq=w/span*.04;for(let x=0;x<w;x+=sq){g.moveTo(x,0);g.lineTo(x,h)}for(let y=h;y>0;y-=sq){g.moveTo(0,y);g.lineTo(w,y)}g.stroke();
+ g.strokeStyle=C('--major');g.beginPath();for(let x=0;x<w;x+=sq*5){g.moveTo(x,0);g.lineTo(x,h)}for(let y=h;y>0;y-=sq*5){g.moveTo(0,y);g.lineTo(w,y)}g.stroke();
+ const Y=v=>h*.62-v*h*.42,base=Math.floor(tNow/span)*span,acc=C('--acc');
+ g.strokeStyle=acc;g.lineWidth=2.4;g.lineJoin='round';g.beginPath();
+ for(let p=0;p<w;p+=1.5){const ahead=p>head;const t=(ahead?base-span:base)+p/w*span+span;const i=Math.floor(((t%14)+14)%14*fs);if(ahead&&p<head+18){g.stroke();g.beginPath();continue}const py=Y(heroSig[i]||0);p===0||(ahead&&p<head+20)?g.moveTo(p,py):g.lineTo(p,py)}
+ g.stroke();g.fillStyle=acc;const hi=Math.floor((((base+tNow%span+span)%14)+14)%14*fs);g.beginPath();g.arc(head,Y(heroSig[hi]||0),5,0,7);g.fill();
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)heroRAF=requestAnimationFrame(heroFrame);else heroRAF=null}
+function heroStart(){if(!heroRAF)heroRAF=requestAnimationFrame(heroFrame)}
+function heroStop(){if(heroRAF)cancelAnimationFrame(heroRAF);heroRAF=null}
+
+/* ---------- redraw on resize / theme ---------- */
+const redraw=()=>{if(S.res){S.drawStrip&&$('#strip')&&S.drawStrip();drawCharts();drawMlTl()}else if(S.watch){}else if(!heroRAF)heroFrame(0)};
+const ro=new ResizeObserver(()=>requestAnimationFrame(redraw));ro.observe(document.body);
+const mo=new MutationObserver(redraw);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',redraw);
+
+go('analiz');renderHist();
+window.__pulselens={S,analyze,synth,parseCSV,parseWFDB,hrv,detectR,bandpass,windowsHR,parseWatchCSV,mlAssess,hrSummary,rrSession};
+}
+</script>
+</body>
+</html>

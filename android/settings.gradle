@@ -1,0 +1,9 @@
+include ':app'
+include ':capacitor-cordova-android-plugins'
+project(':capacitor-cordova-android-plugins').projectDir = new File('./capacitor-cordova-android-plugins/')
+
+apply from: 'capacitor.settings.gradle'
+// Galaxy Watch ECG app: built only when the Samsung Health Sensor SDK library is present
+if (new File(rootDir, 'wear/libs/samsung-health-sensor-api.aar').exists()) {
+    include ':wear'
+}
