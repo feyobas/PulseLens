@@ -13,7 +13,10 @@ public class PulseLensHealthPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "requestAuthorization", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "listEcgs", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getEcg", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "getHeartRates", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "getHeartRates", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "secureLoad", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "secureSave", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "secureWipe", returnType: CAPPluginReturnPromise)
     ]
 
     private let store = HKHealthStore()
@@ -116,5 +119,38 @@ public class PulseLensHealthPlugin: CAPPlugin, CAPBridgedPlugin {
             call.resolve(["t": t, "hr": hr, "motion": mo])
         }
         store.execute(q)
+    }
+
+    // MARK: - Encrypted app state (iOS Data Protection: encrypted at rest, unreadable while locked, not backed up)
+    private var stateURL: URL {
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appendingPathComponent("pulselens-state.json")
+    }
+
+    @objc func secureLoad(_ call: CAPPluginCall) {
+        guard let d = try? Data(contentsOf: stateURL), let s = String(data: d, encoding: .utf8) else {
+            call.resolve(["exists": false]); return
+        }
+        call.resolve(["exists": true, "data": s])
+    }
+
+    @objc func secureSave(_ call: CAPPluginCall) {
+        guard let s = call.getString("data") else { call.reject("data gerekli"); return }
+        do {
+            var url = stateURL
+            try Data(s.utf8).write(to: url, options: [.atomic, .completeFileProtection])
+            var rv = URLResourceValues()
+            rv.isExcludedFromBackup = true
+            try url.setResourceValues(rv)
+            call.resolve()
+        } catch {
+            call.reject(error.localizedDescription)
+        }
+    }
+
+    @objc func secureWipe(_ call: CAPPluginCall) {
+        try? FileManager.default.removeItem(at: stateURL)
+        call.resolve()
     }
 }

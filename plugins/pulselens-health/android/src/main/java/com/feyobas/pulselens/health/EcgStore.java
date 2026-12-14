@@ -43,7 +43,7 @@ final class EcgStore {
         int r;
         while ((r = in.read(buf)) > 0) bo.write(buf, 0, r);
         in.close();
-        try (FileOutputStream fo = new FileOutputStream(new File(dir(c), id + ".bin"))) { fo.write(bo.toByteArray()); }
+        try (FileOutputStream fo = new FileOutputStream(new File(dir(c), id + ".bin"))) { fo.write(SecureBox.encrypt(bo.toByteArray())); }
         JSONObject meta = new JSONObject();
         meta.put("id", id);
         meta.put("start", m.getLong("start"));
@@ -51,7 +51,7 @@ final class EcgStore {
         meta.put("n", bo.size() / 4);
         meta.put("leadOff", m.getFloat("leadOff", 0f));
         meta.put("source", m.getString("device", "Galaxy Watch"));
-        try (FileOutputStream fo = new FileOutputStream(new File(dir(c), id + ".json"))) { fo.write(meta.toString().getBytes(StandardCharsets.UTF_8)); }
+        try (FileOutputStream fo = new FileOutputStream(new File(dir(c), id + ".json"))) { fo.write(SecureBox.encrypt(meta.toString().getBytes(StandardCharsets.UTF_8))); }
         Tasks.await(dc.deleteDataItems(item.getUri()));
         return meta;
     }
@@ -83,12 +83,18 @@ final class EcgStore {
             byte[] b = new byte[(int) f.length()];
             int off = 0, r;
             while (off < b.length && (r = in.read(b, off, b.length - off)) > 0) off += r;
-            return b;
+            return SecureBox.open(b);
         }
     }
 
     static JSONObject meta(Context c, String id) throws Exception {
         return new JSONObject(read(new File(dir(c), id.replaceAll("[^0-9]", "") + ".json")));
+    }
+
+    /** Removes every stored recording (used when the user withdraws consent). */
+    static void wipe(Context c) {
+        File[] fs = dir(c).listFiles();
+        if (fs != null) for (File f : fs) f.delete();
     }
 
     static boolean delete(Context c, String id) {
@@ -103,7 +109,7 @@ final class EcgStore {
             byte[] b = new byte[(int) f.length()];
             int off = 0, r;
             while (off < b.length && (r = in.read(b, off, b.length - off)) > 0) off += r;
-            return new String(b, StandardCharsets.UTF_8);
+            return new String(SecureBox.open(b), StandardCharsets.UTF_8);
         }
     }
 }

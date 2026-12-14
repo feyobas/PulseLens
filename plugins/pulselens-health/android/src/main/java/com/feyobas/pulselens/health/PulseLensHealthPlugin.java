@@ -116,6 +116,55 @@ public class PulseLensHealthPlugin extends Plugin {
         call.resolve(r);
     }
 
+    // ---- encrypted app state (profile, consent, history) ----
+    private java.io.File stateFile() { return new java.io.File(getContext().getFilesDir(), "state.enc"); }
+
+    @PluginMethod
+    public void secureLoad(PluginCall call) {
+        new Thread(() -> {
+            try {
+                java.io.File f = stateFile();
+                JSObject r = new JSObject();
+                if (!f.exists()) { r.put("exists", false); call.resolve(r); return; }
+                byte[] b = readAll(f);
+                r.put("exists", true);
+                r.put("data", new String(SecureBox.decrypt(b), StandardCharsets.UTF_8));
+                call.resolve(r);
+            } catch (Exception e) { call.reject("Şifreli veri okunamadı: " + e.getMessage()); }
+        }).start();
+    }
+
+    @PluginMethod
+    public void secureSave(PluginCall call) {
+        String data = call.getString("data");
+        if (data == null) { call.reject("data gerekli"); return; }
+        new Thread(() -> {
+            try {
+                java.io.File tmp = new java.io.File(getContext().getFilesDir(), "state.enc.tmp");
+                try (java.io.FileOutputStream fo = new java.io.FileOutputStream(tmp)) { fo.write(SecureBox.encrypt(data.getBytes(StandardCharsets.UTF_8))); }
+                if (!tmp.renameTo(stateFile())) { stateFile().delete(); tmp.renameTo(stateFile()); }
+                call.resolve();
+            } catch (Exception e) { call.reject(e.getMessage()); }
+        }).start();
+    }
+
+    private static byte[] readAll(java.io.File f) throws Exception {
+        try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
+            byte[] b = new byte[(int) f.length()];
+            int off = 0, r;
+            while (off < b.length && (r = in.read(b, off, b.length - off)) > 0) off += r;
+            return b;
+        }
+    }
+
+    /** Deletes all personal data kept by the app on this device. */
+    @PluginMethod
+    public void secureWipe(PluginCall call) {
+        stateFile().delete();
+        EcgStore.wipe(getContext());
+        call.resolve();
+    }
+
     @PluginMethod
     public void getHeartRates(PluginCall call) {
         call.reject("Android'de nabız geçmişi bu sürümde desteklenmiyor");
