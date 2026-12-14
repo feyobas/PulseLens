@@ -23,6 +23,8 @@ python3 .github/scripts/cdp.py open | tee -a $OUT/sonuc.txt || OK=0
 sleep 2; adb exec-out screencap -p > $OUT/3-sonuc.png
 adb shell input swipe 540 1700 540 600 300; sleep 2; adb exec-out screencap -p > $OUT/4-sonuc-asagi.png
 adb shell input swipe 540 1700 540 600 300; sleep 2; adb exec-out screencap -p > $OUT/5-sonuc-asagi2.png
+adb shell run-as $PKG ls -l files/ | tee -a $OUT/sonuc.txt
+if adb shell run-as $PKG cat files/state.enc | grep -a -q "pulselens.consent"; then echo "DUZ METIN BULUNDU" | tee -a $OUT/sonuc.txt; OK=0; else echo "state.enc sifreli (duz metin yok)" | tee -a $OUT/sonuc.txt; fi
 adb logcat -d > $OUT/logcat.txt
 grep -E "FATAL EXCEPTION" -A15 $OUT/logcat.txt && OK=0
 grep -E "Capacitor/Console" $OUT/logcat.txt | tail -30 | tee -a $OUT/sonuc.txt
