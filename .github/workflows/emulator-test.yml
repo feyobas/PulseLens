@@ -1,5 +1,7 @@
 name: Emülatör testi
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -25,6 +27,13 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: bash .github/scripts/android-smoke.sh
+      - name: Publish results to test-results branch
+        if: always()
+        run: |
+          mkdir -p /tmp/r/android && cp -r smoke/* /tmp/r/android/ 2>/dev/null || true
+          cd /tmp/r && git init -q && git checkout -q -b test-results
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "android results" || exit 0
+          for i in 1 2 3; do git fetch -q https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} test-results 2>/dev/null && git rebase -q FETCH_HEAD 2>/dev/null; git push -q https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} HEAD:test-results && break; sleep 5; done
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: android-emulator-sonuc, path: smoke/ }
@@ -58,6 +67,13 @@ jobs:
           xcrun simctl spawn "$UDID" log show --last 2m --style compact --predicate 'process == "App"' > smoke/ios-log.txt || true
           grep -E "⚡️|Error|error" smoke/ios-log.txt | tail -40 || true
           xcrun simctl spawn "$UDID" launchctl list | grep -i pulselens && echo "APP CALISIYOR"
+      - name: Publish results to test-results branch
+        if: always()
+        run: |
+          mkdir -p /tmp/r/ios && cp -r smoke/* /tmp/r/ios/ 2>/dev/null || true
+          cd /tmp/r && git init -q && git checkout -q -b test-results
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "ios results" || exit 0
+          for i in 1 2 3; do git fetch -q https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} test-results 2>/dev/null && git rebase -q FETCH_HEAD 2>/dev/null; git push -q https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} HEAD:test-results && break; sleep 5; done
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: ios-simulator-sonuc, path: smoke/ }
