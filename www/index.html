@@ -27,6 +27,7 @@ button{cursor:pointer}
 .wrap{max-width:760px;margin:0 auto;padding:0 16px}
 .card{background:var(--card);border:0;box-shadow:0 1px 2px rgb(0 0 0/.06),0 0 0 1px var(--line);border-radius:18px;padding:16px;margin:14px 0}
 .btn{min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:10px 16px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.txtbtn{width:100%;border:0;background:none;color:var(--mute);margin-top:8px;font-weight:600}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
 .mute{color:var(--mute)}
 .small{font-size:14px}
@@ -54,11 +55,14 @@ header span{margin-left:auto;font-size:14px}
 <style>
 .view{display:none}.view.on{display:block}
 #hero{margin:16px -16px 0;position:relative}
-#heroCv{height:min(26vh,210px)}
+#heroCv{height:min(18vh,150px)}
+body.has-last #hero{display:none}body.has-last #intro h1{font-size:clamp(26px,6vw,34px)}
+#lastCard .card{margin-top:4px}
 #hero .cap{position:absolute;left:16px;bottom:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 10px;font-size:13px}
 #intro h1{font-size:clamp(30px,7.5vw,44px);font-weight:800;margin:18px 0 6px}
 .bigbtn{width:100%;min-height:64px;font-size:20px;border-radius:20px;margin-top:14px;box-shadow:0 6px 18px rgb(14 107 107/.25)}
-.demos{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin-top:14px}.demos>span{flex-basis:100%;text-align:center}
+.demos{margin-top:14px}.demos p{margin:0 0 8px}.demos .btn{min-height:56px;font-size:17px}
+.upl{width:100%;margin-top:12px;min-height:52px}
 .last{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 14px;align-items:center}
 .last .badge{grid-row:span 2}.last small{color:var(--mute)}
 .spark{display:flex;gap:6px;align-items:flex-end;height:54px;margin-top:12px}.spark span{flex:1;border-radius:5px 5px 2px 2px;min-height:4px}
@@ -83,15 +87,13 @@ header span{margin-left:auto;font-size:14px}
  <div id="intro">
   <h1 id="hi">Kalbin bugün ne diyor?</h1>
   <p class="mute" id="hiSub">30 saniyelik bir ölçümle stres seviyeni ve ne yapabileceğini gör.</p>
+  <div id="lastCard"></div>
   <button class="btn pri bigbtn" id="measureBtn"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg><span id="measureLbl">Ölç</span></button>
   <p class="small mute" id="measureHint" style="margin:8px 0 0;text-align:center"></p>
-  <div id="lastCard"></div>
-  <div class="demos" id="demos"><span class="small mute">Saatin yok mu? Örnekle dene:</span><button class="chip" data-demo="rest">Sakin</button><button class="chip" data-demo="stress">Stresli</button></div>
+  <div class="demos" id="demos"><p class="small mute">Saatin ya da kaydın yoksa hazır bir ölçümle nasıl çalıştığını gör:</p><div class="row2"><button class="btn pri" data-demo="stress">Gergin bir ölçüm</button><button class="btn pri" data-demo="rest">Sakin bir ölçüm</button></div></div>
   <div class="card" id="watchCard" hidden></div>
   <input type="file" id="file" multiple accept=".csv,.txt,.hea,.dat,.xml,text/csv,text/plain,text/xml,application/xml,application/octet-stream" hidden>
-  <details class="ex" id="adv"><summary>Dosyadan analiz (gelişmiş)</summary>
-   <div class="card"><p class="small mute" style="margin:0 0 10px">EKG kaydı (CSV, WFDB), saat ya da göğüs bandının RR/IBI dosyası veya Apple Sağlık dışa aktarımı.</p>
-    <label class="btn" for="file" style="width:100%"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>Dosya seç</label></div>
+  <details class="ex" id="adv"><summary>Desteklenen dosyalar ve ayarlar</summary>
   <div class="card">
    <b>CSV örnekleme frekansı</b>
    <div class="fsrow" id="fsChips"></div>
@@ -149,10 +151,11 @@ header span{margin-left:auto;font-size:14px}
 .big{font-size:clamp(26px,6.5vw,34px);font-weight:800;line-height:1.1;margin:6px 0}
 .lead{font-size:17px;margin:0}
 .mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
-.mini>div{background:var(--card);box-shadow:0 1px 2px rgb(0 0 0/.06),0 0 0 1px var(--line);border-radius:16px;padding:12px 10px;display:grid;justify-items:start;gap:2px}
-.mini i{width:36px;height:36px;border-radius:12px;background:var(--chip);display:grid;place-items:center;margin-bottom:4px}
-.mini small{font-size:13px;font-weight:700;color:var(--mute)}.mini b{font-size:19px;font-weight:800;line-height:1.15}.mini span{font-size:13px;color:var(--mute);line-height:1.25}
-.calib2{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;font-size:13px;color:var(--mute);margin-top:12px}.calib2 .meter{margin:0}
+.mini>div{background:var(--card);box-shadow:0 1px 2px rgb(0 0 0/.06),0 0 0 1px var(--line);border-radius:16px;padding:12px;display:grid;justify-items:start;gap:4px}
+.mini small{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--mute)}.mini small svg{flex:none}@media (max-width:440px){.mini small>span{display:none}.mini>div{padding:12px 10px}}
+.mini b{font-size:20px;font-weight:800;line-height:1.15}.mini b u{text-decoration:none;font-size:13px;font-weight:600;color:var(--mute);margin-left:3px}.mini span{font-size:13px;color:var(--mute);line-height:1.25}
+.dt h3{font-size:16px;font-weight:800;margin:18px 0 6px}.dt h3:first-child{margin-top:0}.dt p{margin:0 0 10px}
+.calib2{width:100%;max-width:360px;justify-self:center;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;font-size:13px;color:var(--mute);margin-top:12px}.calib2 .meter{margin:0}
 .tri{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:14px 0}
 .tri>div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
 .tri small{display:block;font-size:14px;font-weight:700;color:var(--mute)}
@@ -211,9 +214,9 @@ details.ex>summary::after{content:"+";margin-left:auto;font-size:24px;color:var(
 .hopen{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;text-align:left;background:none;border:0;padding:10px 14px;min-height:60px}
 .hopen b{display:block;overflow-wrap:anywhere}.hopen small{color:var(--mute);font-size:13px}
 .badge.sm{width:42px;height:42px;font-size:16px;border-radius:12px;grid-row:auto}
-.hdel{background:none;border:0;color:var(--mute);font-size:14px;font-weight:600;padding:10px 14px;min-height:44px}
+.hgo{padding:0 16px;font-size:24px;color:var(--mute)}.hdel{background:none;border:0;color:var(--mute);font-size:14px;font-weight:600;padding:10px 14px;min-height:44px}
 .hi>b,.hi>small{grid-column:2}
-.badge{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-weight:800;font-size:19px;color:#fff;grid-row:span 2}
+.badge{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-weight:800;font-size:19px;grid-row:span 2;color:var(--bc);background:color-mix(in srgb,var(--bc) 15%,var(--card));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--bc) 35%,transparent)}
 .hi b{overflow-wrap:anywhere}
 .hi small{color:var(--mute);font-size:13px}
 .hi .acts2{grid-column:1/-1;display:flex;gap:8px;margin-top:8px}
@@ -226,7 +229,7 @@ details.ex>summary::after{content:"+";margin-left:auto;font-size:24px;color:var(
  <div id="hNone" class="card none mute">Henüz kayıtlı analiz yok.</div>
  <div id="hTrend" class="card" hidden></div>
  <div id="hList"></div>
- <div class="row2" id="hActs" hidden><button class="btn" id="hCopy">Verilerimi dışa aktar</button><button class="btn" id="hClear">Geçmişi temizle</button></div>
+ <div id="hActs" hidden><button class="btn danger" id="hClear">Geçmişi temizle</button></div>
 </section>
 
 <!-- ============ BİLGİ ============ -->
@@ -238,9 +241,10 @@ details.ex>summary::after{content:"+";margin-left:auto;font-size:24px;color:var(
 .th{width:100%;border-collapse:collapse;font-size:14px}.th td,.th th{border-bottom:1px solid var(--line);padding:7px 4px;text-align:left}
 </style>
 <section class="view" id="v-bilgi">
- <h2 class="sec">Ayarlar</h2>
- <div class="card" id="privacy"></div>
- <h2 class="sec">Nasıl çalışır</h2>
+ <h2 class="sec">Profil</h2>
+ <div id="privacy"></div>
+ <details class="ex" id="about"><summary>Yöntem ve bilimsel arka plan</summary>
+ <div class="card small" style="margin-top:8px"><b>Kısaca:</b> Saat kalbinin elektrik sinyalini kaydeder. PulseLens her atımın zamanını bulur, atımlar arasındaki sürelerin ne kadar değiştiğine ve nabzının senin normaline göre nerede olduğuna bakar. Aşağıda teknik ayrıntılar var.</div>
  <div class="card steps" id="steps"></div>
  <div class="card"><b>Yapay zekâ stres modeli</b>
   <p class="small mute" style="margin:4px 0 10px">Bilekten ölçülen gerçek veriyle eğitildi: Stress-Predict (Empatica E4, 34 kişi: Stroop testi, mülakat) ve VitaStress (Corsano CardioWatch, 21 kişi: bilişsel görev, topluluk önünde konuşma). Toplam 102.194 kalp atımı, 58 saat, 8.395 adet 60 sn pencere. Değerlendirme kişiye göre ayrılmış çapraz doğrulama: model test edilen kişiyi hiç görmedi.</p>
@@ -252,8 +256,10 @@ details.ex>summary::after{content:"+";margin-left:auto;font-size:24px;color:var(
  </div>
  <div class="card"><b>Ölçütler</b><dl class="gl" id="gloss"></dl></div>
  <div class="card small"><b>Yaşa göre karşılaştırma</b><p class="mute" style="margin:4px 0 0">Toparlanma gücü, yaş ve cinsiyete göre 1906 sağlıklı yetişkinin 5 dakikalık EKG ölçümlerinden elde edilen referans değerlerle karşılaştırılır (Voss ve ark., 2015, PLOS ONE). Saat EKG'si 30 saniye sürdüğü için tek ölçüm bu referanstan sapabilir; 5 ölçümden sonra kendi geçmişinle karşılaştırma devreye girer.</p></div>
+ </details>
  <div class="card warn small"><b>Tıbbi cihaz değildir.</b> Araştırma ve eğitim amaçlıdır; teşhis veya tedavi kararı için kullanılmaz. Göğüs ağrısı, çarpıntı ya da bayılma gibi şikâyetlerde doktora başvurun.</div>
  <p class="small mute">Kaynak proje: <a href="https://github.com/feyobas/ECGData" style="color:var(--acc)">github.com/feyobas/ECGData</a></p>
+ <div id="wipeBox"></div>
 </section>
 </main>
 
@@ -271,7 +277,10 @@ details.ex>summary::after{content:"+";margin-left:auto;font-size:24px;color:var(
 .fld input[type=number]{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:10px 12px}
 .seg{display:flex;flex-wrap:wrap;gap:8px}
 .stack2{display:grid;gap:10px;margin-top:16px}
-.prof{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;font-size:15px}.prof span{color:var(--mute)}
+.sub{font-size:15px;font-weight:800;color:var(--mute);margin:22px 4px 0}
+.menu{padding:0}.mrow{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;min-height:56px;padding:0 0 0 16px;background:none;border:0;border-bottom:1px solid var(--line);text-align:left;font-weight:600}.mrow>b{padding-right:16px;font-size:15px}.mrow:last-child{border:0}
+.danger{width:100%;margin-top:18px;color:var(--red);border-color:color-mix(in srgb,var(--red) 35%,var(--line))}
+.prof{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;font-size:15px}.prof b{text-align:right}.prof span{color:var(--mute)}
 </style>
 <div id="onb" role="dialog" aria-label="Kurulum"><div class="wrap">
  <div class="dots"><i class="on"></i><i></i><i></i><i></i></div>
@@ -310,11 +319,21 @@ details.ex>summary::after{content:"+";margin-left:auto;font-size:24px;color:var(
 <style>
 nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:0 6px}
-nav button{border:0;background:none;min-height:64px;display:grid;justify-items:center;align-content:center;gap:2px;font-size:13px;font-weight:700;color:var(--mute)}
+nav button{border:0;background:none;min-height:64px;display:grid;grid-template-rows:26px auto;justify-items:center;align-content:center;gap:4px;font-size:13px;font-weight:700;color:var(--mute)}
 nav button[aria-current=page]{color:var(--acc)}
 nav button i{display:grid;place-items:center}
-nav .mbtn{color:var(--acc)}nav .mbtn i{width:52px;height:52px;border-radius:50%;background:var(--acc);color:var(--onacc);margin-top:-22px;box-shadow:0 6px 16px rgb(14 107 107/.3),0 0 0 5px var(--card)}
-#toast{position:fixed;left:50%;bottom:calc(112px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;font-size:15px;transition:.25s;pointer-events:none;z-index:9;max-width:90vw;text-align:center}
+nav .mbtn{color:var(--acc)}nav .mbtn i{width:52px;height:52px;align-self:end;border-radius:50%;background:var(--acc);color:var(--onacc);box-shadow:0 6px 16px rgb(14 107 107/.3),0 0 0 5px var(--card)}
+@media (min-width:900px){
+ body{padding-bottom:32px}
+ nav{top:0;bottom:auto;left:0;right:0;background:none;border:0;padding:0;pointer-events:none;padding-top:env(safe-area-inset-top)}
+ nav .wrap{display:flex;justify-content:flex-end;align-items:center;gap:4px;height:56px;padding:0 16px;pointer-events:auto;width:max-content;margin-left:auto;margin-right:max(0px,calc((100vw - 760px)/2))}
+ nav button{min-height:40px;display:flex;align-items:center;gap:8px;padding:0 14px;border-radius:10px;font-size:15px}
+ nav button i svg{width:20px;height:20px}
+ nav button[aria-current=page]{background:var(--chip)}
+ nav .mbtn{order:9;background:var(--acc);color:var(--onacc);margin-left:8px}nav .mbtn i{width:auto;height:auto;margin:0;background:none;box-shadow:none;color:inherit;align-self:auto}
+ header span#hdr{display:none}
+}
+#toast{position:fixed;left:50%;top:calc(66px + env(safe-area-inset-top));transform:translate(-50%,-12px);box-shadow:0 8px 24px rgb(0 0 0/.18);opacity:0;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;font-size:15px;transition:.25s;pointer-events:none;z-index:9;width:max-content;max-width:min(92vw,440px);text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #dlg{position:fixed;inset:0;background:rgb(0 0 0/.45);display:none;align-items:end;justify-content:center;z-index:10;padding:16px}
 #dlg.on{display:flex}
@@ -598,12 +617,12 @@ function openHist(id){const e=load().find(x=>x.id===id);if(!e)return;
  if(e.kind==='watch'){S.res=null;S.watch=e;renderWatch(e);go('analiz');scrollTo(0,0);return}
  if(!e.rr||!e.rr.length){toast('Bu kaydın RR verisi saklanmamış.');return}
  const cg=e.cg?[...e.cg].map(c=>c==='1'):null,m=hrv(e.rr,e.te,cg);if(m.err){toast(m.err);return}
- S.watch=null;S.rec=null;S.res={id:e.rid,name:e.name,fs:e.fs,y:null,R:null,rr:e.rr,te:e.te,cg,m,sc:score(m),ml:mlAssess(e.rr,e.te,cg,e.rid,false),src:e.src,lead:e.lead,date:e.date,len:e.dur,fromHist:true};renderResult();go('analiz');scrollTo(0,0)}
+ S.watch=null;S.rec=null;S.res={id:e.rid,name:e.name,fs:e.fs,y:null,R:null,rr:e.rr,te:e.te,cg,m,sc:score(m),ml:mlAssess(e.rr,e.te,cg,e.rid,false),src:e.src,lead:e.lead,date:e.date,len:e.dur,fromHist:true,hid:e.id};renderResult();go('analiz');scrollTo(0,0)}
 
 /* ---------- render result ---------- */
-function gaugeSVG(v,col){const a=v==null?0:v/100,ang=Math.PI*(1-a),cx=160,cy=150,r=120,x=cx+r*Math.cos(ang),y=cy-r*Math.sin(ang);
+function gaugeSVG(v,col,t1=.35,t2=.6){const a=v==null?0:v/100,ang=Math.PI*(1-a),cx=160,cy=150,r=120,x=cx+r*Math.cos(ang),y=cy-r*Math.sin(ang);
  const seg=(f0,f1,c)=>{const a0=Math.PI*(1-f0),a1=Math.PI*(1-f1);return`<path d="M${cx+r*Math.cos(a0)} ${cy-r*Math.sin(a0)}A${r} ${r} 0 0 1 ${cx+r*Math.cos(a1)} ${cy-r*Math.sin(a1)}" stroke="var(${c})" stroke-width="22" fill="none" opacity=".22"/>`};
- return`<svg viewBox="0 0 320 180" role="img" aria-label="Stres skoru ${v}">${seg(0,.3,'--ok')}${seg(.3,.7,'--amber')}${seg(.7,1,'--red')}
+ return`<svg viewBox="0 0 320 180" role="img" aria-label="Stres skoru ${v}">${seg(0,t1,'--ok')}${seg(t1,t2,'--amber')}${seg(t2,1,'--red')}
  <path d="M${cx-r} ${cy}A${r} ${r} 0 ${a>.5?0:0} 1 ${x} ${y}" stroke="var(${col})" stroke-width="22" fill="none" stroke-linecap="round"/>
  <circle cx="${x}" cy="${y}" r="9" fill="var(--card)" stroke="var(${col})" stroke-width="5"/>
  <text x="160" y="138" text-anchor="middle" font-size="58" font-weight="800" fill="currentColor">${v??'—'}</text>
@@ -628,7 +647,7 @@ function renderResult(){
  <div class="card rec" style="display:${leadSel?'flex':'none'}"><h2>${esc(r.name)}</h2>
   <span class="mute">${fmt(mins,1)} dk · ${r.fs?fmt(r.fs,0)+' Hz':'RR / IBI verisi'} · ${m.beats} atım · %${fmt(m.clean,0)} temiz</span>${leadSel}</div>
  ${plainHTML(r)}
- <details class="ex" id="expert"><summary>Uzman görünümü (HRV ölçütleri)</summary><div style="margin-top:8px">
+ <details class="ex" id="expert"><summary>Uzman görünümü</summary><div style="margin-top:8px">
  ${f&&f.short?`<div class="card warn small">Kayıt 2 dakikadan kısa; LF/HF ve toplam güç güvenilirliği düşük. Frekans analizi için en az 2–5 dk önerilir.</div>`:''}
  ${!f?`<div class="card warn small">${m.dur<60?'Kayıt 60 saniyeden kısa olduğu için':`Veride kesintiler var (kapsama %${fmt(m.cover*100,0)});`} frekans ölçütleri hesaplanmadı; kural skoru mevcut ölçütlerle yeniden ölçeklendi.</div>`:''}
  ${m.clean<85?`<div class="card warn small">Atımların %${fmt(100-m.clean,0)}'i gürültü/ekstra atım şüphesiyle analiz dışı bırakıldı. Sonuçları dikkatle yorumla.</div>`:''}
@@ -644,16 +663,18 @@ function renderResult(){
    <em>${p.x==null?'Kısa ya da kesintili kayıtta hesaplanmadı':p.r.why[p.lvl]}</em></div>`).join('')}
   ${sc.partial?'<p class="small mute" style="margin:8px 0 0">Eksik ölçütler nedeniyle toplam puan 100 üzerinden yeniden ölçeklendi.</p>':''}</div>
  <div class="row2"><button class="btn" id="cpRR">RR verisini kopyala</button><button class="btn" id="toG">Grafiklere git</button></div></div></details>
- <div class="row2"><button class="btn" id="cpRep">Sonucu paylaş</button><button class="btn pri" id="newA">Yeni ölçüm</button></div>`;
- $('#hdr').textContent=`Stres ${ml?ml.score:sc.val}/100 · ${fmt(m.hr,0)} atım/dk`;
- if(r.y){setupStrip()}
+ <div class="row2"><button class="btn" id="cpRep">Sonucu paylaş</button><button class="btn pri" id="newA">Yeni ölçüm</button></div>
+ ${r.fromHist?'<button class="btn txtbtn" id="delRec">Bu ölçümü geçmişten sil</button>':''}`;
+ $('#hdr').textContent=todayTR();
+ if(r.y){setupStrip()}else S.drawStrip=null;
  $('#leadSel')?.addEventListener('change',e=>analyze(S.rec,+e.target.value));
  $('#cpRep').onclick=()=>copy(report(),'Rapor');
  $('#cpRR').onclick=()=>copy('zaman_s,rr_ms,gecerli\n'+r.rr.map((v,i)=>`${r.te[i].toFixed(3)},${v.toFixed(1)},${m.ok[i]?1:0}`).join('\n'),'RR verisi');
  $('#toG').onclick=()=>{go('grafik');scrollTo(0,0)};
  $('#newA').onclick=newAnalysis;
+ if($('#delRec'))$('#delRec').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Silmek için tekrar dokun';b.style.color='var(--red)';return}save(load().filter(x=>x.id!==r.hid));renderHist();newAnalysis();go('gecmis');toast('Ölçüm silindi')};
  if($('#goBreath'))$('#goBreath').onclick=breath;
- $('#tlBox')?.addEventListener('toggle',()=>{if($('#tlBox').open)drawMlTl()});
+ $('#whyMini')?.addEventListener('toggle',()=>{if($('#whyMini').open)drawMlTl()});
  $('#expert').addEventListener('toggle',()=>{if($('#expert').open){S.drawStrip&&$('#strip')&&S.drawStrip()}});
  heroStop();drawCharts();drawMlTl();
 }
@@ -669,11 +690,11 @@ function personalRec(r){const h=load().filter(e=>e.id!==r.date&&e.kind!=='watch'
 const sd0=a=>{const m=a.reduce((x,y)=>x+y,0)/a.length;return Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/a.length)};
 function recovery(r){const rm=r.m.rmssd,p=profile(),age=ageOf(p),per=personalRec(r),pct=age?rmssdPct(rm,age,p.sex):null;
  let lab,w,c,txt;
- if(per){const z=per.z;[lab,w,c]=z<-.7?['Her zamankinden düşük',25,'--red']:z>.7?['Her zamankinden iyi',85,'--ok']:['Her zamanki gibi',55,'--ok'];
+ if(per){const z=per.z;[lab,w,c]=z<-.7?['Her zamankinden düşük',25,'--amber']:z>.7?['Her zamankinden iyi',85,'--ok']:['Her zamanki gibi',55,'--ok'];
   txt=`Son ${per.n} ölçümüne göre değerlendirildi.${pct!=null?` Yaşıtlarına göre %${pct} dilimindesin.`:''}`}
- else if(pct!=null){[lab,w,c]=pct<25?['Yaşıtlarına göre düşük',Math.max(8,pct),'--red']:pct>75?['Yaşıtlarına göre iyi',pct,'--ok']:['Yaşıtlarına göre normal',pct,'--ok'];
+ else if(pct!=null){[lab,w,c]=pct<25?['Yaşıtlarına göre düşük',Math.max(8,pct),'--amber']:pct>75?['Yaşıtlarına göre iyi',pct,'--ok']:['Yaşıtlarına göre normal',pct,'--ok'];
   txt=`${age} yaşındaki ${p.sex==='f'?'kadınların':p.sex==='m'?'erkeklerin':'yetişkinlerin'} yaklaşık %${pct}'inden yüksek.${age<25?' (25 yaş altı için 25–34 yaş değerleri kullanıldı.)':''} 5 ölçümden sonra kendi geçmişinle karşılaştırılır.`}
- else{[lab,w,c]=rm<20?['Düşük',22,'--red']:rm<40?['Orta',55,'--amber']:['İyi',88,'--ok'];txt='Profiline yaşını eklersen yaşıtlarınla karşılaştırırız.'}
+ else{[lab,w,c]=rm<20?['Düşük',22,'--amber']:rm<40?['Orta',55,'--amber']:['İyi',88,'--ok'];txt='Profiline yaşını eklersen yaşıtlarınla karşılaştırırız.'}
  if(r.len<60)txt+=' Kısa ölçümde bu değer daha çok oynar.';
  return{lab,w,c,txt}}
 const TIPS={
@@ -684,10 +705,11 @@ function tipsHTML(c,extra=[]){const t=[...(TIPS[c]||TIPS['--amber']),...extra.ma
  return`<h2 class="sec">Ne yapabilirsin?</h2><div class="card"><ul class="tips">${t.map(([x,n])=>`<li><i>${n}</i><span>${x}</span></li>`).join('')}</ul>
  ${c!=='--ok'?'<button class="btn pri" id="goBreath" style="width:100%;margin-top:14px">2 dakikalık nefes egzersizini başlat</button>':''}
  <div class="sos">Göğüs ağrısı, nefes darlığı, bayılma hissi ya da geçmeyen çarpıntı varsa beklemeden <b>112</b>'yi ara. PulseLens tıbbi cihaz değildir.</div></div>`}
+const cap=t=>t?t[0].toLocaleUpperCase('tr-TR')+t.slice(1):t;
 function plainHTML(r){const PR=profile(),m=r.m,ml=r.ml,score=ml?ml.score:r.sc.val,c=(ml?mlLevel(score):level(score)).c;
  const H={'--ok':['Rahat görünüyorsun','Kalbin dinlenme düzeninde atıyor; vücudun sakin.'],'--amber':['Biraz gerginsin','Vücudun hafif bir tetikte. Kısa bir mola iyi gelebilir.'],'--red':['Stres işaretleri yüksek','Kalbin hızlanmış ve atımları tekdüzeleşmiş; vücudun “alarm” modunda olabilir.']}[c];
  const hr=m.hr,d=ml&&ml.personal?ml.hr-ml.base:null;
-let hrS=hr<50?['Yavaş','--amber','Dinlenirken 60’ın altı sporcularda normal olabilir. Baş dönmesi ya da halsizlik varsa doktora danış.']:hr<=100?['Normal aralıkta','--ok','Dinlenirken 60–100 atım/dk normal kabul edilir.']:['Hızlı','--red','Dinlenirken 100’ün üstü; yakın zamanda hareket, kahve ya da stres olabilir.'];
+let hrS=hr<50?['Yavaş','--amber','Dinlenirken 60’ın altı sporcularda normal olabilir. Baş dönmesi ya da halsizlik varsa doktora danış.']:hr<=100?['Normal aralıkta','--ok','Dinlenirken 60–100 atım/dk normal kabul edilir.']:['Hızlı','--amber','Dinlenirken 100’ün üstü; yakın zamanda hareket, kahve ya da stres olabilir.'];
  if(hr<60&&PR.ex==='yes')hrS=['Sporcu nabzı','--ok','Düzenli egzersiz yapanlarda dinlenik nabzın 60’ın altında olması normaldir.'];
  if(PR.med==='yes')hrS=[hrS[0],hrS[1],hrS[2]+' Kalp ritmini etkileyen ilaçlar nabzı ve değişkenliği düşürebilir; en doğru yorum kendi geçmişinle karşılaştırmadır.'];
  const RC=recovery(r);
@@ -697,24 +719,25 @@ let hrS=hr<50?['Yavaş','--amber','Dinlenirken 60’ın altı sporcularda normal
  const extra=[];if(q<85)extra.push('Ölçerken kolunu masaya daya, konuşma ve kıpırdama; ölçüm kalitesi artar.');if(r.len<60)extra.push('Bu kısa bir ölçüm. 1–2 dakikalık ölçümler daha güvenilir sonuç verir.');
  const need=ml&&!ml.personal?Math.min(19,ml.nHist+ml.W.length):null;
  const ICO={hr:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',rec:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',q:'<path d="M4 20v-3M9 20v-7M14 20V9M19 20V5"/>'};
- const ic=k=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg>`;
+ const ic=k=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg>`;
  const meta=`${esc(r.name)} · ${r.len<90?Math.round(r.len)+' sn':fmt(r.len/60,1)+' dk'} · ${m.beats} atım`;
- return`<div class="card gauge" style="color:var(--ink)"><span class="mlb">Stres seviyesi</span>${gaugeSVG(score,c)}
+ return`<div class="card gauge" style="color:var(--ink)"><span class="mlb">Stres seviyesi</span>${ml?gaugeSVG(score,c):gaugeSVG(score,c,.3,.7)}
   <p class="big" style="color:var(${c})">${H[0]}</p><p class="lead mute">${H[1]}</p>
   ${prev?`<p class="small mute" style="margin:10px 0 0">Önceki ölçümün ${prev.score} → şimdi ${score}${score<prev.score?' · <b style="color:var(--ok)">daha sakinsin</b>':score>prev.score?' · <b style="color:var(--amber)">daha gerginsin</b>':''}</p>`:''}
   ${need!=null?`<div class="calib2"><span>Normalini öğreniyorum</span><span class="meter"><span style="width:${need/20*100}%;background:var(--acc)"></span></span><b>${need}/20</b></div>`:''}
   <p class="small mute" style="margin:10px 0 0">${meta}</p></div>
  <div class="mini">
-  <div><i style="color:var(${hrS[1]})">${ic('hr')}</i><small>Kalp hızı</small><b>${fmt(hr,0)}</b><span style="color:var(${hrS[1]})">${hrS[0]}</span></div>
-  <div><i style="color:var(${RC.c})">${ic('rec')}</i><small>Toparlanma</small><b style="color:var(${RC.c})">${RC.lab.replace('Yaşıtlarına göre ','').replace('Her zamankinden ','')}</b><span>${/Yaşıtlarına/.test(RC.lab)?'yaşıtlarına göre':/Her zamanki/.test(RC.lab)?'kendine göre':'&nbsp;'}</span></div>
-  <div><i style="color:var(${qS[2]})">${ic('q')}</i><small>Ölçüm</small><b style="color:var(${qS[2]})">${qS[0]}</b><span>${m.beats} atım</span></div></div>
- <details class="ex" id="whyMini"><summary>Göstergeler ne anlatıyor?</summary><div class="card" style="margin-top:8px">
+  <div><small><span style="color:var(${hrS[1]})">${ic('hr')}</span>Kalp hızı</small><b>${fmt(hr,0)}<u>atım/dk</u></b><span style="color:var(${hrS[1]})">${hrS[0]}</span></div>
+  <div><small><span style="color:var(${RC.c})">${ic('rec')}</span>Toparlanma</small><b style="color:var(${RC.c})">${cap(RC.lab.replace('Yaşıtlarına göre ','').replace('Her zamankinden ',''))}</b><span>${/Yaşıtlarına/.test(RC.lab)?'yaşıtlarına göre':/Her zamanki/.test(RC.lab)?'kendine göre':'&nbsp;'}</span></div>
+  <div><small><span style="color:var(${qS[2]})">${ic('q')}</span>Ölçüm kalitesi</small><b style="color:var(${qS[2]})">${qS[0]}</b><span>${m.beats} atım okundu</span></div></div>
+ ${tipsHTML(c,extra)}
+ <details class="ex" id="whyMini"><summary>Detaylar</summary><div class="card dt" style="margin-top:8px">
+  <h3>Göstergeler ne anlatıyor?</h3>
   <p style="margin-top:0"><b>Kalp hızı:</b> ${d!=null?`Her zamankinden ${d>=0?'+':''}${fmt(d,0)} atım/dk. `:''}${hrS[2]}</p>
   <p><b>Toparlanma gücü:</b> Kalbinin atımlar arasında ne kadar esnek davrandığını gösterir; yüksekse vücudun dinlenmeye hazır. ${RC.txt}</p>
-  <p style="margin-bottom:0"><b>Ölçüm kalitesi:</b> ${m.beats} kalp atımı okundu${q<99.5?`, %${fmt(100-q,0)}'i parazit nedeniyle atlandı`:''}.</p></div></details>
- ${tipsHTML(c,extra)}
- ${ml&&ml.W.length>=3?`<details class="ex" id="tlBox"><summary>Ölçüm boyunca stres</summary><div class="card" style="margin-top:8px"><div class="ch-h"><span>Kırmızı alan: stresli bölge</span></div><canvas class="ch" id="mlTl" style="height:170px"></canvas></div></details>`:''}
- <details class="ex"><summary>Bu sonuç ne demek?</summary><div class="card" style="margin-top:8px">
+  <p style="margin-bottom:0"><b>Ölçüm kalitesi:</b> ${m.beats} kalp atımı okundu${q<99.5?`, %${fmt(100-q,0)}'i parazit nedeniyle atlandı`:''}.</p>
+  ${ml&&ml.W.length>=3?`<h3>Ölçüm boyunca stres</h3><p class="small mute" style="margin:0">Kırmızı alan: stresli bölge</p><canvas class="ch" id="mlTl" style="height:170px"></canvas>`:''}
+  <h3>Bu sonuç ne demek?</h3>
   <p style="margin-top:0">Kalbin bir metronom gibi değil, bir müzisyen gibi atar: iki atım arasındaki süre sürekli biraz değişir. Bu esneklik ne kadar fazlaysa vücudun o kadar rahattır.</p>
   <p><b>Örnek:</b> Dinlenirken atımlar arası süre 0,82 – 0,90 – 0,79 saniye gibi oynar. Stresliyken 0,70 – 0,70 – 0,71 gibi tekdüzeleşir ve nabız yükselir.${ex.length>2?` Senin kaydında: <b>${ex.join(' – ')}</b> saniye.`:''}</p>
   <p style="margin-bottom:0">PulseLens nabzını ve bu esnekliği ölçer, 55 kişinin akıllı saat verisiyle eğitilmiş bir modelle <b>senin kendi normalinle</b> karşılaştırır. Tek bir ölçümden çok, günler içindeki değişim anlamlıdır.</p></div></details>`}
@@ -748,7 +771,7 @@ function renderWatch(w){
  ${tipsHTML(L.c,['Stresin en yüksek olduğu saatlerde 5 dakikalık bir mola planla.'])}
  <div class="card warn small">Model nabzı kişisel normalinle karşılaştırır; kahve, ateş, uykusuzluk ve hareket de nabzı yükseltir. Egzersiz sırasındaki ölçümler ayıklanır, yine de sonuçları bağlamla yorumla.</div>
  <div class="row2"><button class="btn" id="cpW">Günlük veriyi kopyala</button><button class="btn pri" id="newA">Yeni analiz</button></div>`;
- $('#hdr').textContent=`Stres ${w.score}/100`;
+ $('#hdr').textContent=todayTR();
  $('#cpW').onclick=()=>copy('tarih,stres_olasiligi,olcum\n'+w.days.map(([k,p,n])=>`${k},${p.toFixed(3)},${n}`).join('\n'),'Günlük veri');
  $('#newA').onclick=newAnalysis;if($('#goBreath'))$('#goBreath').onclick=breath;drawCharts()}
 function newAnalysis(){S.res=null;S.watch=null;$('#result').hidden=true;$('#empty').hidden=false;$('#hdr').textContent=todayTR();scrollTo(0,0);heroStart()}
@@ -806,10 +829,10 @@ function drawStrip(){const c=$('#strip');if(!c)return;const[g,w,h]=cv(c),r=S.res
 
 /* ---------- ML timeline ---------- */
 function drawMlTl(){const c=$('#mlTl'),ml=S.res?.ml;if(!c||!ml)return;const[g,w,h]=cv(c),W=ml.W,pad={l:40,r:10,t:16,b:24},T=W[W.length-1].t+60;
- const[X,Y]=axes(g,w,h,0,T/60,0,100,pad,'dk','%',v=>Math.round(v),v=>Math.round(v));
+ const[X,Y]=axes(g,w,h,0,T/60,0,100,pad,'dk','%',v=>fmt(v,Number.isInteger(v)?0:1),v=>Math.round(v));
  g.fillStyle=alpha(C('--red'),.1);g.fillRect(pad.l,Y(100),w-pad.l-pad.r,Y(50)-Y(100));
  g.strokeStyle=C('--mute');g.setLineDash([4,4]);g.beginPath();g.moveTo(pad.l,Y(50));g.lineTo(w-pad.r,Y(50));g.stroke();g.setLineDash([]);
- g.strokeStyle=C('--red');g.lineWidth=2;g.beginPath();W.forEach((v,i)=>{const x=X((v.t+30)/60),y=Y(v.p*100);i&&W[i].t-W[i-1].t<=30?g.lineTo(x,y):g.moveTo(x,y)});g.stroke()}
+ g.strokeStyle=C('--acc');g.lineWidth=2.5;g.beginPath();W.forEach((v,i)=>{const x=X((v.t+30)/60),y=Y(v.p*100);i&&W[i].t-W[i-1].t<=30?g.lineTo(x,y):g.moveTo(x,y)});g.stroke()}
 
 /* ---------- charts ---------- */
 function drawCharts(){const r=S.res;$('#gNone').hidden=!!r;$('#gNone').textContent=S.watch?'Nabız serisi analizinde günlük ve saatlik stres grafikleri Analiz sekmesinde.':'Önce bir kayıt analiz et ya da geçmişten bir analiz aç.';$('#gAll').hidden=!r;if(!r||!$('#v-grafik').classList.contains('on'))return;
@@ -850,7 +873,7 @@ function renderHist(){renderLast();const h=load();$('#hNone').hidden=!!h.length;
    <p class="small" style="margin:4px 0 0">Son ölçümlerinin ortalaması <b>${Math.round(avg)}</b>${pa!=null?` · önceki döneme göre <b style="color:var(${avg<pa?'--ok':'--amber'})">${avg<pa?'daha sakin':'daha gergin'}</b>`:''}</p>
    <canvas class="ch" id="hCv" style="height:190px;margin-top:6px"></canvas>`;requestAnimationFrame(drawHist)}
  const lc=v=>mlLevel(v??0).c,dd=t=>new Date(t).toLocaleString('tr-TR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
- $('#hList').innerHTML=h.length?`<div class="card hl2">${h.map(e=>`<div class="hrow"><button class="hopen" data-open="${e.id}"><span class="badge sm" style="background:var(${lc(e.score)})">${e.score??'—'}</span><span><b>${esc(e.name)}</b><small>${dd(e.date)} · ${e.kind==='watch'?`${e.n} nabız ölçümü`:`${fmt(e.hr,0)} atım/dk`}</small></span></button><button class="hdel" data-del="${e.id}" aria-label="Sil">Sil</button></div>`).join('')}</div>`:''}
+ $('#hList').innerHTML=h.length?`<div class="card hl2">${h.map(e=>`<div class="hrow"><button class="hopen" data-open="${e.id}"><span class="badge sm" style="--bc:var(${lc(e.score)})">${e.score??'—'}</span><span><b>${esc(e.name)}</b><small>${dd(e.date)} · ${e.kind==='watch'?`${e.n} nabız ölçümü`:`${fmt(e.hr,0)} atım/dk`}</small></span></button><span class="hgo" aria-hidden="true">›</span></div>`).join('')}</div>`:''}
 function drawHist(){const c=$('#hCv');if(!c||!c.offsetParent)return;const sc=load().filter(e=>e.score!=null).slice(0,30).reverse();if(sc.length<2)return;
  const[g,w,h]=cv(c),pad={l:34,r:10,t:10,b:24},n=sc.length,X=i=>pad.l+i/(n-1)*(w-pad.l-pad.r),Y=v=>h-pad.b-v/100*(h-pad.t-pad.b);
  [[0,35,'--ok'],[35,60,'--amber'],[60,100,'--red']].forEach(([a,b2,k])=>{g.fillStyle=alpha(C(k),.08);g.fillRect(pad.l,Y(b2),w-pad.l-pad.r,Y(a)-Y(b2))});
@@ -860,8 +883,7 @@ function drawHist(){const c=$('#hCv');if(!c||!c.offsetParent)return;const sc=loa
  sc.forEach((e,i)=>{g.fillStyle=C(mlLevel(e.score).c);g.beginPath();g.arc(X(i),Y(e.score),4,0,7);g.fill()})}
 $('#hList').onclick=e=>{const o=e.target.closest('[data-open]'),d=e.target.closest('[data-del]');if(o){openHist(+o.dataset.open);return}
  if(d){if(d.dataset.sure){save(load().filter(x=>x.id!==+d.dataset.del));renderHist();toast('Silindi')}else{d.dataset.sure=1;d.textContent='Emin misin?';d.style.color='var(--red)';setTimeout(()=>{if(d.isConnected){delete d.dataset.sure;d.textContent='Sil';d.style.color=''}},3000)}}};
-$('#hCopy').onclick=()=>copy(JSON.stringify(load().map(({rr,te,...x})=>x),null,1),'Geçmiş');
-$('#hClear').onclick=e=>{const b=e.currentTarget;if(b.dataset.sure){save([]);renderHist();toast('Geçmiş temizlendi');delete b.dataset.sure;b.textContent='Geçmişi temizle'}else{b.dataset.sure=1;b.textContent='Emin misin?';setTimeout(()=>{delete b.dataset.sure;b.textContent='Geçmişi temizle'},3000)}};
+$('#hClear').onclick=e=>{const b=e.currentTarget;if(b.dataset.sure){save([]);renderHist();toast('Geçmiş temizlendi');delete b.dataset.sure;b.textContent='Geçmişi temizle'}else{b.dataset.sure=1;b.textContent='Tüm geçmiş silinecek: emin misin?';setTimeout(()=>{delete b.dataset.sure;b.textContent='Geçmişi temizle'},3000)}};
 
 /* ---------- copy / toast ---------- */
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)}
@@ -910,13 +932,16 @@ async function measure(){go('analiz');scrollTo(0,0);
  $('#file').click()}
 const todayTR=()=>new Date().toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long'});
 function homeTexts(){$('#hdr').textContent=todayTR();const ios=RH&&RH.os==='ios',and=RH&&RH.os==='android';
- $('#measureLbl').textContent=and?'Saatte ölç':ios?'Saatteki ölçümü getir':'Kayıt yükle ve ölç';
+ $('#measureLbl').textContent=and?'Saatte ölç':ios?'Saatteki ölçümü getir':'Kendi kaydını yükle';
  $('#measureHint').textContent=and?'Galaxy Watch\'ta PulseLens EKG açılır; parmağını üst tuşa koy, 30 saniye kıpırdama.':ios?'Önce Apple Watch\'ta EKG uygulamasıyla 30 saniye ölç.':'Saatinden aldığın EKG, RR dosyası ya da Apple Sağlık dışa aktarımını seç.';
- $('#demos').hidden=!!RH}
-function renderLast(){const c=$('#lastCard');if(!c)return;const h=load().filter(e=>e.score!=null);if(!h.length){c.innerHTML='';return}
+ $('#demos').hidden=!!RH;
+ if(!RH){const b=$('#measureBtn');b.classList.remove('pri','bigbtn');b.classList.add('upl');$('#demos').after(b);b.after($('#measureHint'));
+  $('#hiSub').textContent='Akıllı saatinin EKG kaydından stres seviyeni ve ne yapabileceğini gör.';
+  $('#measureHint').textContent='EKG, RR dosyası ya da Apple Sağlık dışa aktarımı.'}}
+function renderLast(){const c=$('#lastCard');if(!c)return;const h=load().filter(e=>e.score!=null);document.body.classList.toggle('has-last',!!h.length);if(!h.length){c.innerHTML='';return}
  const e=h[0],L=mlLevel(e.score),wk=h.slice(0,7).reverse(),dd=t=>new Date(t).toLocaleDateString('tr-TR',{day:'numeric',month:'short'});
- c.innerHTML=`<div class="card"><div class="last"><span class="badge" style="background:var(${L.c})">${e.score}</span><b>Son ölçümün: ${L.t.toLowerCase()}</b><small>${new Date(e.date).toLocaleString('tr-TR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}</small><button class="btn" id="lastOpen" style="grid-row:1/3;grid-column:3;min-height:44px;padding:8px 14px">Aç</button></div>
-  ${wk.length>1?`<div class="spark" aria-label="Son ölçümlerdeki stres">${wk.map(x=>`<span title="${x.score}" style="height:${Math.max(6,x.score)}%;background:var(${mlLevel(x.score).c})"></span>`).join('')}</div><div class="spark-l"><span>${dd(wk[0].date)}</span><span>Son ${wk.length} ölçüm</span><span>${dd(wk[wk.length-1].date)}</span></div>`:''}</div>`;
+ c.innerHTML=`<div class="card"><div class="last"><span class="badge" style="--bc:var(${L.c})">${e.score}</span><b>Son ölçümün: ${L.t.toLowerCase()}</b><small>${new Date(e.date).toLocaleString('tr-TR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}</small><button class="btn" id="lastOpen" style="grid-row:1/3;grid-column:3;min-height:44px;padding:8px 14px">Aç</button></div>
+  ${wk.length>2?`<div class="spark" aria-label="Son ölçümlerdeki stres">${wk.map(x=>`<span title="${x.score}" style="height:${Math.max(6,x.score)}%;background:color-mix(in srgb,var(${mlLevel(x.score).c}) 55%,var(--card))"></span>`).join('')}</div><div class="spark-l"><span>${dd(wk[0].date)}</span><span>Son ${wk.length} ölçüm</span><span>${dd(wk[wk.length-1].date)}</span></div>`:''}</div>`;
  $('#lastOpen').onclick=()=>openHist(e.id)}
 $('#measureBtn').onclick=measure;
 
@@ -924,7 +949,7 @@ $('#measureBtn').onclick=measure;
 const NAV=[['analiz','Bugün','<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>'],['gecmis','Geçmiş','<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>'],['olc','Ölç','<path d="M3 12h4l2-6 4 12 2-6h6"/>'],['bilgi','Profil','<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>']];
 $('#nav').innerHTML=NAV.map(([k,l,p])=>`<button data-v="${k}"${k==='olc'?' class="mbtn"':''}><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${p}</svg></i>${l}</button>`).join('');
 function go(v){$$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));$$('#nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
- if(v==='grafik')drawCharts();if(v==='gecmis'){renderHist();requestAnimationFrame(drawHist)}if(v==='bilgi')renderPrivacy();if(v==='analiz'&&S.res&&S.drawStrip)S.drawStrip();if(v==='analiz'&&!S.res&&!S.watch)heroStart();else heroStop()}
+ if(v==='grafik')drawCharts();if(v==='gecmis'){renderHist();requestAnimationFrame(drawHist)}if(v==='bilgi')renderPrivacy();if(v==='analiz'&&S.res&&S.drawStrip&&$('#pos'))S.drawStrip();if(v==='analiz'&&!S.res&&!S.watch)heroStart();else heroStop()}
 $('#nav').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;if(b.dataset.v==='olc'){measure();return}go(b.dataset.v);scrollTo(0,0)};
 
 /* ---------- inputs ---------- */
@@ -1007,12 +1032,18 @@ $('#pSave').onclick=()=>{const by=+$('#pBy').value,h=+$('#pH').value,w=+$('#pW')
 $('#pSkip').onclick=onbClose;
 function renderPrivacy(){const c=$('#privacy');if(!c)return;const p=profile(),k=consent(),age=ageOf(p),bmi=p.h&&p.w?p.w/((p.h/100)**2):null;
  const SX={f:'Kadın',m:'Erkek','':'Belirtilmedi'},YN={yes:'Evet',no:'Hayır',unk:'Bilmiyorum'};
- c.innerHTML=`<b>Profilim ve gizlilik</b>
- <div class="prof" style="margin-top:10px"><span>Yaş</span><b>${age??'—'}</b><span>Cinsiyet</span><b>${p.sex!=null?SX[p.sex]:'—'}</b><span>Düzenli egzersiz</span><b>${p.ex?(p.ex==='yes'?'Haftada 3+ gün':'Daha az'):'—'}</b><span>Kalp ilacı</span><b>${p.med?YN[p.med]:'—'}</b><span>Vücut kitle indeksi</span><b>${bmi?fmt(bmi,1):'—'}</b>
- <span>Sağlık verisi saklama</span><b style="color:var(${k?.health?'--ok':'--amber'})">${k?.health?'Açık rıza verildi':'Kapalı (kayıtsız mod)'}</b></div>
- <div class="stack2"><button class="btn" id="pvEdit">Profili düzenle</button>${k?.health?'':'<button class="btn" id="pvConsent">Açık rıza ver ve kaydetmeyi aç</button>'}
- <button class="btn" id="pvExport">Verilerimi kopyala (JSON)</button><button class="btn" id="pvLegal">Aydınlatma metni</button>
- <button class="btn" id="pvWipe" style="color:var(--red)">Rızamı geri çek ve tüm verilerimi sil</button></div>`;
+ const CH='<span class="hgo" aria-hidden="true">›</span>';
+ c.innerHTML=`<div class="card"><b>Bilgilerim</b>
+ <div class="prof" style="margin-top:10px"><span>Yaş</span><b>${age??'—'}</b><span>Cinsiyet</span><b>${p.sex!=null?SX[p.sex]:'—'}</b><span>Düzenli egzersiz</span><b>${p.ex?(p.ex==='yes'?'Haftada 3+ gün':'Daha az'):'—'}</b><span>Kalp ilacı</span><b>${p.med?YN[p.med]:'—'}</b><span>Vücut kitle indeksi</span><b>${bmi?fmt(bmi,1):'—'}</b></div>
+ <button class="btn" id="pvEdit" style="width:100%;margin-top:14px">Profili düzenle</button></div>
+ <h3 class="sub">Gizlilik ve verilerim</h3>
+ <div class="card hl2 menu">
+  <div class="hrow mrow"><span>Sağlık verisi saklama</span><b style="color:var(${k?.health?'--ok':'--amber'})">${k?.health?'Açık rıza verildi':'Kapalı'}</b></div>
+  ${k?.health?'':`<button class="hrow mrow" id="pvConsent"><span>Açık rıza ver ve kaydetmeyi aç</span>${CH}</button>`}
+  <button class="hrow mrow" id="pvExport"><span>Verilerimi dışa aktar (JSON)</span>${CH}</button>
+  <button class="hrow mrow" id="pvLegal"><span>Aydınlatma metni (KVKK)</span>${CH}</button></div>
+ `;
+ $('#wipeBox').innerHTML='<button class="btn danger" id="pvWipe">Rızamı geri çek ve tüm verilerimi sil</button>';
  $('#pvEdit').onclick=()=>onbOpen(3);$('#pvLegal').onclick=()=>onbOpen(1);if($('#pvConsent'))$('#pvConsent').onclick=()=>onbOpen(2);
  $('#pvExport').onclick=()=>copy(JSON.stringify({profil:profile(),riza:consent(),analizler:load(),kisisel_nabiz_tabani:baseLoad()},null,1),'Verilerin');
  $('#pvWipe').onclick=async e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Emin misin? Tüm veriler kalıcı olarak silinecek';return}
