@@ -654,7 +654,7 @@ function renderResult(){
  ${f&&f.short?`<div class="card warn small">Kayıt 2 dakikadan kısa; LF/HF ve toplam güç güvenilirliği düşük. Frekans analizi için en az 2–5 dk önerilir.</div>`:''}
  ${!f?`<div class="card warn small">${m.dur<60?'Kayıt 60 saniyeden kısa olduğu için':`Veride kesintiler var (kapsama %${fmt(m.cover*100,0)});`} frekans ölçütleri hesaplanmadı; kural skoru mevcut ölçütlerle yeniden ölçeklendi.</div>`:''}
  ${m.clean<85?`<div class="card warn small">Atımların %${fmt(100-m.clean,0)}'i gürültü/ekstra atım şüphesiyle analiz dışı bırakıldı. Sonuçları dikkatle yorumla.</div>`:''}
- ${ml?`<div class="card small"><b>Yapay zekâ modeli</b><br><span class="mute">${ml.personal?`${ml.demo?'Örnek mod':'Kişisel mod'} · normal nabız ${fmt(ml.base,0)} atım/dk · bu kayıt ${fmt(ml.hr,0)}`:'Genel mod (kişisel normal henüz yok)'} · ${ml.W.length} pencere · stresli pencere %${fmt(ml.frac*100,0)} · olasılık %${ml.score}. Model başarımı: kişisel AUC ${fmt(ML.ev.pAuc,2)}, genel ${fmt(ML.ev.gAuc,2)}.</span></div>`:''}
+ ${ml?`<div class="card small"><b>Yapay zekâ modeli</b><br><span class="mute">${ml.personal?`${ml.demo?`Örnek mod · örnek nabız ${fmt(ml.base,0)} atım/dk`:`Kişisel mod · normal nabız ${fmt(ml.base,0)} atım/dk`} · bu kayıt ${fmt(ml.hr,0)}`:'Genel mod (kişisel normal henüz yok)'} · ${ml.W.length} pencere · stresli pencere %${fmt(ml.frac*100,0)} · olasılık %${ml.score}. Model başarımı: kişisel AUC ${fmt(ML.ev.pAuc,2)}, genel ${fmt(ML.ev.gAuc,2)}.</span></div>`:''}
  <div class="kp">${K.map(k=>`<div><small>${k[0]}</small><b>${k[1]}<u>${k[2]}</u></b><i>${k[3]}</i></div>`).join('')}</div>
  ${r.y?`<h2 class="sec">EKG şeridi</h2><p class="small mute" style="margin:0">Sürükleyerek kaydır, iki parmakla yakınlaştır. Kırmızı noktalar R tepeleri, sayılar RR (ms).${r.inv?' Sinyal ters kutuplu; tepeler negatif yönde arandı.':''}</p>
  <div class="card" style="padding:10px"><canvas class="strip" id="strip"></canvas>
@@ -720,7 +720,7 @@ let hrS=hr<50?['Yavaş','--amber','Dinlenirken 60’ın altı sporcularda normal
  const isDemo=/^Örnek/.test(r.name||''),prev=load().find(e=>e.id!==r.date&&e.kind!=='watch'&&e.score!=null&&/^Örnek/.test(e.name||'')===isDemo);
  const ex=r.rr.filter((_,i)=>m.ok[i]).slice(0,4).map(v=>fmt(v/1000,2));
  const extra=[];if(q<85)extra.push('Ölçerken kolunu masaya daya, konuşma ve kıpırdama; ölçüm kalitesi artar.');if(r.len<60)extra.push('Bu kısa bir ölçüm. 1–2 dakikalık ölçümler daha güvenilir sonuç verir.');
- const need=ml&&!ml.personal?Math.min(19,ml.nHist+ml.W.length):null,demoNote=ml&&ml.demo?`<p class="small mute" style="margin:10px 0 0">Bu senin ölçümün değil, hazır bir örnek. Örnekteki kişinin normal nabzı ${DEMO_BASE} atım/dk varsayıldı. Senin sonuçların bundan etkilenmez.</p>`:'';
+ const need=ml&&!ml.personal?Math.min(19,ml.nHist+ml.W.length):null,demoNote=ml&&ml.demo?`<p class="small mute" style="margin:10px 0 0">Bu senin ölçümün değil, hazır bir örnek. Karşılaştırma için örnek nabız olarak ${DEMO_BASE} atım/dk kullanıldı. Senin sonuçların bundan etkilenmez.</p>`:'';
  const ICO={hr:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',rec:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',q:'<path d="M4 20v-3M9 20v-7M14 20V9M19 20V5"/>'};
  const ic=k=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg>`;
  const meta=`${esc(r.name)} · ${r.len<90?Math.round(r.len)+' sn':fmt(r.len/60,1)+' dk'} · ${m.beats} atım`;
