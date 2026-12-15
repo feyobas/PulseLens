@@ -694,7 +694,7 @@ function renderWatch(w){
  const top=[...w.days].sort((a,b)=>b[1]-a[1])[0],hv=w.hours.map(v=>v??0),hm=Math.max(...hv,.01);
  const span=(w.to-w.from)/864e5;
  el.innerHTML=`<div class="card rec"><h2>${esc(w.name)}</h2><span class="mute">${new Date(w.from).toLocaleDateString('tr-TR')} – ${new Date(w.to).toLocaleDateString('tr-TR')} · ${w.n.toLocaleString('tr-TR')} nabız ölçümü${w.nAct?` · ${w.nAct.toLocaleString('tr-TR')} aktivite ölçümü hariç`:''}</span></div>
- <div class="card gauge" style="color:var(--ink)"><span class="mlb">Yapay zekâ · kişisel mod</span>${gaugeSVG(w.score,L.c)}<h3 style="color:var(${L.c})">${L.t}</h3>
+ <div class="card gauge" style="color:var(--ink)"><span class="mlb">Stres seviyesi · son 7 gün</span>${gaugeSVG(w.score,L.c)}<h3 style="color:var(${L.c})">${L.t}</h3>
   <p class="mute">${span>7?'Son 7 günün':'Dönemin'} ortalama stres olasılığı. Dinlenik nabzın kişisel normalin ${fmt(w.base,0)} atım/dk ile karşılaştırıldı.</p></div>
  <div class="kp">
   <div><small>Kişisel normal nabız</small><b>${fmt(w.base,0)}<u>atım/dk</u></b><i>${w.nSed>=20?'Apple "hareketsiz" ölçümlerinden':'Dinlenik ölçümlerin medyanı'}</i></div>
@@ -708,7 +708,7 @@ function renderWatch(w){
  ${tipsHTML(L.c,['Stresin en yüksek olduğu saatlerde 5 dakikalık bir mola planla.'])}
  <div class="card warn small">Model nabzı kişisel normalinle karşılaştırır; kahve, ateş, uykusuzluk ve hareket de nabzı yükseltir. Egzersiz sırasındaki ölçümler ayıklanır, yine de sonuçları bağlamla yorumla.</div>
  <div class="row2"><button class="btn" id="cpW">Günlük veriyi kopyala</button><button class="btn pri" id="newA">Yeni analiz</button></div>`;
- $('#hdr').textContent=`Stres %${w.score} · normal ${fmt(w.base,0)} bpm`;
+ $('#hdr').textContent=`Stres ${w.score}/100 · normal ${fmt(w.base,0)} atım/dk`;
  $('#cpW').onclick=()=>copy('tarih,stres_olasiligi,olcum\n'+w.days.map(([k,p,n])=>`${k},${p.toFixed(3)},${n}`).join('\n'),'Günlük veri');
  $('#newA').onclick=newAnalysis;if($('#goBreath'))$('#goBreath').onclick=breath;drawCharts()}
 function newAnalysis(){S.res=null;S.watch=null;$('#result').hidden=true;$('#empty').hidden=false;$('#hdr').textContent='EKG · HRV · Stres';scrollTo(0,0);heroStart()}
@@ -807,7 +807,7 @@ function renderHist(){const h=load();$('#hNone').hidden=!!h.length;$('#hActs').h
  const lc=v=>level(v??0).c;
  $('#hTrend').innerHTML='<b>Son analizlerde stres skoru</b>'+h.slice(0,10).reverse().map(e=>`<div><span class="mute">${new Date(e.date).toLocaleDateString('tr-TR',{day:'numeric',month:'short'})}</span><span class="bar"><span style="width:${e.score}%;background:var(${lc(e.score)})"></span></span><b>${e.score}</b></div>`).join('');
  $('#hList').innerHTML=h.map(e=>`<div class="card hi"><span class="badge" style="background:var(${lc(e.score)})">${e.score}</span><b>${esc(e.name)}</b><small>${new Date(e.date).toLocaleString('tr-TR',{dateStyle:'medium',timeStyle:'short'})}${e.dur?' · '+fmt(e.dur/60,1)+' dk':''}</small>
-  <small>${e.kind==='watch'?`Nabız serisi · ${e.n} ölçüm · normal ${fmt(e.base,0)} bpm`:`${e.src==='rr'?'RR · ':''}${fmt(e.hr,0)} bpm · RMSSD ${fmt(e.rmssd,0)} ms${e.ml!=null?` · ${e.mlp?'kişisel':'genel'} model`:` · kural skoru`}`}</small>
+  <small>${e.kind==='watch'?`Nabız serisi · ${e.n} ölçüm · normal ${fmt(e.base,0)} atım/dk`:`${e.src==='rr'?'RR · ':''}${fmt(e.hr,0)} atım/dk · RMSSD ${fmt(e.rmssd,0)} ms${e.ml!=null?` · ${e.mlp?'kişisel':'genel'} model`:` · kural skoru`}`}</small>
   <div class="acts2"><button class="btn" data-open="${e.id}">Aç</button><button class="btn" data-del="${e.id}">Sil</button></div></div>`).join('')}
 $('#hList').onclick=e=>{const o=e.target.closest('[data-open]'),d=e.target.closest('[data-del]');if(o)openHist(+o.dataset.open);
  if(d){if(d.dataset.sure){save(load().filter(x=>x.id!==+d.dataset.del));renderHist();toast('Silindi')}else{d.dataset.sure=1;d.textContent='Emin misin?';d.style.color='var(--acc)';setTimeout(()=>{if(d.isConnected){delete d.dataset.sure;d.textContent='Sil';d.style.color=''}},3000)}}};
@@ -844,7 +844,7 @@ async function watchRefresh(auto){const c=$('#watchCard');if(!RH||!c)return;c.hi
  if($('#wHR'))$('#wHR').onclick=async()=>{busy(true,'Apple Sağlık nabız geçmişi okunuyor…');const pts=await watchHRBaseline();busy(false);if(!pts){showErr('Nabız verisi okunamadı ya da izin verilmedi.');return}await analyzeHR({kind:'hr',name:'Apple Watch nabız',pts})};
  try{if(ios){if(!auto||ST.get('pulselens.hk')){await RH.api.requestAuthorization();try{ST.set('pulselens.hk','1')}catch(e){}watchHRBaseline()}else{$('#wList').innerHTML='<p class="small mute" style="margin:0">Sağlık verisine erişim için “EKG\'leri getir”e dokun.</p>';return}}
   const r=await RH.api.listEcgs({limit:20});watchList=r.ecgs||[];
-  $('#wList').innerHTML=watchList.length?watchList.slice(0,10).map(e=>`<button data-ecg="${esc(e.id)}"><b>${dtTR(e.start)}</b><em>Analiz et</em><small>${e.avgHR?Math.round(e.avgHR)+' bpm · ':''}${ECLS[e.classification]||esc(e.source||'')}${e.n?` · ${Math.round(e.n/(e.fs||512))} sn`:''}</small></button>`).join(''):`<p class="small mute" style="margin:0">${ios?'Sağlık\'ta EKG kaydı yok. Saatinde EKG uygulamasını açıp 30 sn ölçüm al.':'Henüz saatten EKG gelmedi.'}</p>`;
+  $('#wList').innerHTML=watchList.length?watchList.slice(0,10).map(e=>`<button data-ecg="${esc(e.id)}"><b>${dtTR(e.start)}</b><em>Analiz et</em><small>${e.avgHR?Math.round(e.avgHR)+' atım/dk · ':''}${ECLS[e.classification]||esc(e.source||'')}${e.n?` · ${Math.round(e.n/(e.fs||512))} sn`:''}</small></button>`).join(''):`<p class="small mute" style="margin:0">${ios?'Sağlık\'ta EKG kaydı yok. Saatinde EKG uygulamasını açıp 30 sn ölçüm al.':'Henüz saatten EKG gelmedi.'}</p>`;
   const seen=ST.get('pulselens.lastEcg');if(auto&&watchList[0]&&watchList[0].id!==seen){try{ST.set('pulselens.lastEcg',watchList[0].id)}catch(e){}if(seen)watchOpen(watchList[0].id)}
  }catch(e){$('#wList').innerHTML=`<p class="small" style="margin:0;color:var(--acc)">${esc(e.message||String(e))}</p>`}}
 if(RH){
