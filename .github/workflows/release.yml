@@ -22,7 +22,11 @@ jobs:
           KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           if [ -n "$KS_B64" ]; then
-            echo "$KS_B64" | base64 -d > $RUNNER_TEMP/pulselens.jks
+            CLEAN=$(printf '%s' "$KS_B64" | tr -d ' \r\n\t')
+            echo "Anahtar metni uzunluğu: ${#CLEAN} (beklenen 3520)"
+            printf '%s' "$CLEAN" | base64 -d > $RUNNER_TEMP/pulselens.jks || { echo "::error::ANDROID_KEYSTORE_B64 çözülemedi; metin eksik ya da bozuk kopyalanmış."; exit 1; }
+            keytool -list -keystore $RUNNER_TEMP/pulselens.jks -storepass "$(printf '%s' "$KS_PASS" | tr -d ' \r\n\t')" -alias pulselens >/dev/null || { echo "::error::Anahtar açılamadı; ANDROID_KEYSTORE_PASSWORD yanlış olabilir."; exit 1; }
+            KS_PASS=$(printf '%s' "$KS_PASS" | tr -d ' \r\n\t')
             echo "PULSELENS_KEYSTORE=$RUNNER_TEMP/pulselens.jks" >> $GITHUB_ENV
             echo "PULSELENS_KEYSTORE_PASSWORD=$KS_PASS" >> $GITHUB_ENV
             echo "SIGNED=stable" >> $GITHUB_ENV
