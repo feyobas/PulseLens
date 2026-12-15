@@ -1,4 +1,5 @@
 name: Web sürümünü yayınla (GitHub Pages)
+# Web sürümü: https://feyobas.github.io/PulseLens/
 on:
   push:
     branches: [main]
