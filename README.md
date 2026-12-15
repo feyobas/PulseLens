@@ -1,5 +1,8 @@
 # PulseLens — EKG, HRV ve stres (Android + iOS + Galaxy Watch)
 
+> **Araştırma ve modelin kaynağı:** [github.com/feyobas/ECGData](https://github.com/feyobas/ECGData): orijinal EKG/HRV analizi, stres modelinin eğitim kodu ve sonuçları.
+
+
 Uygulamanın tamamı `www/index.html`. Saat bağlantısı yerel eklentide: `plugins/pulselens-health`.
 
 | Saat | Nasıl çalışır | Gerekenler |
