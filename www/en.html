@@ -712,7 +712,7 @@ const TIPS={
 function tipsHTML(c,extra=[]){const t=[...(TIPS[c]||TIPS['--amber']),...extra.map(x=>[x,'•'])];
  return`<h2 class="sec">What can you do?</h2><div class="card"><ul class="tips">${t.map(([x,n])=>`<li><i>${n}</i><span>${x}</span></li>`).join('')}</ul>
  ${c!=='--ok'?'<button class="btn pri" id="goBreath" style="width:100%;margin-top:14px">Start the 2-minute breathing exercise</button>':''}
- <div class="sos">If you have chest pain, shortness of breath, feel faint or have palpitations that do not stop, call emergency services right away (<b>112</b> in Türkiye and the EU). PulseLens is not a medical device.</div></div>`}
+ <div class="sos">If you have chest pain, shortness of breath, feel faint or have palpitations that do not stop, call your local emergency number right away. PulseLens is not a medical device.</div></div>`}
 const cap=t=>t?t[0].toLocaleUpperCase('en-US')+t.slice(1):t;
 function plainHTML(r){const PR=profile(),m=r.m,ml=r.ml,score=ml?ml.score:r.sc.val,c=(ml?mlLevel(score):level(score)).c;
  const H={'--ok':['You look relaxed','Your heart is beating in a resting pattern; your body is calm.'],'--amber':['A little tense','Your body is slightly on alert. A short break could help.'],'--red':['Strong signs of stress','Your heart has sped up and its beats have become uniform; your body may be in “alarm” mode.']}[c];
