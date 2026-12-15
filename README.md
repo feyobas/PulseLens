@@ -28,3 +28,5 @@ Uygulamanın tamamı `www/index.html`. Saat bağlantısı yerel eklentide: `plug
 `ml/` klasörü: 55 kişinin bilek verisiyle eğitim betikleri ve değerlendirme. Kişisel model AUC 0,77.
 
 Tıbbi cihaz değildir; araştırma ve eğitim amaçlıdır.
+
+İndir: https://github.com/feyobas/PulseLens/releases/latest/download/PulseLens.apk · Web: https://feyobas.github.io/PulseLens/
