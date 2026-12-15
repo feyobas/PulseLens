@@ -74,7 +74,7 @@ public class PulseLensHealthPlugin: CAPPlugin, CAPBridgedPlugin {
         let q = HKSampleQuery(sampleType: HKObjectType.electrocardiogramType(), predicate: HKQuery.predicateForObject(with: uuid), limit: 1, sortDescriptors: nil) { [weak self] _, samples, err in
             guard let self = self else { return }
             if let err = err { call.reject(err.localizedDescription); return }
-            guard let ecg = (samples as? [HKElectrocardiogram])?.first else { call.reject("EKG bulunamadı"); return }
+            guard let ecg = (samples as? [HKElectrocardiogram])?.first else { call.reject((Locale.preferredLanguages.first ?? "").hasPrefix("tr") ? "EKG bulunamadı" : "ECG not found"); return }
             var values = [Float]()
             values.reserveCapacity(ecg.numberOfVoltageMeasurements)
             let mV = HKUnit.voltUnit(with: .milli)

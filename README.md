@@ -23,6 +23,14 @@ Uygulamanın tamamı `www/index.html`. Saat bağlantısı yerel eklentide: `plug
 3. iPhone'u bağla, ▶ Run. Uygulamada **EKG'leri getir** → Sağlık izinlerini onayla.
 4. Saatinde EKG uygulamasıyla ölçüm aldığında, PulseLens'i açınca en yeni kayıt otomatik analiz edilir.
 
+## Dil / Language
+
+Uygulama Türkçe ve İngilizcedir. Cihazın dili Türkçeyse Türkçe, değilse İngilizce açılır; Profil › Dil'den değiştirilebilir. The app is available in Turkish and English: it follows the device language and can be switched under Profile › Language.
+
+- Kaynak dosya `www/index.html` (Türkçe). İngilizce `www/en.html` buradan üretilir: `python3 tools/i18n/build_en.py`
+- Çeviriler `tools/i18n/en_pairs.py` dosyasında. Yeni bir Türkçe metin eklenip çevrilmezse "Çeviri kontrolü (EN)" iş akışı hata verir.
+- Saat uygulaması ve sistem mesajları cihaz diline göre Türkçe ya da İngilizce gösterilir.
+
 ## GitHub Actions
 - `Android derle`: telefon APK'sı (+ `.aar` repoda varsa saat APK'sı). CI'da iki APK aynı debug anahtarıyla imzalanır.
 - `iOS derle`: kodun derlendiğini doğrular (imzasız, simülatör). Cihaza kurulum Xcode ile yapılır.

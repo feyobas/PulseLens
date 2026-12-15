@@ -1,0 +1,11 @@
+name: Çeviri kontrolü (EN)
+on:
+  push:
+    paths: ['www/**', 'tools/i18n/**', '.github/workflows/i18n.yml']
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/i18n/build_en.py --check

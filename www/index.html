@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>PulseLens EKG HRV</title>
 <meta name="claude:search" content="PulseLens is a mobile ECG and smartwatch stress app. You load an ECG recording, a smartwatch RR/IBI or heart-rate export, or an Apple Health export.xml; a model trained on wrist-wearable stress data estimates stress probability with personal calibration. For ECG files, and it filters the signal, detects R peaks with Pan-Tompkins, and computes SDNN, RMSSD, pNN50, LF/HF, Poincaré SD1/SD2 and sample entropy with a 0–100 stress score. It looks like ECG graph paper with a red trace, bottom tab bar, gauge, charts and a saved history.">
+<script>(()=>{const L=document.documentElement.lang;let p=null;try{p=localStorage.getItem('pulselens-lang')}catch(e){}const w=p||(/^tr\b/i.test(navigator.language||'')?'tr':'en');if(w!==L)location.replace((w==='en'?'en.html':'index.html')+location.search)})();</script>
 <script>window.__errs=[];addEventListener('error',e=>__errs.push(String(e.message)));addEventListener('unhandledrejection',e=>__errs.push(String(e.reason&&e.reason.message||e.reason)))</script>
 <meta name="theme-color" content="#0e6b6b">
 <link rel="manifest" href="manifest.webmanifest">
@@ -287,6 +288,7 @@ details.ex>summary::after{content:"+";margin-left:auto;font-size:24px;color:var(
 <div id="onb" role="dialog" aria-label="Kurulum"><div class="wrap">
  <div class="dots"><i class="on"></i><i></i><i></i><i></i></div>
  <section class="step on" data-s="1">
+  <button class="chip" id="langSw" style="float:right;min-height:36px;padding:4px 12px">English</button>
   <h2>PulseLens'e hoş geldin</h2>
   <p class="lead mute">Kalp ritmine bakarak stres seviyeni gösterir ve ne yapabileceğini önerir.</p>
   <div class="card"><b>Verilerin sende kalır</b><p class="small mute" style="margin:6px 0 0">Ölçümlerin ve profilin yalnızca bu cihazda, şifreli olarak saklanır. Sunucumuz yok; hiçbir veri geliştiriciye ya da üçüncü kişilere gönderilmez.</p></div>
@@ -351,6 +353,9 @@ nav .mbtn{color:var(--acc)}nav .mbtn i{width:52px;height:52px;align-self:end;bor
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dn=n=>String(n||'').replace('Sample · stress (synthetic)','Örnek · stres (sentetik)').replace('Sample · rest (synthetic)','Örnek · dinlenme (sentetik)').replace(' ECG · ',' EKG · ');
+const isDemoName=n=>/^(Örnek|Sample)\b/.test(n||'');
+const setLang=l=>{try{localStorage.setItem('pulselens-lang',l)}catch(e){}location.replace(l==='en'?'en.html':'index.html')};
 const fmt=(v,d=1)=>v==null||!isFinite(v)?'—':v.toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d});
 const S={rec:null,res:null,win:10,t0:0,fs:250,lead:0};
 
@@ -358,9 +363,9 @@ const S={rec:null,res:null,win:10,t0:0,fs:250,lead:0};
 const NAT=(()=>{try{const C=window.Capacitor;return C&&C.nativePromise&&C.isNativePlatform&&C.isNativePlatform()&&(C.PluginHeaders||[]).some(h=>h.name==='PulseLensHealth')?C:null}catch(e){return null}})();
 const ST={c:{},t:null,
  async init(){if(NAT){try{const r=await NAT.nativePromise('PulseLensHealth','secureLoad',{});if(r&&r.exists&&r.data)this.c=JSON.parse(r.data)}catch(e){console.warn('secureLoad',e)}}
-  else{try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('pulselens.'))this.c[k]=ST.get(k)}}catch(e){}}},
+  else{try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('pulselens.'))this.c[k]=localStorage.getItem(k)}}catch(e){}}},
  get(k){return k in this.c?this.c[k]:null},
- set(k,v){this.c[k]=String(v);if(NAT)this.flush();else try{ST.set(k,String(v))}catch(e){}},
+ set(k,v){this.c[k]=String(v);if(NAT)this.flush();else try{localStorage.setItem(k,String(v))}catch(e){}},
  del(k){delete this.c[k];if(NAT)this.flush();else try{localStorage.removeItem(k)}catch(e){}},
  flush(){clearTimeout(this.t);this.t=setTimeout(()=>NAT.nativePromise('PulseLensHealth','secureSave',{data:JSON.stringify(this.c)}).catch(e=>console.warn('secureSave',e)),250)},
  async wipe(){this.c={};if(NAT)await NAT.nativePromise('PulseLensHealth','secureWipe',{}).catch(()=>{});else try{Object.keys(localStorage).filter(k=>k.startsWith('pulselens.')).forEach(k=>localStorage.removeItem(k))}catch(e){}}};
@@ -620,7 +625,7 @@ function openHist(id){const e=load().find(x=>x.id===id);if(!e)return;
  if(e.kind==='watch'){S.res=null;S.watch=e;renderWatch(e);go('analiz');scrollTo(0,0);return}
  if(!e.rr||!e.rr.length){toast('Bu kaydın RR verisi saklanmamış.');return}
  const cg=e.cg?[...e.cg].map(c=>c==='1'):null,m=hrv(e.rr,e.te,cg);if(m.err){toast(m.err);return}
- S.watch=null;S.rec=null;S.res={id:e.rid,name:e.name,fs:e.fs,y:null,R:null,rr:e.rr,te:e.te,cg,m,sc:score(m),ml:mlAssess(e.rr,e.te,cg,e.rid,false,/^Örnek/.test(e.name||'')),src:e.src,lead:e.lead,date:e.date,len:e.dur,fromHist:true,hid:e.id};renderResult();go('analiz');scrollTo(0,0)}
+ S.watch=null;S.rec=null;S.res={id:e.rid,name:e.name,fs:e.fs,y:null,R:null,rr:e.rr,te:e.te,cg,m,sc:score(m),ml:mlAssess(e.rr,e.te,cg,e.rid,false,isDemoName(e.name||'')),src:e.src,lead:e.lead,date:e.date,len:e.dur,fromHist:true,hid:e.id};renderResult();go('analiz');scrollTo(0,0)}
 
 /* ---------- render result ---------- */
 function gaugeSVG(v,col,t1=.35,t2=.6){const a=v==null?0:v/100,ang=Math.PI*(1-a),cx=160,cy=150,r=120,x=cx+r*Math.cos(ang),y=cy-r*Math.sin(ang);
@@ -688,7 +693,7 @@ function rmssdPct(rm,age,sex){const pick=s=>{let r=NORM[s][0];for(const x of NOR
  const rows=sex==='f'||sex==='m'?[pick(sex)]:[pick('f'),pick('m')];
  const ps=rows.map(([,m,s])=>{const sl=Math.sqrt(Math.log(1+s*s/(m*m))),mu=Math.log(m)-sl*sl/2;return Phi((Math.log(rm)-mu)/sl)});
  return Math.round(ps.reduce((a,b)=>a+b)/ps.length*100)}
-function personalRec(r){const h=load().filter(e=>e.id!==r.date&&e.kind!=='watch'&&e.rmssd>0&&!/^Örnek/.test(e.name||''));if(h.length<5)return null;
+function personalRec(r){const h=load().filter(e=>e.id!==r.date&&e.kind!=='watch'&&e.rmssd>0&&!isDemoName(e.name||''));if(h.length<5)return null;
  const L=h.map(e=>Math.log(e.rmssd)),med=median(L),sd=Math.max(.15,sd0(L)),z=(Math.log(r.m.rmssd)-med)/sd;return{z,n:h.length,typ:Math.exp(med)}}
 const sd0=a=>{const m=a.reduce((x,y)=>x+y,0)/a.length;return Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/a.length)};
 function recovery(r){const rm=r.m.rmssd,p=profile(),age=ageOf(p),per=personalRec(r),pct=age?rmssdPct(rm,age,p.sex):null;
@@ -717,13 +722,13 @@ let hrS=hr<50?['Yavaş','--amber','Dinlenirken 60’ın altı sporcularda normal
  if(PR.med==='yes')hrS=[hrS[0],hrS[1],hrS[2]+' Kalp ritmini etkileyen ilaçlar nabzı ve değişkenliği düşürebilir; en doğru yorum kendi geçmişinle karşılaştırmadır.'];
  const RC=recovery(r);
  const q=m.clean,qS=q>=95?['Çok iyi',95,'--ok']:q>=85?['İyi',80,'--ok']:['Zayıf',40,'--amber'];
- const isDemo=/^Örnek/.test(r.name||''),prev=load().find(e=>e.id!==r.date&&e.kind!=='watch'&&e.score!=null&&/^Örnek/.test(e.name||'')===isDemo);
+ const isDemo=isDemoName(r.name||''),prev=load().find(e=>e.id!==r.date&&e.kind!=='watch'&&e.score!=null&&isDemoName(e.name||'')===isDemo);
  const ex=r.rr.filter((_,i)=>m.ok[i]).slice(0,4).map(v=>fmt(v/1000,2));
  const extra=[];if(q<85)extra.push('Ölçerken kolunu masaya daya, konuşma ve kıpırdama; ölçüm kalitesi artar.');if(r.len<60)extra.push('Bu kısa bir ölçüm. 1–2 dakikalık ölçümler daha güvenilir sonuç verir.');
  const need=ml&&!ml.personal?Math.min(19,ml.nHist+ml.W.length):null,demoNote=ml&&ml.demo?`<p class="small mute" style="margin:10px 0 0">Bu senin ölçümün değil, hazır bir örnek. Karşılaştırma için örnek nabız olarak ${DEMO_BASE} atım/dk kullanıldı. Senin sonuçların bundan etkilenmez.</p>`:'';
  const ICO={hr:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',rec:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',q:'<path d="M4 20v-3M9 20v-7M14 20V9M19 20V5"/>'};
  const ic=k=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg>`;
- const meta=`${esc(r.name)} · ${r.len<90?Math.round(r.len)+' sn':fmt(r.len/60,1)+' dk'} · ${m.beats} atım`;
+ const meta=`${esc(dn(r.name))} · ${r.len<90?Math.round(r.len)+' sn':fmt(r.len/60,1)+' dk'} · ${m.beats} atım`;
  return`<div class="rg"><div><div class="card gauge" style="color:var(--ink)"><span class="mlb">Stres seviyesi</span>${ml?gaugeSVG(score,c):gaugeSVG(score,c,.3,.7)}
   <p class="big" style="color:var(${c})">${H[0]}</p><p class="lead mute">${H[1]}</p>
   ${prev?`<p class="small mute" style="margin:10px 0 0">Önceki ölçümün ${prev.score} → şimdi ${score}${score<prev.score?' · <b style="color:var(--ok)">daha sakinsin</b>':score>prev.score?' · <b style="color:var(--amber)">daha gerginsin</b>':''}</p>`:''}
@@ -876,7 +881,7 @@ function renderHist(){renderLast();const h=load();$('#hNone').hidden=!!h.length;
    <p class="small" style="margin:4px 0 0">Son ölçümlerinin ortalaması <b>${Math.round(avg)}</b>${pa!=null?` · önceki döneme göre <b style="color:var(${avg<pa?'--ok':'--amber'})">${avg<pa?'daha sakin':'daha gergin'}</b>`:''}</p>
    <canvas class="ch" id="hCv" style="height:190px;margin-top:6px"></canvas>`;requestAnimationFrame(drawHist)}
  const lc=v=>mlLevel(v??0).c,dd=t=>new Date(t).toLocaleString('tr-TR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
- $('#hList').innerHTML=h.length?`<div class="card hl2">${h.map(e=>`<div class="hrow"><button class="hopen" data-open="${e.id}"><span class="badge sm" style="--bc:var(${lc(e.score)})">${e.score??'—'}</span><span><b>${esc(e.name)}</b><small>${dd(e.date)} · ${e.kind==='watch'?`${e.n} nabız ölçümü`:`${fmt(e.hr,0)} atım/dk`}</small></span></button><span class="hgo" aria-hidden="true">›</span></div>`).join('')}</div>`:''}
+ $('#hList').innerHTML=h.length?`<div class="card hl2">${h.map(e=>`<div class="hrow"><button class="hopen" data-open="${e.id}"><span class="badge sm" style="--bc:var(${lc(e.score)})">${e.score??'—'}</span><span><b>${esc(dn(e.name))}</b><small>${dd(e.date)} · ${e.kind==='watch'?`${e.n} nabız ölçümü`:`${fmt(e.hr,0)} atım/dk`}</small></span></button><span class="hgo" aria-hidden="true">›</span></div>`).join('')}</div>`:''}
 function drawHist(){const c=$('#hCv');if(!c||!c.offsetParent)return;const sc=load().filter(e=>e.score!=null).slice(0,30).reverse();if(sc.length<2)return;
  const[g,w,h]=cv(c),pad={l:34,r:10,t:10,b:24},n=sc.length,X=i=>pad.l+i/(n-1)*(w-pad.l-pad.r),Y=v=>h-pad.b-v/100*(h-pad.t-pad.b);
  g.strokeStyle=C('--line');g.lineWidth=1;g.setLineDash([4,4]);[35,60].forEach(v=>{g.beginPath();g.moveTo(pad.l,Y(v));g.lineTo(w-pad.r,Y(v));g.stroke()});g.setLineDash([]);g.font='12px system-ui';g.fillStyle=C('--mute');g.textAlign='left';g.textBaseline='bottom';g.fillText('sakin',w-pad.r-34,Y(0)-2);g.fillText('gergin',w-pad.r-40,Y(60)-2);
@@ -884,8 +889,7 @@ function drawHist(){const c=$('#hCv');if(!c||!c.offsetParent)return;const sc=loa
  g.textAlign='center';g.textBaseline='top';const d=t=>new Date(t).toLocaleDateString('tr-TR',{day:'numeric',month:'short'});g.fillText(d(sc[0].date),X(0)+16,h-pad.b+6);g.fillText(d(sc[n-1].date),X(n-1)-16,h-pad.b+6);
  g.strokeStyle=C('--acc');g.lineWidth=2.5;g.lineJoin='round';g.beginPath();sc.forEach((e,i)=>i?g.lineTo(X(i),Y(e.score)):g.moveTo(X(i),Y(e.score)));g.stroke();
  sc.forEach((e,i)=>{g.fillStyle=C(mlLevel(e.score).c);g.beginPath();g.arc(X(i),Y(e.score),4,0,7);g.fill()})}
-$('#hList').onclick=e=>{const o=e.target.closest('[data-open]'),d=e.target.closest('[data-del]');if(o){openHist(+o.dataset.open);return}
- if(d){if(d.dataset.sure){save(load().filter(x=>x.id!==+d.dataset.del));renderHist();toast('Silindi')}else{d.dataset.sure=1;d.textContent='Emin misin?';d.style.color='var(--red)';setTimeout(()=>{if(d.isConnected){delete d.dataset.sure;d.textContent='Sil';d.style.color=''}},3000)}}};
+$('#hList').onclick=e=>{const o=e.target.closest('[data-open]');if(o)openHist(+o.dataset.open)};
 $('#hClear').onclick=e=>{const b=e.currentTarget;if(b.dataset.sure){save([]);renderHist();toast('Geçmiş temizlendi');delete b.dataset.sure;b.textContent='Geçmişi temizle'}else{b.dataset.sure=1;b.textContent='Tüm geçmiş silinecek: emin misin?';setTimeout(()=>{delete b.dataset.sure;b.textContent='Geçmişi temizle'},3000)}};
 
 /* ---------- copy / toast ---------- */
@@ -1033,6 +1037,7 @@ $('#pSave').onclick=()=>{const by=+$('#pBy').value,h=+$('#pH').value,w=+$('#pW')
  else{MEMPROF=p;toast('Profil yalnızca bu oturumda kullanılacak (kayıtsız mod)')}
  onbClose()};
 $('#pSkip').onclick=onbClose;
+$('#langSw').onclick=()=>setLang(document.documentElement.lang==='en'?'tr':'en');
 function renderPrivacy(){const c=$('#privacy');if(!c)return;const p=profile(),k=consent(),age=ageOf(p),bmi=p.h&&p.w?p.w/((p.h/100)**2):null;
  const SX={f:'Kadın',m:'Erkek','':'Belirtilmedi'},YN={yes:'Evet',no:'Hayır',unk:'Bilmiyorum'};
  const CH='<span class="hgo" aria-hidden="true">›</span>';
@@ -1045,9 +1050,11 @@ function renderPrivacy(){const c=$('#privacy');if(!c)return;const p=profile(),k=
   ${k?.health?'':`<button class="hrow mrow" id="pvConsent"><span>Açık rıza ver ve kaydetmeyi aç</span>${CH}</button>`}
   <button class="hrow mrow" id="pvExport"><span>Verilerimi dışa aktar (JSON)</span>${CH}</button>
   <button class="hrow mrow" id="pvLegal"><span>Aydınlatma metni (KVKK)</span>${CH}</button></div>
+ <h3 class="sub">Dil</h3>
+ <div class="card hl2 menu"><button class="hrow mrow" id="pvLang"><span>Türkçe</span><b class="mute">English'e geç</b></button></div>
  `;
  $('#wipeBox').innerHTML='<button class="btn danger" id="pvWipe">Rızamı geri çek ve tüm verilerimi sil</button>';
- $('#pvEdit').onclick=()=>onbOpen(3);$('#pvLegal').onclick=()=>onbOpen(1);if($('#pvConsent'))$('#pvConsent').onclick=()=>onbOpen(2);
+ $('#pvEdit').onclick=()=>onbOpen(3);$('#pvLang').onclick=()=>setLang(document.documentElement.lang==='en'?'tr':'en');$('#pvLegal').onclick=()=>onbOpen(1);if($('#pvConsent'))$('#pvConsent').onclick=()=>onbOpen(2);
  $('#pvExport').onclick=()=>copy(JSON.stringify({profil:profile(),riza:consent(),analizler:load(),kisisel_nabiz_tabani:baseLoad()},null,1),'Verilerin');
  $('#pvWipe').onclick=async e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Emin misin? Tüm veriler kalıcı olarak silinecek';return}
   await ST.wipe();MEMPROF=null;S.res=null;S.watch=null;$('#result').hidden=true;$('#empty').hidden=false;renderHist();renderPrivacy();toast('Tüm verilerin silindi');onbOpen(1)}}

@@ -17,6 +17,7 @@ import org.json.JSONObject;
 /** Galaxy Watch ECG bridge. JS: Capacitor.registerPlugin('PulseLensHealth') */
 @CapacitorPlugin(name = "PulseLensHealth")
 public class PulseLensHealthPlugin extends Plugin {
+    private static String L(String tr, String en) { return "tr".equals(java.util.Locale.getDefault().getLanguage()) ? tr : en; }
     private static PulseLensHealthPlugin instance;
 
     @Override
@@ -71,7 +72,7 @@ public class PulseLensHealthPlugin extends Plugin {
         new Thread(() -> {
             try {
                 List<Node> nodes = Tasks.await(Wearable.getNodeClient(getContext()).getConnectedNodes());
-                if (nodes.isEmpty()) { call.reject("Bağlı saat bulunamadı"); return; }
+                if (nodes.isEmpty()) { call.reject(L("Bağlı saat bulunamadı", "No connected watch found")); return; }
                 for (Node n : nodes) Tasks.await(Wearable.getMessageClient(getContext()).sendMessage(n.getId(), "/pulselens/start", "ecg".getBytes(StandardCharsets.UTF_8)));
                 JSObject r = new JSObject();
                 r.put("sent", nodes.size());
@@ -130,7 +131,7 @@ public class PulseLensHealthPlugin extends Plugin {
                 r.put("exists", true);
                 r.put("data", new String(SecureBox.decrypt(b), StandardCharsets.UTF_8));
                 call.resolve(r);
-            } catch (Exception e) { call.reject("Şifreli veri okunamadı: " + e.getMessage()); }
+            } catch (Exception e) { call.reject(L("Şifreli veri okunamadı: ", "Could not read encrypted data: ") + e.getMessage()); }
         }).start();
     }
 
@@ -167,6 +168,6 @@ public class PulseLensHealthPlugin extends Plugin {
 
     @PluginMethod
     public void getHeartRates(PluginCall call) {
-        call.reject("Android'de nabız geçmişi bu sürümde desteklenmiyor");
+        call.reject(L("Android'de nabız geçmişi bu sürümde desteklenmiyor", "Heart-rate history is not supported on Android in this version"));
     }
 }

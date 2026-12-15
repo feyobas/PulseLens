@@ -32,6 +32,7 @@ import java.util.List;
 
 /** 30-second single-lead ECG on Galaxy Watch4+ (500 Hz), sent to the phone app. */
 public class MeasureActivity extends Activity implements ConnectionListener {
+    private static String L(String tr, String en) { return "tr".equals(java.util.Locale.getDefault().getLanguage()) ? tr : en; }
     private static final int FS = 500, SECONDS = 30, TARGET = FS * SECONDS;
     private static final String PERM_NEW = "com.samsung.android.hardware.sensormanager.permission.READ_ADDITIONAL_HEALTH_DATA";
     private static final int RED = Color.rgb(255, 90, 108);
@@ -59,9 +60,9 @@ public class MeasureActivity extends Activity implements ConnectionListener {
         title.setText("PulseLens EKG");
         title.setTextColor(RED);
         info = text(14, false);
-        info.setText("Kolunu masaya daya, saatin üst tuşuna parmağını hafifçe koy.");
+        info.setText(L("Kolunu masaya daya, saatin üst tuşuna parmağını hafifçe koy.", "Rest your arm on a table and lightly place a finger on the top button."));
         button = new Button(this);
-        button.setText("Ölç");
+        button.setText(L("Ölç", "Measure"));
         button.setAllCaps(false);
         button.setOnClickListener(v -> startMeasurement());
         root.addView(title);
@@ -92,7 +93,7 @@ public class MeasureActivity extends Activity implements ConnectionListener {
         if (running) return;
         String[] miss = neededPermissions();
         if (miss.length > 0) { requestPermissions(miss, 1); return; }
-        info.setText("Sensöre bağlanılıyor…");
+        info.setText(L("Sensöre bağlanılıyor…", "Connecting to the sensor…"));
         button.setEnabled(false);
         service = new HealthTrackingService(this, getApplicationContext());
         service.connectService();
@@ -102,7 +103,7 @@ public class MeasureActivity extends Activity implements ConnectionListener {
     public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
         super.onRequestPermissionsResult(code, perms, res);
         if (neededPermissions().length == 0) startMeasurement();
-        else info.setText("Sensör izni gerekli. Ayarlar > Uygulamalar > PulseLens EKG > İzinler.");
+        else info.setText(L("Sensör izni gerekli. Ayarlar > Uygulamalar > PulseLens EKG > İzinler.", "Sensor permission needed. Settings > Apps > PulseLens ECG > Permissions."));
     }
 
     @Override
@@ -111,9 +112,9 @@ public class MeasureActivity extends Activity implements ConnectionListener {
             tracker = service.getHealthTracker(HealthTrackerType.ECG_ON_DEMAND);
             count = 0; offRun = 0; startMs = 0; running = true;
             tracker.setEventListener(listener);
-            ui.post(() -> info.setText("Parmağını üst tuşa koy ve 30 saniye kıpırdama."));
+            ui.post(() -> info.setText(L("Parmağını üst tuşa koy ve 30 saniye kıpırdama.", "Place a finger on the top button and keep still for 30 seconds.")));
         } catch (Exception e) {
-            fail("EKG başlatılamadı: " + e.getMessage());
+            fail(L("EKG başlatılamadı: ", "Could not start ECG: ") + e.getMessage());
         }
     }
 
@@ -123,7 +124,7 @@ public class MeasureActivity extends Activity implements ConnectionListener {
     @Override
     public void onConnectionFailed(HealthTrackerException e) {
         if (e.hasResolution()) { e.resolve(this); }
-        fail("Health Platform bağlantısı kurulamadı (kod " + e.getErrorCode() + "). Galaxy Watch4 veya üstü gerekir.");
+        fail(L("Health Platform bağlantısı kurulamadı (kod ", "Could not connect to Health Platform (code ") + e.getErrorCode() + L("). Galaxy Watch4 veya üstü gerekir.", "). Galaxy Watch4 or newer is required."));
     }
 
     private final HealthTracker.TrackerEventListener listener = new HealthTracker.TrackerEventListener() {
@@ -146,8 +147,8 @@ public class MeasureActivity extends Activity implements ConnectionListener {
             final int c = count;
             ui.post(() -> {
                 if (!running) return;
-                if (c == 0) info.setText("Parmağını üst tuşa koy…");
-                else info.setText("Ölçülüyor… " + Math.max(0, SECONDS - c / FS) + " sn");
+                if (c == 0) info.setText(L("Parmağını üst tuşa koy…", "Place a finger on the top button…"));
+                else info.setText(L("Ölçülüyor… ", "Measuring… ") + Math.max(0, SECONDS - c / FS) + L(" sn", " s"));
             });
             if (count >= TARGET) ui.post(MeasureActivity.this::finishMeasurement);
         }
@@ -158,9 +159,9 @@ public class MeasureActivity extends Activity implements ConnectionListener {
         @Override
         public void onError(HealthTracker.TrackerError error) {
             String n = String.valueOf(error);
-            if (n.contains("POLICY")) fail("Samsung izni yok: Health Platform geliştirici modunu aç (README).");
-            else if (n.contains("PERMISSION")) fail("Sensör izni reddedildi.");
-            else fail("Sensör hatası: " + n);
+            if (n.contains("POLICY")) fail(L("Samsung izni yok: Health Platform geliştirici modunu aç (README).", "No Samsung permission: turn on Health Platform developer mode (README)."));
+            else if (n.contains("PERMISSION")) fail(L("Sensör izni reddedildi.", "Sensor permission denied."));
+            else fail(L("Sensör hatası: ", "Sensor error: ") + n);
         }
     };
 
@@ -174,7 +175,7 @@ public class MeasureActivity extends Activity implements ConnectionListener {
     private void finishMeasurement() {
         if (!running) return;
         stopTracker();
-        info.setText("Telefona gönderiliyor…");
+        info.setText(L("Telefona gönderiliyor…", "Sending to phone…"));
         ByteBuffer bb = ByteBuffer.allocate(TARGET * 4).order(ByteOrder.LITTLE_ENDIAN);
         for (int i = 0; i < TARGET; i++) bb.putFloat(samples[i]);
         PutDataMapRequest req = PutDataMapRequest.create("/pulselens/ecg/" + startMs);
@@ -184,8 +185,8 @@ public class MeasureActivity extends Activity implements ConnectionListener {
         req.getDataMap().putString("device", Build.MODEL);
         PutDataRequest pr = req.asPutDataRequest().setUrgent();
         Wearable.getDataClient(this).putDataItem(pr)
-            .addOnSuccessListener(x -> { info.setText("Gönderildi ✓ Sonuç telefondaki PulseLens'te."); button.setEnabled(true); button.setText("Tekrar ölç"); })
-            .addOnFailureListener(e -> { info.setText("Gönderilemedi: " + e.getMessage()); button.setEnabled(true); });
+            .addOnSuccessListener(x -> { info.setText(L("Gönderildi ✓ Sonuç telefondaki PulseLens'te.", "Sent ✓ See the result in PulseLens on your phone.")); button.setEnabled(true); button.setText("Tekrar ölç"); })
+            .addOnFailureListener(e -> { info.setText(L("Gönderilemedi: ", "Could not send: ") + e.getMessage()); button.setEnabled(true); });
     }
 
     private void fail(String msg) {
@@ -196,6 +197,6 @@ public class MeasureActivity extends Activity implements ConnectionListener {
     @Override
     protected void onPause() {
         super.onPause();
-        if (running) { stopTracker(); info.setText("Ölçüm durduruldu."); button.setEnabled(true); }
+        if (running) { stopTracker(); info.setText(L("Ölçüm durduruldu.", "Measurement stopped.")); button.setEnabled(true); }
     }
 }
