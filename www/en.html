@@ -292,12 +292,12 @@ details.ex>summary::after{content:"+";margin-left:auto;font-size:24px;color:var(
   <h2>Welcome to PulseLens</h2>
   <p class="lead mute">It reads your heart rhythm, shows your stress level and suggests what you can do.</p>
   <div class="card"><b>Your data stays with you</b><p class="small mute" style="margin:6px 0 0">Your measurements and profile are stored only on this device, encrypted. There is no server; nothing is sent to the developer or to third parties.</p></div>
-  <details class="ex"><summary>Read the privacy notice (KVKK)</summary><div class="card legal" id="aydinlatma"></div></details>
+  <details class="ex"><summary>Read the privacy notice</summary><div class="card legal" id="aydinlatma"></div></details>
   <button class="btn pri" style="width:100%" data-go="2">Continue</button>
  </section>
  <section class="step" data-s="2">
   <h2>Explicit consent</h2>
-  <p class="mute">Heart measurements are <b>health data</b>. Under Turkish data protection law (KVKK) we need your explicit consent to store them. Without consent you can still use the app, but no measurement or profile information is saved.</p>
+  <p class="mute">Heart measurements are <b>health data</b>, so we need your explicit consent to store them. Without consent you can still use the app, but no measurement or profile information is saved.</p>
   <label class="chk"><input type="checkbox" id="rz"><span class="small">I have read the privacy notice. I give explicit consent for my ECG, heart rate and heart rate variability measurements, and the medication information I choose to give, to be processed and stored <b>on this device only</b>, in order to analyse stress, interpret my results by age and history, and show my past measurements. I can withdraw my consent at any time inside the app.</span></label>
   <div class="stack2"><button class="btn pri" id="rzOk" disabled>I agree, continue</button><button class="btn" id="rzNo">Use without saving</button></div>
  </section>
@@ -1009,15 +1009,15 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',redraw);
 
 /* ---------- onboarding, consent, profile, privacy ---------- */
 const VS={ad:'[Data controller name]',eposta:'[contact e-mail address]'}; // TODO: fill in before publishing
-function aydinlatmaHTML(){return`<p style="margin-top:0"><b>Privacy notice under the Turkish Personal Data Protection Law No. 6698 (KVKK)</b></p>
+function aydinlatmaHTML(){return`<p style="margin-top:0"><b>Privacy notice</b></p>
 <h4>Data controller</h4><p>${VS.ad} · Contact: ${VS.eposta}</p>
 <h4>Data processed</h4><p>Profile: year of birth, sex, optional height, weight and exercise habit. Health data (special category): ECG recordings, heart rate, heart rate variability measurements, analysis results and optional medication information.</p>
 <h4>How it is collected</h4><p>Information you enter; measurements read from Apple Health or Galaxy Watch when you allow it; files you upload. Automatically, inside the app.</p>
 <h4>Purpose</h4><p>To analyse stress and heart rate variability, interpret results by your age and your own history, and show your past measurements.</p>
-<h4>Legal basis</h4><p>Your health data is processed on the basis of your explicit consent (KVKK Art. 6); your profile information because it is necessary to provide the service of the app (Art. 5).</p>
+<h4>Legal basis</h4><p>Your health data is processed only with your explicit consent; your profile information because it is needed to provide the features of the app.</p>
 <h4>Transfer</h4><p>Data does not leave your device: it is not transferred to the developer, to third parties or abroad. The app does not connect to the internet for analysis.</p>
 <h4>Storage and security</h4><p>Data is kept encrypted on this device only (Android: AES-256 with a hardware-backed device key; iOS: Data Protection). It is not included in device backups. The last 60 analyses are kept and older ones are deleted automatically. All data is deleted when you withdraw consent or delete the app.</p>
-<h4>Your rights (KVKK Art. 11)</h4><p>You have the right to learn whether your data is processed, request information about it and its purpose, ask for it to be corrected if incomplete or wrong, ask for it to be deleted, object to a result produced by automated analysis, and claim compensation if you suffer damage. You can view, correct, export and delete your data yourself under Profile › Privacy and my data; for other requests write to the contact address above.</p>`}
+<h4>Your rights</h4><p>You have the right to learn whether your data is processed, request information about it and its purpose, ask for it to be corrected if incomplete or wrong, ask for it to be deleted, object to a result produced by automated analysis, and claim compensation if you suffer damage. You can view, correct, export and delete your data yourself under Profile › Privacy and my data; for other requests write to the contact address above.</p>`}
 const PF={};
 function onbStep(n){$$('#onb .step').forEach(s=>s.classList.toggle('on',s.dataset.s==n));$$('#onb .dots i').forEach((d,i)=>d.classList.toggle('on',i<n));$('#onb').scrollTop=0}
 function onbOpen(step=1){$('#aydinlatma').innerHTML=aydinlatmaHTML();const p=profile();Object.assign(PF,{sex:p.sex??null,ex:p.ex??null,med:p.med??null});
@@ -1049,7 +1049,7 @@ function renderPrivacy(){const c=$('#privacy');if(!c)return;const p=profile(),k=
   <div class="hrow mrow"><span>Storing health data</span><b style="color:var(${k?.health?'--ok':'--amber'})">${k?.health?'Consent given':'Off'}</b></div>
   ${k?.health?'':`<button class="hrow mrow" id="pvConsent"><span>Give consent and turn on saving</span>${CH}</button>`}
   <button class="hrow mrow" id="pvExport"><span>Export my data (JSON)</span>${CH}</button>
-  <button class="hrow mrow" id="pvLegal"><span>Privacy notice (KVKK)</span>${CH}</button></div>
+  <button class="hrow mrow" id="pvLegal"><span>Privacy notice</span>${CH}</button></div>
  <h3 class="sub">Language</h3>
  <div class="card hl2 menu"><button class="hrow mrow" id="pvLang"><span>English</span><b class="mute">Türkçe’ye geç</b></button></div>
  `;
