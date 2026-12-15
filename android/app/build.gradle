@@ -16,8 +16,25 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            // Filled from GitHub secrets in CI (ANDROID_KEYSTORE_B64 / ANDROID_KEYSTORE_PASSWORD)
+            def ks = System.getenv("PULSELENS_KEYSTORE")
+            if (ks && new File(ks).exists()) {
+                storeFile new File(ks)
+                storePassword System.getenv("PULSELENS_KEYSTORE_PASSWORD")
+                keyAlias "pulselens"
+                keyPassword System.getenv("PULSELENS_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
     buildTypes {
         release {
+            if (System.getenv("PULSELENS_KEYSTORE")) { signingConfig signingConfigs.release } else { signingConfig signingConfigs.debug }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

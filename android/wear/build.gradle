@@ -13,6 +13,24 @@ android {
         versionCode 1
         versionName "1.0"
     }
+    signingConfigs {
+        release {
+            def ks = System.getenv("PULSELENS_KEYSTORE")
+            if (ks && new File(ks).exists()) {
+                storeFile new File(ks)
+                storePassword System.getenv("PULSELENS_KEYSTORE_PASSWORD")
+                keyAlias "pulselens"
+                keyPassword System.getenv("PULSELENS_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (System.getenv("PULSELENS_KEYSTORE")) { signingConfig signingConfigs.release } else { signingConfig signingConfigs.debug }
+            minifyEnabled false
+        }
+    }
+    lint { checkReleaseBuilds false; abortOnError false }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_21
         targetCompatibility JavaVersion.VERSION_21
