@@ -178,7 +178,7 @@ details.ex>summary::after{content:"+";margin-left:auto;font-size:24px;color:var(
 .wl small{color:var(--mute);font-size:13px}
 .wl em{font-style:normal;font-weight:800;color:var(--acc);grid-row:span 2;align-self:center}
 .mlb{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--chip);color:var(--acc)}
-.days div{display:grid;grid-template-columns:5.2em minmax(0,1fr) 2.6em;gap:8px;align-items:center;margin:5px 0;font-size:14px}
+.days div{display:grid;grid-template-columns:8.5em minmax(0,1fr) 2.6em;gap:8px;align-items:center;margin:5px 0;font-size:14px}
 .hours{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px;align-items:end;height:120px;margin-top:8px}
 .hours span{border-radius:3px 3px 0 0;background:var(--red);min-height:2px}
 .hl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));font-size:13px;color:var(--mute);margin-top:4px}
@@ -207,6 +207,11 @@ details.ex>summary::after{content:"+";margin-left:auto;font-size:24px;color:var(
 <!-- ============ GEÇMİŞ ============ -->
 <style>
 .hi{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;align-items:center}
+.hl2{padding:4px 0}.hrow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;border-bottom:1px solid var(--line)}.hrow:last-child{border:0}
+.hopen{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;text-align:left;background:none;border:0;padding:10px 14px;min-height:60px}
+.hopen b{display:block;overflow-wrap:anywhere}.hopen small{color:var(--mute);font-size:13px}
+.badge.sm{width:42px;height:42px;font-size:16px;border-radius:12px;grid-row:auto}
+.hdel{background:none;border:0;color:var(--mute);font-size:14px;font-weight:600;padding:10px 14px;min-height:44px}
 .hi>b,.hi>small{grid-column:2}
 .badge{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-weight:800;font-size:19px;color:#fff;grid-row:span 2}
 .hi b{overflow-wrap:anywhere}
@@ -219,9 +224,9 @@ details.ex>summary::after{content:"+";margin-left:auto;font-size:24px;color:var(
  <h2 class="sec">Geçmiş</h2>
  <p class="mute small" style="margin:0">Analizler yalnızca bu cihazda saklanır.</p>
  <div id="hNone" class="card none mute">Henüz kayıtlı analiz yok.</div>
- <div id="hTrend" class="card trend" hidden></div>
+ <div id="hTrend" class="card" hidden></div>
  <div id="hList"></div>
- <div class="row2" id="hActs" hidden><button class="btn" id="hCopy">Tümünü kopyala (JSON)</button><button class="btn" id="hClear">Geçmişi temizle</button></div>
+ <div class="row2" id="hActs" hidden><button class="btn" id="hCopy">Verilerimi dışa aktar</button><button class="btn" id="hClear">Geçmişi temizle</button></div>
 </section>
 
 <!-- ============ BİLGİ ============ -->
@@ -269,7 +274,7 @@ details.ex>summary::after{content:"+";margin-left:auto;font-size:24px;color:var(
 .prof{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;font-size:15px}.prof span{color:var(--mute)}
 </style>
 <div id="onb" role="dialog" aria-label="Kurulum"><div class="wrap">
- <div class="dots"><i class="on"></i><i></i><i></i></div>
+ <div class="dots"><i class="on"></i><i></i><i></i><i></i></div>
  <section class="step on" data-s="1">
   <h2>PulseLens'e hoş geldin</h2>
   <p class="lead mute">Kalp ritmine bakarak stres seviyeni gösterir ve ne yapabileceğini önerir.</p>
@@ -288,11 +293,16 @@ details.ex>summary::after{content:"+";margin-left:auto;font-size:24px;color:var(
   <p class="mute">Kalp ritmi yaşla değişir. Bu bilgilerle sonuçlarını yaşıtlarınla ve kendi geçmişinle karşılaştırırız. Hepsi isteğe bağlıdır.</p>
   <div class="fld"><label for="pBy">Doğum yılı</label><input type="number" id="pBy" inputmode="numeric" min="1920" max="2012" placeholder="örn. 1998"><small>Tam doğum tarihi istemiyoruz; yaşını hesaplamak için yıl yeterli.</small></div>
   <div class="fld"><label>Cinsiyet</label><div class="seg" data-k="sex"><button class="chip" data-v="f">Kadın</button><button class="chip" data-v="m">Erkek</button><button class="chip" data-v="">Belirtmek istemiyorum</button></div><small>Kalp hızı değişkenliğinin referans değerleri kadın ve erkekte biraz farklıdır.</small></div>
+  <div class="stack2"><button class="btn pri" data-go="4">Devam</button><button class="btn" id="pSkip">Şimdilik atla</button></div>
+ </section>
+ <section class="step" data-s="4">
+  <h2>Biraz daha</h2>
+  <p class="mute">Bunlar sonuçlarını daha doğru yorumlamamıza yardım eder. Hepsi isteğe bağlı.</p>
   <div class="fld"><label>Düzenli egzersiz yapıyor musun?</label><div class="seg" data-k="ex"><button class="chip" data-v="yes">Haftada 3+ gün</button><button class="chip" data-v="no">Daha az</button></div><small>Sporcularda dinlenik nabız doğal olarak düşüktür; yorumu buna göre yaparız.</small></div>
   <div class="fld"><label>Kalp ritmini etkileyen bir ilaç kullanıyor musun?</label><div class="seg" data-k="med"><button class="chip" data-v="yes">Evet</button><button class="chip" data-v="no">Hayır</button><button class="chip" data-v="unk">Bilmiyorum</button></div><small>Örneğin beta bloker. Bu bir sağlık verisidir; yalnızca açık rıza verdiysen saklanır.</small></div>
   <div class="row2"><div class="fld"><label for="pH">Boy (cm)</label><input type="number" id="pH" inputmode="numeric" min="100" max="230"></div><div class="fld"><label for="pW">Kilo (kg)</label><input type="number" id="pW" inputmode="decimal" min="30" max="250"></div></div>
   <p class="small mute" style="margin-top:-6px">Boy ve kilo şimdilik yalnızca profilinde vücut kitle indeksini göstermek için kullanılır; stres hesabını değiştirmez.</p>
-  <div class="stack2"><button class="btn pri" id="pSave">Kaydet</button><button class="btn" id="pSkip">Şimdilik atla</button></div>
+  <div class="stack2"><button class="btn pri" id="pSave">Kaydet ve başla</button><button class="btn" data-go="3">Geri</button></div>
  </section>
 </div></div>
 
@@ -304,7 +314,7 @@ nav button{border:0;background:none;min-height:64px;display:grid;justify-items:c
 nav button[aria-current=page]{color:var(--acc)}
 nav button i{display:grid;place-items:center}
 nav .mbtn{color:var(--acc)}nav .mbtn i{width:52px;height:52px;border-radius:50%;background:var(--acc);color:var(--onacc);margin-top:-22px;box-shadow:0 6px 16px rgb(14 107 107/.3),0 0 0 5px var(--card)}
-#toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;font-size:15px;transition:.25s;pointer-events:none;z-index:9;max-width:90vw;text-align:center}
+#toast{position:fixed;left:50%;bottom:calc(112px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;font-size:15px;transition:.25s;pointer-events:none;z-index:9;max-width:90vw;text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #dlg{position:fixed;inset:0;background:rgb(0 0 0/.45);display:none;align-items:end;justify-content:center;z-index:10;padding:16px}
 #dlg.on{display:flex}
@@ -715,7 +725,11 @@ function breath(){const o=$('#breath'),c=$('#bc'),t=$('#bt');o.classList.add('on
  setTimeout(step,600)}
 function renderWatch(w){
  $('#empty').hidden=true;const el=$('#result');el.hidden=false;heroStop();const L=mlLevel(w.score);
- const days=w.days.slice(-30),dfmt=k=>new Date(k+'T12:00').toLocaleDateString('tr-TR',{day:'numeric',month:'short'});
+ const dfmt=k=>new Date(k+'T12:00').toLocaleDateString('tr-TR',{day:'numeric',month:'short'});
+ const wk=new Map(),wd=Array.from({length:7},()=>[0,0]);
+ for(const[k,p,n]of w.days){const d=new Date(k+'T12:00'),mon=new Date(d);mon.setDate(d.getDate()-((d.getDay()+6)%7));const key=mon.toISOString().slice(0,10),e=wk.get(key)||[0,0];e[0]+=p*n;e[1]+=n;wk.set(key,e);const j=(d.getDay()+6)%7;wd[j][0]+=p*n;wd[j][1]+=n}
+ const weeks=[...wk].map(([k,[a,n]])=>[k,a/n]).slice(-8),WD=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'],wdv=wd.map(([a,n],i)=>[WD[i],n?a/n:null]).filter(x=>x[1]!=null);
+ const calm=[...wdv].sort((a,b)=>a[1]-b[1])[0],tense=[...wdv].sort((a,b)=>b[1]-a[1])[0];
  const top=[...w.days].sort((a,b)=>b[1]-a[1])[0],hv=w.hours.map(v=>v??0),hm=Math.max(...hv,.01);
  const span=(w.to-w.from)/864e5;
  el.innerHTML=`<div class="card rec"><h2>${esc(w.name)}</h2><span class="mute">${new Date(w.from).toLocaleDateString('tr-TR')} – ${new Date(w.to).toLocaleDateString('tr-TR')} · ${w.n.toLocaleString('tr-TR')} nabız ölçümü${w.nAct?` · ${w.nAct.toLocaleString('tr-TR')} aktivite ölçümü hariç`:''}</span></div>
@@ -726,7 +740,8 @@ function renderWatch(w){
   <div><small>Stresli ölçüm oranı</small><b>%${fmt(w.frac*100,0)}</b><i>Olasılık > %50</i></div>
   <div><small>${span>7?'Son 7 gün nabız':'Medyan nabız'}</small><b>${fmt(w.hr7,0)}<u>atım/dk</u></b><i>Aktivite hariç</i></div>
   <div><small>En stresli gün</small><b>${top?dfmt(top[0]):'—'}</b><i>${top?'%'+Math.round(top[1]*100)+' · '+top[2]+' ölçüm':''}</i></div></div>
- ${days.length>1?`<h2 class="sec">Günlük stres</h2><div class="card days">${days.map(([k,p,n])=>`<div><span class="mute">${dfmt(k)}</span><span class="bar"><span style="width:${Math.round(p*100)}%;background:var(${mlLevel(p*100).c})"></span></span><b>${Math.round(p*100)}</b></div>`).join('')}</div>`:''}
+ ${weeks.length>1?`<h2 class="sec">Haftalık stres</h2><div class="card days">${weeks.map(([k,p])=>`<div><span class="mute">${dfmt(k)} haftası</span><span class="bar"><span style="width:${Math.round(p*100)}%;background:var(${mlLevel(p*100).c})"></span></span><b>${Math.round(p*100)}</b></div>`).join('')}</div>`:''}
+ ${wdv.length>=5&&tense[1]-calm[1]>=.03?`<div class="mini" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><small>En sakin günün</small><b style="color:var(--ok)">${calm[0]}</b><span>ortalama ${Math.round(calm[1]*100)}</span></div><div><small>En gergin günün</small><b style="color:var(${mlLevel(tense[1]*100).c})">${tense[0]}</b><span>ortalama ${Math.round(tense[1]*100)}</span></div></div>`:''}
  <h2 class="sec">Günün saatlerine göre</h2><div class="card"><p class="small mute" style="margin:0">Her sütun o saatteki ortalama stres olasılığı.</p>
   <div class="hours">${hv.map((v,i)=>`<span title="${i}:00 · %${Math.round(v*100)}" style="height:${Math.max(2,v/hm*100)}%;${w.hours[i]==null?'background:var(--line)':v<.36?'background:var(--ok)':v<.6?'background:var(--amber)':''}"></span>`).join('')}</div>
   <div class="hl"><span>00</span><span>06</span><span>12</span><span>18</span></div></div>
@@ -748,7 +763,7 @@ function report(){const r=S.res,m=r.m,f=m.freq,lv=level(r.sc.val),sc0=r.ml?r.ml.
 function cv(el){const b=el.getBoundingClientRect(),d=devicePixelRatio||1;el.width=Math.max(1,Math.round(b.width*d));el.height=Math.max(1,Math.round(b.height*d));const g=el.getContext('2d');g.setTransform(d,0,0,d,0,0);return[g,b.width,b.height]}
 const nice=(lo,hi,n=4)=>{const s=(hi-lo)/n,p=10**Math.floor(Math.log10(s)),m=s/p,st=(m<1.5?1:m<3?2:m<7?5:10)*p,out=[];for(let v=Math.ceil(lo/st)*st;v<=hi+1e-9;v+=st)out.push(+v.toFixed(10));return out};
 function axes(g,w,h,x0,x1,y0,y1,pad,xl,yl,xf=v=>v,yf=v=>v){
- g.font='12px system-ui';g.fillStyle=C('--mute');g.strokeStyle=C('--line');g.lineWidth=1;
+ g.font='13px system-ui';g.fillStyle=C('--mute');g.strokeStyle=C('--line');g.lineWidth=1;
  const X=v=>pad.l+(v-x0)/(x1-x0)*(w-pad.l-pad.r),Y=v=>h-pad.b-(v-y0)/(y1-y0)*(h-pad.t-pad.b);
  g.textAlign='right';g.textBaseline='middle';for(const v of nice(y0,y1)){g.beginPath();g.moveTo(pad.l,Y(v));g.lineTo(w-pad.r,Y(v));g.stroke();g.fillText(yf(v),pad.l-6,Y(v))}
  g.textAlign='center';g.textBaseline='top';for(const v of nice(x0,x1,Math.max(2,Math.floor(w/90))))if(X(v)<w-pad.r-34)g.fillText(xf(v),X(v),h-pad.b+5);
@@ -828,13 +843,22 @@ function drawCharts(){const r=S.res;$('#gNone').hidden=!!r;$('#gNone').textConte
 }
 
 /* ---------- history ---------- */
-function renderHist(){renderLast();const h=load();$('#hNone').hidden=!!h.length;$('#hActs').hidden=!h.length;$('#hTrend').hidden=h.length<2;
- const lc=v=>level(v??0).c;
- $('#hTrend').innerHTML='<b>Son analizlerde stres skoru</b>'+h.slice(0,10).reverse().map(e=>`<div><span class="mute">${new Date(e.date).toLocaleDateString('tr-TR',{day:'numeric',month:'short'})}</span><span class="bar"><span style="width:${e.score}%;background:var(${lc(e.score)})"></span></span><b>${e.score}</b></div>`).join('');
- $('#hList').innerHTML=h.map(e=>`<div class="card hi"><span class="badge" style="background:var(${lc(e.score)})">${e.score}</span><b>${esc(e.name)}</b><small>${new Date(e.date).toLocaleString('tr-TR',{dateStyle:'medium',timeStyle:'short'})}${e.dur?' · '+fmt(e.dur/60,1)+' dk':''}</small>
-  <small>${e.kind==='watch'?`Nabız serisi · ${e.n} ölçüm · normal ${fmt(e.base,0)} atım/dk`:`${e.src==='rr'?'RR · ':''}${fmt(e.hr,0)} atım/dk · RMSSD ${fmt(e.rmssd,0)} ms${e.ml!=null?` · ${e.mlp?'kişisel':'genel'} model`:` · kural skoru`}`}</small>
-  <div class="acts2"><button class="btn" data-open="${e.id}">Aç</button><button class="btn" data-del="${e.id}">Sil</button></div></div>`).join('')}
-$('#hList').onclick=e=>{const o=e.target.closest('[data-open]'),d=e.target.closest('[data-del]');if(o)openHist(+o.dataset.open);
+function renderHist(){renderLast();const h=load();$('#hNone').hidden=!!h.length;$('#hActs').hidden=!h.length;
+ const sc=h.filter(e=>e.score!=null);$('#hTrend').hidden=sc.length<2;
+ if(sc.length>=2){const avg=sc.slice(0,7).reduce((a,e)=>a+e.score,0)/Math.min(7,sc.length),prev=sc.slice(7,14),pa=prev.length?prev.reduce((a,e)=>a+e.score,0)/prev.length:null;
+  $('#hTrend').innerHTML=`<div class="ch-h"><h3>Stres eğilimin</h3><span>Son ${Math.min(30,sc.length)} ölçüm</span></div>
+   <p class="small" style="margin:4px 0 0">Son ölçümlerinin ortalaması <b>${Math.round(avg)}</b>${pa!=null?` · önceki döneme göre <b style="color:var(${avg<pa?'--ok':'--amber'})">${avg<pa?'daha sakin':'daha gergin'}</b>`:''}</p>
+   <canvas class="ch" id="hCv" style="height:190px;margin-top:6px"></canvas>`;requestAnimationFrame(drawHist)}
+ const lc=v=>mlLevel(v??0).c,dd=t=>new Date(t).toLocaleString('tr-TR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+ $('#hList').innerHTML=h.length?`<div class="card hl2">${h.map(e=>`<div class="hrow"><button class="hopen" data-open="${e.id}"><span class="badge sm" style="background:var(${lc(e.score)})">${e.score??'—'}</span><span><b>${esc(e.name)}</b><small>${dd(e.date)} · ${e.kind==='watch'?`${e.n} nabız ölçümü`:`${fmt(e.hr,0)} atım/dk`}</small></span></button><button class="hdel" data-del="${e.id}" aria-label="Sil">Sil</button></div>`).join('')}</div>`:''}
+function drawHist(){const c=$('#hCv');if(!c||!c.offsetParent)return;const sc=load().filter(e=>e.score!=null).slice(0,30).reverse();if(sc.length<2)return;
+ const[g,w,h]=cv(c),pad={l:34,r:10,t:10,b:24},n=sc.length,X=i=>pad.l+i/(n-1)*(w-pad.l-pad.r),Y=v=>h-pad.b-v/100*(h-pad.t-pad.b);
+ [[0,35,'--ok'],[35,60,'--amber'],[60,100,'--red']].forEach(([a,b2,k])=>{g.fillStyle=alpha(C(k),.08);g.fillRect(pad.l,Y(b2),w-pad.l-pad.r,Y(a)-Y(b2))});
+ g.font='13px system-ui';g.fillStyle=C('--mute');g.textAlign='right';g.textBaseline='middle';[0,50,100].forEach(v=>g.fillText(v,pad.l-6,Y(v)));
+ g.textAlign='center';g.textBaseline='top';const d=t=>new Date(t).toLocaleDateString('tr-TR',{day:'numeric',month:'short'});g.fillText(d(sc[0].date),X(0)+16,h-pad.b+6);g.fillText(d(sc[n-1].date),X(n-1)-16,h-pad.b+6);
+ g.strokeStyle=C('--acc');g.lineWidth=2.5;g.lineJoin='round';g.beginPath();sc.forEach((e,i)=>i?g.lineTo(X(i),Y(e.score)):g.moveTo(X(i),Y(e.score)));g.stroke();
+ sc.forEach((e,i)=>{g.fillStyle=C(mlLevel(e.score).c);g.beginPath();g.arc(X(i),Y(e.score),4,0,7);g.fill()})}
+$('#hList').onclick=e=>{const o=e.target.closest('[data-open]'),d=e.target.closest('[data-del]');if(o){openHist(+o.dataset.open);return}
  if(d){if(d.dataset.sure){save(load().filter(x=>x.id!==+d.dataset.del));renderHist();toast('Silindi')}else{d.dataset.sure=1;d.textContent='Emin misin?';d.style.color='var(--red)';setTimeout(()=>{if(d.isConnected){delete d.dataset.sure;d.textContent='Sil';d.style.color=''}},3000)}}};
 $('#hCopy').onclick=()=>copy(JSON.stringify(load().map(({rr,te,...x})=>x),null,1),'Geçmiş');
 $('#hClear').onclick=e=>{const b=e.currentTarget;if(b.dataset.sure){save([]);renderHist();toast('Geçmiş temizlendi');delete b.dataset.sure;b.textContent='Geçmişi temizle'}else{b.dataset.sure=1;b.textContent='Emin misin?';setTimeout(()=>{delete b.dataset.sure;b.textContent='Geçmişi temizle'},3000)}};
@@ -900,7 +924,7 @@ $('#measureBtn').onclick=measure;
 const NAV=[['analiz','Bugün','<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>'],['gecmis','Geçmiş','<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>'],['olc','Ölç','<path d="M3 12h4l2-6 4 12 2-6h6"/>'],['bilgi','Profil','<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>']];
 $('#nav').innerHTML=NAV.map(([k,l,p])=>`<button data-v="${k}"${k==='olc'?' class="mbtn"':''}><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${p}</svg></i>${l}</button>`).join('');
 function go(v){$$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));$$('#nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
- if(v==='grafik')drawCharts();if(v==='gecmis')renderHist();if(v==='bilgi')renderPrivacy();if(v==='analiz'&&S.res&&S.drawStrip)S.drawStrip();if(v==='analiz'&&!S.res&&!S.watch)heroStart();else heroStop()}
+ if(v==='grafik')drawCharts();if(v==='gecmis'){renderHist();requestAnimationFrame(drawHist)}if(v==='bilgi')renderPrivacy();if(v==='analiz'&&S.res&&S.drawStrip)S.drawStrip();if(v==='analiz'&&!S.res&&!S.watch)heroStart();else heroStop()}
 $('#nav').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;if(b.dataset.v==='olc'){measure();return}go(b.dataset.v);scrollTo(0,0)};
 
 /* ---------- inputs ---------- */
@@ -946,7 +970,7 @@ function heroStart(){if(!heroRAF)heroRAF=requestAnimationFrame(heroFrame)}
 function heroStop(){if(heroRAF)cancelAnimationFrame(heroRAF);heroRAF=null}
 
 /* ---------- redraw on resize / theme ---------- */
-const redraw=()=>{if(S.res){S.drawStrip&&$('#strip')&&S.drawStrip();drawCharts();drawMlTl()}else if(S.watch){}else if(!heroRAF)heroFrame(0)};
+const redraw=()=>{if($('#v-gecmis').classList.contains('on'))drawHist();if(S.res){S.drawStrip&&$('#strip')&&S.drawStrip();drawCharts();drawMlTl()}else if(S.watch){}else if(!heroRAF)heroFrame(0)};
 const ro=new ResizeObserver(()=>requestAnimationFrame(redraw));ro.observe(document.body);
 const mo=new MutationObserver(redraw);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',redraw);
