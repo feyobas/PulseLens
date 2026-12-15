@@ -24,7 +24,8 @@ h1,h2,h3{line-height:1.1;margin:0;letter-spacing:-.01em}
 button,input,select{font:inherit;font-size:16px;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+:root{--W:760px}
+.wrap{max-width:var(--W);margin:0 auto;padding:0 16px}
 .card{background:var(--card);border:0;box-shadow:0 1px 2px rgb(0 0 0/.06),0 0 0 1px var(--line);border-radius:18px;padding:16px;margin:14px 0}
 .btn{min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:10px 16px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .txtbtn{width:100%;border:0;background:none;color:var(--mute);margin-top:8px;font-weight:600}
@@ -155,6 +156,7 @@ body.has-last #hero{display:none}body.has-last #intro h1{font-size:clamp(26px,6v
 .mini small{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--mute)}.mini small svg{flex:none}@media (max-width:440px){.mini small>span{display:none}.mini>div{padding:12px 10px}}
 .mini b{font-size:20px;font-weight:800;line-height:1.15}.mini b u{text-decoration:none;font-size:13px;font-weight:600;color:var(--mute);margin-left:3px}.mini span{font-size:13px;color:var(--mute);line-height:1.25}
 .dt h3{font-size:16px;font-weight:800;margin:18px 0 6px}.dt h3:first-child{margin-top:0}.dt p{margin:0 0 10px}
+@media (min-width:1100px){body.res-on{--W:1080px}body.res-on .rg{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}body.res-on .rg .sec:first-child{margin-top:14px}}
 .calib2{width:100%;max-width:360px;justify-self:center;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;font-size:13px;color:var(--mute);margin-top:12px}.calib2 .meter{margin:0}
 .tri{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:14px 0}
 .tri>div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
@@ -326,7 +328,7 @@ nav .mbtn{color:var(--acc)}nav .mbtn i{width:52px;height:52px;align-self:end;bor
 @media (min-width:900px){
  body{padding-bottom:32px}
  nav{top:0;bottom:auto;left:0;right:0;background:none;border:0;padding:0;pointer-events:none;padding-top:env(safe-area-inset-top)}
- nav .wrap{display:flex;justify-content:flex-end;align-items:center;gap:4px;height:56px;padding:0 16px;pointer-events:auto;width:max-content;margin-left:auto;margin-right:max(0px,calc((100vw - 760px)/2))}
+ nav .wrap{display:flex;justify-content:flex-end;align-items:center;gap:4px;height:56px;padding:0 16px;pointer-events:auto;width:max-content;max-width:none;margin-left:auto;margin-right:max(0px,calc((100vw - var(--W))/2))}
  nav button{min-height:40px;display:flex;align-items:center;gap:8px;padding:0 14px;border-radius:10px;font-size:15px}
  nav button i svg{width:20px;height:20px}
  nav button[aria-current=page]{background:var(--chip)}
@@ -475,11 +477,12 @@ function windowsHR(rr,te,cg){const out=[],n=rr.length;if(n<15)return out;const T
   const seg=rr.slice(j0,j1),ok=cleanRR(seg);let pairs=0,sum=0,c=0;for(let i=0;i<seg.length;i++){if(ok[i]){sum+=seg[i];c++}if(i&&ok[i]&&ok[i-1]&&(!cg||cg[j0+i]))pairs++}
   if(c<20||pairs<10)continue;out.push({t:a-T0,hr:60000/(sum/c)})}
  return out}
-function mlAssess(rr,te,cg,id,keep){const W=windowsHR(rr,te,cg);if(!W.length)return null;
- const st=baseLoad();delete st[id];const hist=Object.values(st).flat(),all=hist.concat(W.map(w=>w.hr)),personal=all.length>=20,base=personal?median(all):null;
+const DEMO_BASE=72;
+function mlAssess(rr,te,cg,id,keep,demo){const W=windowsHR(rr,te,cg);if(!W.length)return null;
+ const st=demo?{}:baseLoad();delete st[id];const hist=Object.values(st).flat(),all=hist.concat(W.map(w=>w.hr)),personal=demo||all.length>=20,base=demo?DEMO_BASE:personal?median(all):null;
  W.forEach(w=>w.p=personal?pPer(w.hr,base):pGen(w.hr));
  const p=W.reduce((a,w)=>a+w.p,0)/W.length;if(keep)baseSave(id,W.map(w=>w.hr));
- return{W,p,score:Math.round(p*100),personal,base,hr:median(W.map(w=>w.hr)),nHist:hist.length,frac:W.filter(w=>w.p>.5).length/W.length}}
+ return{W,p,score:Math.round(p*100),personal,base,demo:!!demo,hr:median(W.map(w=>w.hr)),nHist:hist.length,frac:W.filter(w=>w.p>.5).length/W.length}}
 const mlLevel=v=>v<=35?{t:'Düşük stres',c:'--ok'}:v<=60?{t:'Orta stres',c:'--amber'}:{t:'Yüksek stres',c:'--red'};
 
 /* ---------- stress score (repo rules) ---------- */
@@ -595,7 +598,7 @@ async function analyze(rec,lead=0){
   const{R,inv}=detectR(y,fs);busy(true,'HRV hesaplanıyor…');await tick();
   const rr=[],te=[];for(let i=1;i<R.length;i++){rr.push((R[i]-R[i-1])/fs*1000);te.push(R[i]/fs)}
   const m=hrv(rr,te);if(m.err)throw Error(m.err);
-  const sc=score(m),id=`${rec.name}|${rec.leads[lead].name}|${raw.length}`,ml=mlAssess(rr,te,null,id,!rec.demo);
+  const sc=score(m),id=`${rec.name}|${rec.leads[lead].name}|${raw.length}`,ml=mlAssess(rr,te,null,id,!rec.demo,rec.demo);
   S.watch=null;S.rec=rec;S.lead=lead;S.res={id,name:rec.name,fs,y,R,inv,rr,te,m,sc,ml,demo:rec.demo,lead:rec.leads[lead].name,date:Date.now(),len:raw.length/fs};
   S.t0=0;S.win=10;S.yr=null;
   saveHist();renderResult();busy(false);
@@ -617,7 +620,7 @@ function openHist(id){const e=load().find(x=>x.id===id);if(!e)return;
  if(e.kind==='watch'){S.res=null;S.watch=e;renderWatch(e);go('analiz');scrollTo(0,0);return}
  if(!e.rr||!e.rr.length){toast('Bu kaydın RR verisi saklanmamış.');return}
  const cg=e.cg?[...e.cg].map(c=>c==='1'):null,m=hrv(e.rr,e.te,cg);if(m.err){toast(m.err);return}
- S.watch=null;S.rec=null;S.res={id:e.rid,name:e.name,fs:e.fs,y:null,R:null,rr:e.rr,te:e.te,cg,m,sc:score(m),ml:mlAssess(e.rr,e.te,cg,e.rid,false),src:e.src,lead:e.lead,date:e.date,len:e.dur,fromHist:true,hid:e.id};renderResult();go('analiz');scrollTo(0,0)}
+ S.watch=null;S.rec=null;S.res={id:e.rid,name:e.name,fs:e.fs,y:null,R:null,rr:e.rr,te:e.te,cg,m,sc:score(m),ml:mlAssess(e.rr,e.te,cg,e.rid,false,/^Örnek/.test(e.name||'')),src:e.src,lead:e.lead,date:e.date,len:e.dur,fromHist:true,hid:e.id};renderResult();go('analiz');scrollTo(0,0)}
 
 /* ---------- render result ---------- */
 function gaugeSVG(v,col,t1=.35,t2=.6){const a=v==null?0:v/100,ang=Math.PI*(1-a),cx=160,cy=150,r=120,x=cx+r*Math.cos(ang),y=cy-r*Math.sin(ang);
@@ -630,7 +633,7 @@ function gaugeSVG(v,col,t1=.35,t2=.6){const a=v==null?0:v/100,ang=Math.PI*(1-a),
  <text x="${cx-r}" y="176" text-anchor="middle" font-size="13" fill="var(--mute)">0</text><text x="${cx+r}" y="176" text-anchor="middle" font-size="13" fill="var(--mute)">100</text></svg>`}
 function renderResult(){
  const r=S.res,m=r.m,sc=r.sc,lv=level(sc.val??0),f=m.freq,ml=r.ml;
- $('#empty').hidden=true;const el=$('#result');el.hidden=false;
+ $('#empty').hidden=true;const el=$('#result');el.hidden=false;document.body.classList.add('res-on');
  const leadSel=S.rec&&S.rec.leads.length>1?`<select id="leadSel" aria-label="Derivasyon">${S.rec.leads.map((l,i)=>`<option value="${i}" ${i===S.lead?'selected':''}>${esc(l.name)}</option>`).join('')}</select>`:'';
  const mins=r.len/60;
  const K=[
@@ -651,7 +654,7 @@ function renderResult(){
  ${f&&f.short?`<div class="card warn small">Kayıt 2 dakikadan kısa; LF/HF ve toplam güç güvenilirliği düşük. Frekans analizi için en az 2–5 dk önerilir.</div>`:''}
  ${!f?`<div class="card warn small">${m.dur<60?'Kayıt 60 saniyeden kısa olduğu için':`Veride kesintiler var (kapsama %${fmt(m.cover*100,0)});`} frekans ölçütleri hesaplanmadı; kural skoru mevcut ölçütlerle yeniden ölçeklendi.</div>`:''}
  ${m.clean<85?`<div class="card warn small">Atımların %${fmt(100-m.clean,0)}'i gürültü/ekstra atım şüphesiyle analiz dışı bırakıldı. Sonuçları dikkatle yorumla.</div>`:''}
- ${ml?`<div class="card small"><b>Yapay zekâ modeli</b><br><span class="mute">${ml.personal?`Kişisel mod · normal nabız ${fmt(ml.base,0)} atım/dk · bu kayıt ${fmt(ml.hr,0)}`:'Genel mod (kişisel normal henüz yok)'} · ${ml.W.length} pencere · stresli pencere %${fmt(ml.frac*100,0)} · olasılık %${ml.score}. Model başarımı: kişisel AUC ${fmt(ML.ev.pAuc,2)}, genel ${fmt(ML.ev.gAuc,2)}.</span></div>`:''}
+ ${ml?`<div class="card small"><b>Yapay zekâ modeli</b><br><span class="mute">${ml.personal?`${ml.demo?'Örnek mod':'Kişisel mod'} · normal nabız ${fmt(ml.base,0)} atım/dk · bu kayıt ${fmt(ml.hr,0)}`:'Genel mod (kişisel normal henüz yok)'} · ${ml.W.length} pencere · stresli pencere %${fmt(ml.frac*100,0)} · olasılık %${ml.score}. Model başarımı: kişisel AUC ${fmt(ML.ev.pAuc,2)}, genel ${fmt(ML.ev.gAuc,2)}.</span></div>`:''}
  <div class="kp">${K.map(k=>`<div><small>${k[0]}</small><b>${k[1]}<u>${k[2]}</u></b><i>${k[3]}</i></div>`).join('')}</div>
  ${r.y?`<h2 class="sec">EKG şeridi</h2><p class="small mute" style="margin:0">Sürükleyerek kaydır, iki parmakla yakınlaştır. Kırmızı noktalar R tepeleri, sayılar RR (ms).${r.inv?' Sinyal ters kutuplu; tepeler negatif yönde arandı.':''}</p>
  <div class="card" style="padding:10px"><canvas class="strip" id="strip"></canvas>
@@ -714,23 +717,23 @@ let hrS=hr<50?['Yavaş','--amber','Dinlenirken 60’ın altı sporcularda normal
  if(PR.med==='yes')hrS=[hrS[0],hrS[1],hrS[2]+' Kalp ritmini etkileyen ilaçlar nabzı ve değişkenliği düşürebilir; en doğru yorum kendi geçmişinle karşılaştırmadır.'];
  const RC=recovery(r);
  const q=m.clean,qS=q>=95?['Çok iyi',95,'--ok']:q>=85?['İyi',80,'--ok']:['Zayıf',40,'--amber'];
- const prev=load().find(e=>e.id!==r.date&&e.kind!=='watch'&&e.score!=null);
+ const isDemo=/^Örnek/.test(r.name||''),prev=load().find(e=>e.id!==r.date&&e.kind!=='watch'&&e.score!=null&&/^Örnek/.test(e.name||'')===isDemo);
  const ex=r.rr.filter((_,i)=>m.ok[i]).slice(0,4).map(v=>fmt(v/1000,2));
  const extra=[];if(q<85)extra.push('Ölçerken kolunu masaya daya, konuşma ve kıpırdama; ölçüm kalitesi artar.');if(r.len<60)extra.push('Bu kısa bir ölçüm. 1–2 dakikalık ölçümler daha güvenilir sonuç verir.');
- const need=ml&&!ml.personal?Math.min(19,ml.nHist+ml.W.length):null;
+ const need=ml&&!ml.personal?Math.min(19,ml.nHist+ml.W.length):null,demoNote=ml&&ml.demo?`<p class="small mute" style="margin:10px 0 0">Örnek ölçüm: normal nabzın ${DEMO_BASE} atım/dk kabul edildi. Kendi ölçümlerin bu örnekten etkilenmez.</p>`:'';
  const ICO={hr:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',rec:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',q:'<path d="M4 20v-3M9 20v-7M14 20V9M19 20V5"/>'};
  const ic=k=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg>`;
  const meta=`${esc(r.name)} · ${r.len<90?Math.round(r.len)+' sn':fmt(r.len/60,1)+' dk'} · ${m.beats} atım`;
- return`<div class="card gauge" style="color:var(--ink)"><span class="mlb">Stres seviyesi</span>${ml?gaugeSVG(score,c):gaugeSVG(score,c,.3,.7)}
+ return`<div class="rg"><div><div class="card gauge" style="color:var(--ink)"><span class="mlb">Stres seviyesi</span>${ml?gaugeSVG(score,c):gaugeSVG(score,c,.3,.7)}
   <p class="big" style="color:var(${c})">${H[0]}</p><p class="lead mute">${H[1]}</p>
   ${prev?`<p class="small mute" style="margin:10px 0 0">Önceki ölçümün ${prev.score} → şimdi ${score}${score<prev.score?' · <b style="color:var(--ok)">daha sakinsin</b>':score>prev.score?' · <b style="color:var(--amber)">daha gerginsin</b>':''}</p>`:''}
   ${need!=null?`<div class="calib2"><span>Normalini öğreniyorum</span><span class="meter"><span style="width:${need/20*100}%;background:var(--acc)"></span></span><b>${need}/20</b></div>`:''}
-  <p class="small mute" style="margin:10px 0 0">${meta}</p></div>
+  ${demoNote}<p class="small mute" style="margin:10px 0 0">${meta}</p></div>
  <div class="mini">
   <div><small><span style="color:var(${hrS[1]})">${ic('hr')}</span>Kalp hızı</small><b>${fmt(hr,0)}<u>atım/dk</u></b><span style="color:var(${hrS[1]})">${hrS[0]}</span></div>
   <div><small><span style="color:var(${RC.c})">${ic('rec')}</span>Toparlanma</small><b style="color:var(${RC.c})">${cap(RC.lab.replace('Yaşıtlarına göre ','').replace('Her zamankinden ',''))}</b><span>${/Yaşıtlarına/.test(RC.lab)?'yaşıtlarına göre':/Her zamanki/.test(RC.lab)?'kendine göre':'&nbsp;'}</span></div>
-  <div><small><span style="color:var(${qS[2]})">${ic('q')}</span>Ölçüm kalitesi</small><b style="color:var(${qS[2]})">${qS[0]}</b><span>${m.beats} atım okundu</span></div></div>
- ${tipsHTML(c,extra)}
+  <div><small><span style="color:var(${qS[2]})">${ic('q')}</span>Ölçüm kalitesi</small><b style="color:var(${qS[2]})">${qS[0]}</b><span>${m.beats} atım okundu</span></div></div></div>
+ <div>${tipsHTML(c,extra)}</div></div>
  <details class="ex" id="whyMini"><summary>Detaylar</summary><div class="card dt" style="margin-top:8px">
   <h3>Göstergeler ne anlatıyor?</h3>
   <p style="margin-top:0"><b>Kalp hızı:</b> ${d!=null?`Her zamankinden ${d>=0?'+':''}${fmt(d,0)} atım/dk. `:''}${hrS[2]}</p>
@@ -747,7 +750,7 @@ function breath(){const o=$('#breath'),c=$('#bc'),t=$('#bt');o.classList.add('on
  $('#bx').onclick=()=>{stop=true;clearTimeout(o._t);o.classList.remove('on');c.style.transform='scale(.55)';t.textContent='Hazır ol';$('#bs').textContent='2 dakika · 4 sn nefes al, 6 sn ver'};
  setTimeout(step,600)}
 function renderWatch(w){
- $('#empty').hidden=true;const el=$('#result');el.hidden=false;heroStop();const L=mlLevel(w.score);
+ $('#empty').hidden=true;const el=$('#result');el.hidden=false;document.body.classList.remove('res-on');heroStop();const L=mlLevel(w.score);
  const dfmt=k=>new Date(k+'T12:00').toLocaleDateString('tr-TR',{day:'numeric',month:'short'});
  const wk=new Map(),wd=Array.from({length:7},()=>[0,0]);
  for(const[k,p,n]of w.days){const d=new Date(k+'T12:00'),mon=new Date(d);mon.setDate(d.getDate()-((d.getDay()+6)%7));const key=mon.toISOString().slice(0,10),e=wk.get(key)||[0,0];e[0]+=p*n;e[1]+=n;wk.set(key,e);const j=(d.getDay()+6)%7;wd[j][0]+=p*n;wd[j][1]+=n}
@@ -774,7 +777,7 @@ function renderWatch(w){
  $('#hdr').textContent=todayTR();
  $('#cpW').onclick=()=>copy('tarih,stres_olasiligi,olcum\n'+w.days.map(([k,p,n])=>`${k},${p.toFixed(3)},${n}`).join('\n'),'Günlük veri');
  $('#newA').onclick=newAnalysis;if($('#goBreath'))$('#goBreath').onclick=breath;drawCharts()}
-function newAnalysis(){S.res=null;S.watch=null;$('#result').hidden=true;$('#empty').hidden=false;$('#hdr').textContent=todayTR();scrollTo(0,0);heroStart()}
+function newAnalysis(){document.body.classList.remove('res-on');S.res=null;S.watch=null;$('#result').hidden=true;$('#empty').hidden=false;$('#hdr').textContent=todayTR();scrollTo(0,0);heroStart()}
 function report(){const r=S.res,m=r.m,f=m.freq,lv=level(r.sc.val),sc0=r.ml?r.ml.score:r.sc.val;return[
  'PulseLens · ölçüm sonucu',`Stres seviyesi: ${sc0}/100 · ${(r.ml?mlLevel(sc0):lv).t}`,`Kalp hızı: ${fmt(m.hr,0)} atım/dk · Toparlanma gücü: ${m.rmssd<20?'düşük':m.rmssd<40?'orta':'iyi'}`,'','— Teknik ayrıntılar —',`Kayıt: ${r.name} (${r.lead})`,`Tarih: ${new Date(r.date).toLocaleString('tr-TR')}`,`Süre: ${fmt(r.len/60,1)} dk · ${fmt(r.fs,0)} Hz · ${m.beats} atım · %${fmt(m.clean,0)} temiz`,'',
  ...(r.ml?[`Yapay zekâ stres olasılığı: %${r.ml.score} · ${mlLevel(r.ml.score).t} (${r.ml.personal?`kişisel mod, normal nabız ${fmt(r.ml.base,0)}`:'genel mod'})`]:[]),`Kural skoru: ${r.sc.val}/100 · ${lv.t}`,`Ortalama nabız: ${fmt(m.hr,0)} atım/dk`,`SDNN: ${fmt(m.sdnn)} ms`,`RMSSD: ${fmt(m.rmssd)} ms`,`pNN50: %${fmt(m.pnn50)}`,
@@ -876,7 +879,7 @@ function renderHist(){renderLast();const h=load();$('#hNone').hidden=!!h.length;
  $('#hList').innerHTML=h.length?`<div class="card hl2">${h.map(e=>`<div class="hrow"><button class="hopen" data-open="${e.id}"><span class="badge sm" style="--bc:var(${lc(e.score)})">${e.score??'—'}</span><span><b>${esc(e.name)}</b><small>${dd(e.date)} · ${e.kind==='watch'?`${e.n} nabız ölçümü`:`${fmt(e.hr,0)} atım/dk`}</small></span></button><span class="hgo" aria-hidden="true">›</span></div>`).join('')}</div>`:''}
 function drawHist(){const c=$('#hCv');if(!c||!c.offsetParent)return;const sc=load().filter(e=>e.score!=null).slice(0,30).reverse();if(sc.length<2)return;
  const[g,w,h]=cv(c),pad={l:34,r:10,t:10,b:24},n=sc.length,X=i=>pad.l+i/(n-1)*(w-pad.l-pad.r),Y=v=>h-pad.b-v/100*(h-pad.t-pad.b);
- [[0,35,'--ok'],[35,60,'--amber'],[60,100,'--red']].forEach(([a,b2,k])=>{g.fillStyle=alpha(C(k),.08);g.fillRect(pad.l,Y(b2),w-pad.l-pad.r,Y(a)-Y(b2))});
+ g.strokeStyle=C('--line');g.lineWidth=1;g.setLineDash([4,4]);[35,60].forEach(v=>{g.beginPath();g.moveTo(pad.l,Y(v));g.lineTo(w-pad.r,Y(v));g.stroke()});g.setLineDash([]);g.font='12px system-ui';g.fillStyle=C('--mute');g.textAlign='left';g.textBaseline='bottom';g.fillText('sakin',w-pad.r-34,Y(0)-2);g.fillText('gergin',w-pad.r-40,Y(60)-2);
  g.font='13px system-ui';g.fillStyle=C('--mute');g.textAlign='right';g.textBaseline='middle';[0,50,100].forEach(v=>g.fillText(v,pad.l-6,Y(v)));
  g.textAlign='center';g.textBaseline='top';const d=t=>new Date(t).toLocaleDateString('tr-TR',{day:'numeric',month:'short'});g.fillText(d(sc[0].date),X(0)+16,h-pad.b+6);g.fillText(d(sc[n-1].date),X(n-1)-16,h-pad.b+6);
  g.strokeStyle=C('--acc');g.lineWidth=2.5;g.lineJoin='round';g.beginPath();sc.forEach((e,i)=>i?g.lineTo(X(i),Y(e.score)):g.moveTo(X(i),Y(e.score)));g.stroke();
@@ -948,7 +951,7 @@ $('#measureBtn').onclick=measure;
 /* ---------- nav ---------- */
 const NAV=[['analiz','Bugün','<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>'],['gecmis','Geçmiş','<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>'],['olc','Ölç','<path d="M3 12h4l2-6 4 12 2-6h6"/>'],['bilgi','Profil','<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>']];
 $('#nav').innerHTML=NAV.map(([k,l,p])=>`<button data-v="${k}"${k==='olc'?' class="mbtn"':''}><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${p}</svg></i>${l}</button>`).join('');
-function go(v){$$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));$$('#nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+function go(v){document.body.classList.toggle('res-on',v==='analiz'&&!!S.res&&!$('#result').hidden);$$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));$$('#nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
  if(v==='grafik')drawCharts();if(v==='gecmis'){renderHist();requestAnimationFrame(drawHist)}if(v==='bilgi')renderPrivacy();if(v==='analiz'&&S.res&&S.drawStrip&&$('#pos'))S.drawStrip();if(v==='analiz'&&!S.res&&!S.watch)heroStart();else heroStop()}
 $('#nav').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;if(b.dataset.v==='olc'){measure();return}go(b.dataset.v);scrollTo(0,0)};
 
@@ -1052,7 +1055,7 @@ function renderPrivacy(){const c=$('#privacy');if(!c)return;const p=profile(),k=
  try{const f=+ST.get('pulselens.fs');if(f>0){S.fs=f;fsUI()}}catch(e){}
  homeTexts();go('analiz');renderHist();renderPrivacy();if(!consent())onbOpen(1);
  if(RH)setTimeout(()=>watchRefresh(true),300)})();
-window.__pulselens={ST,consent,profile,S,analyze,synth,parseCSV,parseWFDB,hrv,detectR,bandpass,windowsHR,parseWatchCSV,mlAssess,hrSummary,rrSession};
+window.__pulselens={ST,consent,profile,S,analyze,analyzeHR,synth,parseCSV,parseWFDB,hrv,detectR,bandpass,windowsHR,parseWatchCSV,mlAssess,hrSummary,rrSession};
 }
 </script>
 </body>
