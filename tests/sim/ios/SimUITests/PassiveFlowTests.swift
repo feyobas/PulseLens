@@ -17,20 +17,36 @@ final class PassiveFlowTests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", labels)).firstMatch
     }
 
-    /// Taps through Apple's own HealthKit permission sheet (English or Turkish).
+    /// Taps through Apple's own HealthKit permission sheet (in any language). The sheet is a native table with a
+    /// navigation bar ("Don't Allow" / "Allow"); the PulseLens web view has neither, so its own "İzin ver" button
+    /// is never mistaken for the sheet's.
     func acceptHealthSheet(_ app: XCUIApplication, _ name: String) -> Bool {
-        let turnOn = any(app, ["Turn On All", "Tümünü Aç", "Tümünü Açın", "Tümünü Etkinleştir"])
-        let allow = app.buttons.matching(NSPredicate(format: "label IN %@", ["Allow", "İzin Ver", "İzin ver"])).firstMatch
-        guard turnOn.waitForExistence(timeout: 25) || allow.waitForExistence(timeout: 5) else { return false }
-        shot(app, name)
-        if turnOn.exists { turnOn.tap() } else {
-            for sw in app.switches.allElementsBoundByIndex where (sw.value as? String) == "0" { sw.tap() }
+        let bar = app.navigationBars.firstMatch, table = app.tables.firstMatch
+        let t00 = Date()
+        while !bar.exists && !table.exists && Date().timeIntervalSince(t00) < 30 { usleep(500_000) }
+        guard bar.exists || table.exists else {
+            print("NO HEALTH SHEET. Tree:\n" + app.debugDescription.prefix(6000)); return false
         }
-        guard allow.waitForExistence(timeout: 10) else { return false }
+        sleep(1)
+        shot(app, name)
+        print("HEALTH SHEET (\(name)):\n" + app.debugDescription.split(separator: "\n").filter {
+            $0.contains("Button") || $0.contains("Switch") || $0.contains("Cell") || $0.contains("StaticText") || $0.contains("NavigationBar") }
+            .prefix(60).joined(separator: "\n"))
+        let turnOn = app.tables.descendants(matching: .any).matching(NSPredicate(format:
+            "label IN %@", ["Turn On All", "Tümünü Aç", "Tümünü Açın", "Tümünü Etkinleştir", "Tümüne İzin Ver"])).firstMatch
+        if turnOn.exists { turnOn.tap() }
+        else if app.tables.cells.count > 0 && app.tables.switches.count == 0 { app.tables.cells.element(boundBy: 0).tap() }
+        for sw in app.tables.switches.allElementsBoundByIndex where (sw.value as? String) == "0" { sw.tap() }
+        let btns = bar.exists ? bar.buttons.allElementsBoundByIndex
+                              : app.buttons.matching(NSPredicate(format: "label IN %@", ["Allow", "İzin Ver"])).allElementsBoundByIndex
+        guard let allow = btns.first(where: { ["Allow", "İzin Ver", "İzin ver"].contains($0.label) }) ?? btns.last else { return false }
         let t0 = Date()
         while !allow.isEnabled && Date().timeIntervalSince(t0) < 10 { usleep(300_000) }
+        print("TAP \(allow.label) enabled=\(allow.isEnabled)")
         allow.tap()
-        return true
+        let t1 = Date()
+        while (bar.exists || table.exists) && Date().timeIntervalSince(t1) < 10 { usleep(500_000) }
+        return !(bar.exists || table.exists)
     }
 
     func reveal(_ app: XCUIApplication, _ el: XCUIElement, timeout: TimeInterval = 20) -> Bool {

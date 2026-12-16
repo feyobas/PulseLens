@@ -80,7 +80,7 @@ jobs:
           set -o pipefail
           TEST_RUNNER_SIM_OUT="$GITHUB_WORKSPACE/sim-out/ios" xcodebuild test -project PulseLensSim.xcodeproj -scheme Sim \
             -destination "id=$UDID" -derivedDataPath "$GITHUB_WORKSPACE/build-sim" -resultBundlePath "$GITHUB_WORKSPACE/sim-out/ios/result.xcresult" \
-            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO 2>&1 | tee "$GITHUB_WORKSPACE/sim-out/ios/xcodebuild.log" | grep -E "SEEDER|CARD|error|failed|passed|Test Case|\*\* TEST" 
+            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO 2>&1 | tee "$GITHUB_WORKSPACE/sim-out/ios/xcodebuild.log" | grep -E "SEEDER|CARD|HEALTH|TAP |Button|Switch|Cell|StaticText|NavigationBar|error|failed|passed|Test Case|\*\* TEST"
       - name: Collect log
         if: always()
         run: xcrun simctl spawn "$UDID" log show --last 10m --style compact --predicate 'process == "App" OR process == "HealthSeeder"' > sim-out/ios/device-log.txt 2>/dev/null || true
