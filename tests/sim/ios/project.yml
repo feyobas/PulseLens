@@ -1,0 +1,53 @@
+# iOS simulator test project (built in CI with XcodeGen; not part of the app).
+#   HealthSeeder  - test helper app that writes 14 days of simulated Apple Watch heart rate,
+#                   resting heart rate and HRV (SDNN) into the simulator's Health store.
+#   SimUITests    - UI test: runs the seeder, accepts the real HealthKit permission sheets,
+#                   then opens PulseLens and checks the all-day card and its personal normal.
+name: PulseLensSim
+options:
+  bundleIdPrefix: com.feyobas.pulselens.sim
+  deploymentTarget: { iOS: "16.0" }
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+    DEVELOPMENT_TEAM: ""
+targets:
+  HealthSeeder:
+    type: application
+    platform: iOS
+    sources: [HealthSeeder]
+    info:
+      path: HealthSeeder/Info.plist
+      properties:
+        CFBundleDisplayName: HealthSeeder
+        UILaunchScreen: {}
+        NSHealthShareUsageDescription: "Reads nothing; needed by HealthKit."
+        NSHealthUpdateUsageDescription: "Writes simulated watch data for PulseLens tests."
+    entitlements:
+      path: HealthSeeder/HealthSeeder.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.feyobas.pulselens.sim.seeder
+  SimUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [SimUITests]
+    dependencies:
+      - target: HealthSeeder
+    settings:
+      base:
+        TEST_TARGET_NAME: HealthSeeder
+        PRODUCT_BUNDLE_IDENTIFIER: com.feyobas.pulselens.sim.uitests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Sim:
+    build:
+      targets:
+        HealthSeeder: all
+        SimUITests: [test]
+    test:
+      targets: [SimUITests]

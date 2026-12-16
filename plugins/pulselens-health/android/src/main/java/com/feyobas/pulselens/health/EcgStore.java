@@ -35,7 +35,6 @@ final class EcgStore {
         DataMap m = DataMapItem.fromDataItem(item).getDataMap();
         Asset asset = m.getAsset("samples");
         if (asset == null) return null;
-        String id = String.valueOf(m.getLong("start"));
         DataClient dc = Wearable.getDataClient(c);
         InputStream in = Tasks.await(dc.getFdForAsset(asset)).getInputStream();
         ByteArrayOutputStream bo = new ByteArrayOutputStream();
@@ -43,16 +42,31 @@ final class EcgStore {
         int r;
         while ((r = in.read(buf)) > 0) bo.write(buf, 0, r);
         in.close();
-        try (FileOutputStream fo = new FileOutputStream(new File(dir(c), id + ".bin"))) { fo.write(SecureBox.encrypt(bo.toByteArray())); }
+        JSONObject meta = fromDataMap(c, m, bo.toByteArray());
+        Tasks.await(dc.deleteDataItems(item.getUri()));
+        return meta;
+    }
+
+    /** Reads the watch app's DataMap keys (see wear MeasureActivity.finishMeasurement) and stores the recording. */
+    static JSONObject fromDataMap(Context c, DataMap m, byte[] samples) throws Exception {
+        return store(c, m.getLong("start"), m.getFloat("fs", 500f), m.getFloat("leadOff", 0f), m.getString("device", "Galaxy Watch"), samples);
+    }
+
+    /**
+     * Stores one recording exactly as received from the watch (float32 little-endian samples) and returns its metadata.
+     * Also used by the debug-build simulation harness, which delivers watch payloads without a paired watch.
+     */
+    static JSONObject store(Context c, long start, float fs, float leadOff, String device, byte[] samples) throws Exception {
+        String id = String.valueOf(start);
+        try (FileOutputStream fo = new FileOutputStream(new File(dir(c), id + ".bin"))) { fo.write(SecureBox.encrypt(samples)); }
         JSONObject meta = new JSONObject();
         meta.put("id", id);
-        meta.put("start", m.getLong("start"));
-        meta.put("fs", m.getFloat("fs", 500f));
-        meta.put("n", bo.size() / 4);
-        meta.put("leadOff", m.getFloat("leadOff", 0f));
-        meta.put("source", m.getString("device", "Galaxy Watch"));
+        meta.put("start", start);
+        meta.put("fs", fs);
+        meta.put("n", samples.length / 4);
+        meta.put("leadOff", leadOff);
+        meta.put("source", device);
         try (FileOutputStream fo = new FileOutputStream(new File(dir(c), id + ".json"))) { fo.write(SecureBox.encrypt(meta.toString().getBytes(StandardCharsets.UTF_8))); }
-        Tasks.await(dc.deleteDataItems(item.getUri()));
         return meta;
     }
 

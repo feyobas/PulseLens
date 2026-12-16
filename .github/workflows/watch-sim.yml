@@ -1,0 +1,27 @@
+name: Saat simülasyonu (dosya ve uygulama içi)
+# Fast checks (about 3 minutes), run on every push:
+#  - realistic Apple Watch / Samsung / Galaxy Watch recordings through the app's file import and quality check (TR and EN)
+#  - all-day card, personal normal and watch ECG flow with iOS- and Android-shaped bridges
+#  - Galaxy Watch -> phone Data Layer message format matches on both sides
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  files-and-flows:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Watch link message format (watch and phone agree)
+        run: python3 tests/sim/wear_contract_test.py
+      - name: Install headless browser
+        run: pip install playwright==1.49.1 && python -m playwright install --with-deps chromium
+      - name: Simulated recordings through the app
+        run: python3 tests/sim/web_test.py sim-out/web
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: saat-simulasyonu-web, path: sim-out/ }

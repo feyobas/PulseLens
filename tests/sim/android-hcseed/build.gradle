@@ -1,0 +1,28 @@
+// Test-only helper app for the simulation tests: writes realistic all-day heart rate, resting heart rate and
+// HRV (RMSSD) records into Health Connect on the emulator, as Samsung Health does for a Galaxy Watch.
+// Built only with -PsimSeed (see android/settings.gradle); never part of the released app.
+apply plugin: 'com.android.application'
+apply plugin: 'org.jetbrains.kotlin.android'
+
+android {
+    namespace 'com.feyobas.pulselens.hcseed'
+    compileSdk rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId 'com.feyobas.pulselens.hcseed'
+        minSdkVersion 26
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 1
+        versionName '1.0'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+    kotlinOptions { jvmTarget = '21' }
+    lint { abortOnError false; checkReleaseBuilds false }
+}
+
+dependencies {
+    implementation 'androidx.health.connect:connect-client:1.1.0'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0'
+}

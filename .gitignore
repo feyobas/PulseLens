@@ -4,3 +4,9 @@ android/build/
 android/.gradle/
 ios/App/App/public/
 ios/App/CapApp-SPM/.build/
+sim-out/
+tests/sim/android-hcseed/build/
+tests/sim/ios/*.xcodeproj/
+tests/sim/ios/HealthSeeder/Info.plist
+tests/sim/ios/HealthSeeder/*.entitlements
+build-sim/

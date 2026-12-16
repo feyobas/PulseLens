@@ -1,0 +1,89 @@
+name: Saat simülasyonu (emülatör ve simülatör)
+# Slow end-to-end runs on a real Android emulator and iOS simulator (about 15-25 minutes each).
+# They run when native code or these tests change, once a week, and on demand (Actions > Run workflow),
+# not on every web-only change, so routine pushes stay quick.
+on:
+  push:
+    paths:
+      - 'plugins/**'
+      - 'android/**'
+      - 'ios/**'
+      - 'tests/sim/**'
+      - '.github/workflows/watch-sim-devices.yml'
+  schedule:
+    - cron: '30 4 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    name: Android emülatör (Health Connect + Galaxy Watch yolu)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install websocket-client==1.8.0
+      - run: npm install && npx cap sync android
+      - name: Build app (debug) and the Health Connect test helper
+        run: cd android && chmod +x gradlew && ./gradlew assembleDebug :hcseed:assembleDebug -PsimSeed
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: python3 tests/sim/android_sim.py sim-out/android android/app/build/outputs/apk/debug/app-debug.apk tests/sim/android-hcseed/build/outputs/apk/debug/hcseed-debug.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: saat-simulasyonu-android, path: sim-out/ }
+
+  ios:
+    name: iOS simülatör (HealthKit)
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install && npx cap sync ios
+      - run: brew install xcodegen
+      - name: Pick and boot a simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for k,v in sorted(d.items(),reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
+          echo "UDID=$UDID" >> $GITHUB_ENV
+          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+      - name: Build and install PulseLens (ad-hoc signed so the HealthKit entitlement is kept)
+        run: |
+          cd ios/App
+          xcodebuild -project App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug \
+            -destination "id=$UDID" -derivedDataPath ../../build \
+            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO build | tail -5
+          cd ../..
+          APP=$(find build/Build/Products/Debug-iphonesimulator -maxdepth 1 -name '*.app' | head -1)
+          xcrun simctl install "$UDID" "$APP"
+      - name: Seed HealthKit and check the all-day card (UI test)
+        run: |
+          mkdir -p sim-out/ios
+          cd tests/sim/ios && xcodegen generate
+          set -o pipefail
+          TEST_RUNNER_SIM_OUT="$GITHUB_WORKSPACE/sim-out/ios" xcodebuild test -project PulseLensSim.xcodeproj -scheme Sim \
+            -destination "id=$UDID" -derivedDataPath "$GITHUB_WORKSPACE/build-sim" -resultBundlePath "$GITHUB_WORKSPACE/sim-out/ios/result.xcresult" \
+            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO 2>&1 | tee "$GITHUB_WORKSPACE/sim-out/ios/xcodebuild.log" | grep -E "SEEDER|CARD|error|failed|passed|Test Case|\*\* TEST" 
+      - name: Collect log
+        if: always()
+        run: xcrun simctl spawn "$UDID" log show --last 10m --style compact --predicate 'process == "App" OR process == "HealthSeeder"' > sim-out/ios/device-log.txt 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: saat-simulasyonu-ios, path: sim-out/ }

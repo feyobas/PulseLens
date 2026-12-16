@@ -618,6 +618,16 @@ function parseWatchCSV(text,name){
   const keep=rr.map(isFinite);return rrSession(name,rr.filter((_,i)=>keep[i]),tv?tv.filter((_,i)=>keep[i]):null)}
  const pts=[];col(hi).forEach((x,i)=>{const hr=+x.replace(',','.');if(isFinite(hr))pts.push({t:tv&&isFinite(tv[i])?tv[i]*1000:i*60000,hr,act:null})});
  return{kind:'hr',name,pts}}
+/* Apple Health export ECG (apple_health_export/electrocardiograms/ecg_*.csv): metadata lines
+   (one of them "Sample Rate,512 hertz", unit line µV), then one sample per line. Some locales write a decimal comma. */
+function parseAppleECG(text){const L=text.split(/\r?\n/).map(l=>l.trim()),num=/^"?[-+]?\d+(?:[.,]\d+)?"?$/;let fs=null,unit=1e-3,i=0;
+ for(;i<L.length&&i<60;i++){const l=L[i];if(num.test(l))break;if(!/[A-Za-zÀ-ž]/.test(l.split(',')[0]))continue;
+  const m=/(\d+(?:[.,]\d+)?)\s*(?:hertz|hz)\b/i.exec(l);if(m)fs=parseFloat(m[1].replace(',','.'));
+  if(/,\s*"?mV"?$/.test(l))unit=1;else if(/,\s*"?(µV|μV|uV)"?$/.test(l))unit=1e-3}
+ if(!fs||i>=60)return null;const v=[];
+ for(;i<L.length;i++){const l=L[i];if(!l)continue;if(!num.test(l))return null;v.push(parseFloat(l.replace(/"/g,'').replace(',','.'))*unit)}
+ if(v.length<fs)return null;const x=Float64Array.from(v);
+ return{leads:[{name:'Watch (lead I-like)',x}],fs:Math.round(fs*100)/100,watch:true}}
 async function parseApple(file){const CH=8<<20,pts=[],re=/<Record type="HKQuantityTypeIdentifierHeartRate"([^>]*?)(\/>|>([\s\S]*?)<\/Record>)/g;let rest='';
  const ad=s=>Date.parse(s.replace(/^(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d) ?([+-]\d\d)(\d\d)$/,'$1T$2$3:$4'));
  for(let off=0;off<file.size;off+=CH){const txt=rest+await file.slice(off,off+CH).text(),last=off+CH>=file.size,cut=last?txt.length:Math.max(0,txt.lastIndexOf('<Record'));
@@ -1129,7 +1139,8 @@ $('#file').onchange=async e=>{const files=[...e.target.files];e.target.value='';
   const hea=files.find(f=>/\.hea$/i.test(f.name));let rec;
   if(hea){const dats={};for(const f of files)if(!/\.hea$/i.test(f.name))dats[f.name]=await f.arrayBuffer();rec=parseWFDB(await hea.text(),dats);rec.name=hea.name.replace(/\.hea$/i,'')}
   else if(files.some(f=>/\.dat$/i.test(f.name)))throw Error('For WFDB also select the .hea header file (two files at once).');
-  else{const f=files[0],txt=await f.text(),w=parseWatchCSV(txt,f.name.replace(/\.(csv|txt)$/i,''));
+  else{const f=files[0],txt=await f.text(),ae=parseAppleECG(txt),w=ae?null:parseWatchCSV(txt,f.name.replace(/\.(csv|txt)$/i,''));
+   if(ae){ae.name=f.name.replace(/\.(csv|txt)$/i,'');await analyze(ae,0);return}
    if(w){if(w.kind==='rr')await analyzeRR(w);else await analyzeHR(w);return}
    rec=parseCSV(txt);rec.name=f.name.replace(/\.(csv|txt)$/i,'');if(!rec.fs)rec.fs=S.fs;else toast(`Found ${fmt(rec.fs,0)} Hz from the time column`)}
   let lead=rec.leads.findIndex(l=>/^(ii|mlii|lead ?ii)$/i.test(l.name.trim()));if(lead<0)lead=0;
@@ -1217,7 +1228,7 @@ function renderPrivacy(){const c=$('#privacy');if(!c)return;const p=profile(),k=
  try{const f=+ST.get('pulselens.fs');if(f>0){S.fs=f;fsUI()}}catch(e){}
  homeTexts();go('analiz');renderHist();renderPrivacy();if(!consent())onbOpen(1);
  if(RH){setTimeout(()=>watchRefresh(true),300);setTimeout(()=>passiveSync(false),900)}})();
-window.__pulselens={ST,consent,profile,S,analyze,sqiECG,score,confidence,hints,passiveDigest,analyzeHR,synth,parseCSV,parseWFDB,hrv,detectR,bandpass,windowsHR,parseWatchCSV,mlAssess,hrSummary,rrSession};
+window.__pulselens={ST,consent,profile,S,analyze,sqiECG,score,confidence,hints,passiveDigest,analyzeHR,synth,parseCSV,parseWFDB,hrv,detectR,bandpass,windowsHR,parseWatchCSV,parseAppleECG,mlAssess,hrSummary,rrSession,baseLoad,passiveSync,passState:()=>PASS};
 }
 </script>
 </body>

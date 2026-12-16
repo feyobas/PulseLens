@@ -7,3 +7,8 @@ apply from: 'capacitor.settings.gradle'
 if (new File(rootDir, 'wear/libs/samsung-health-sensor-api.aar').exists()) {
     include ':wear'
 }
+// Simulation tests only (CI): helper app that writes test records into Health Connect. Build with -PsimSeed.
+if (providers.gradleProperty('simSeed').isPresent()) {
+    include ':hcseed'
+    project(':hcseed').projectDir = new File(rootDir, '../tests/sim/android-hcseed')
+}
