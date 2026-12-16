@@ -48,7 +48,7 @@
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 	<key>NSHealthShareUsageDescription</key>
-	<string>PulseLens reads the ECGs and heart-rate readings you record with Apple Watch to calculate heart rate variability and stress probability on your phone. Data never leaves the device. / PulseLens, Apple Watch ile kaydettiğin EKG'leri ve nabız ölçümlerini okuyarak kalp hızı değişkenliğini ve stres olasılığını telefonunda hesaplar. Veriler cihazdan çıkmaz.</string>
+	<string>PulseLens reads the ECGs, heart rate, resting heart rate and heart rate variability your Apple Watch records to estimate your stress level on your phone. Data never leaves the device. / PulseLens, Apple Watch'un kaydettiği EKG, nabız, dinlenik nabız ve kalp hızı değişkenliği verilerini okuyarak stres seviyeni telefonunda tahmin eder. Veriler cihazdan çıkmaz.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>PulseLens does not write health data; HealthKit requires this permission to be requested. / PulseLens sağlık verisine yazmaz; bu izin yalnızca HealthKit gereği istenir.</string>
 </dict>

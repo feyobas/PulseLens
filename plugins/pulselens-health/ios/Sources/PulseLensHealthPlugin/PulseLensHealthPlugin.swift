@@ -14,6 +14,9 @@ public class PulseLensHealthPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "listEcgs", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getEcg", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getHeartRates", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "getPassive", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "passiveStatus", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "requestPassive", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "secureLoad", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "secureSave", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "secureWipe", returnType: CAPPluginReturnPromise)
@@ -24,6 +27,7 @@ public class PulseLensHealthPlugin: CAPPlugin, CAPBridgedPlugin {
         var s: Set<HKObjectType> = [HKObjectType.electrocardiogramType()]
         if let hr = HKObjectType.quantityType(forIdentifier: .heartRate) { s.insert(hr) }
         if let hrv = HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN) { s.insert(hrv) }
+        if let rest = HKObjectType.quantityType(forIdentifier: .restingHeartRate) { s.insert(rest) }
         return s
     }
 
@@ -119,6 +123,42 @@ public class PulseLensHealthPlugin: CAPPlugin, CAPBridgedPlugin {
             call.resolve(["t": t, "hr": hr, "motion": mo])
         }
         store.execute(q)
+    }
+
+    // MARK: - Passive readings (background heart rate, resting heart rate, HRV SDNN) recorded by Apple Watch
+    @objc func passiveStatus(_ call: CAPPluginCall) {
+        // HealthKit never tells an app whether read access was granted; "asked" means the sheet was shown once.
+        call.resolve(["status": HKHealthStore.isHealthDataAvailable() ? "available" : "unavailable"])
+    }
+
+    @objc func requestPassive(_ call: CAPPluginCall) { requestAuthorization(call) }
+
+    private func quantities(_ id: HKQuantityTypeIdentifier, _ unit: HKUnit, since: Date, done: @escaping ([Double], [Double], [Int]) -> Void) {
+        guard let type = HKObjectType.quantityType(forIdentifier: id) else { done([], [], []); return }
+        let pred = HKQuery.predicateForSamples(withStart: since, end: Date(), options: [])
+        let sort = NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)
+        let q = HKSampleQuery(sampleType: type, predicate: pred, limit: HKObjectQueryNoLimit, sortDescriptors: [sort]) { _, samples, _ in
+            var t = [Double](), v = [Double](), mo = [Int]()
+            for s in (samples as? [HKQuantitySample] ?? []) {
+                t.append(s.startDate.timeIntervalSince1970 * 1000)
+                v.append(s.quantity.doubleValue(for: unit))
+                mo.append((s.metadata?[HKMetadataKeyHeartRateMotionContext] as? NSNumber)?.intValue ?? 0)
+            }
+            done(t, v, mo)
+        }
+        store.execute(q)
+    }
+
+    @objc func getPassive(_ call: CAPPluginCall) {
+        let since = self.since(call, defaultDays: 30)
+        let bpm = HKUnit.count().unitDivided(by: .minute())
+        quantities(.heartRate, bpm, since: since) { t, hr, mo in
+            self.quantities(.restingHeartRate, bpm, since: since) { rt, rv, _ in
+                self.quantities(.heartRateVariabilitySDNN, .secondUnit(with: .milli), since: since) { ht, hv, _ in
+                    call.resolve(["source": "Apple Health", "t": t, "hr": hr, "motion": mo, "restT": rt, "rest": rv, "hrvT": ht, "hrv": hv, "hrvKind": "sdnn"])
+                }
+            }
+        }
     }
 
     // MARK: - Encrypted app state (iOS Data Protection: encrypted at rest, unreadable while locked, not backed up)

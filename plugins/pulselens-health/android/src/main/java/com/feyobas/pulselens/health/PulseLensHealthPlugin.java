@@ -6,7 +6,9 @@ import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import androidx.activity.result.ActivityResult;
 import com.google.android.gms.tasks.Tasks;
 import com.google.android.gms.wearable.Node;
 import com.google.android.gms.wearable.Wearable;
@@ -35,7 +37,10 @@ public class PulseLensHealthPlugin extends Plugin {
         r.put("platform", "android");
         r.put("available", true);
         r.put("ecg", true);
-        r.put("heartRate", false);
+        String hc = "unavailable";
+        try { hc = HealthConnectBridge.status(getContext()); } catch (Throwable ignored) { }
+        r.put("heartRate", "available".equals(hc));
+        r.put("healthConnect", hc);
         call.resolve(r);
     }
 
@@ -166,8 +171,64 @@ public class PulseLensHealthPlugin extends Plugin {
         call.resolve();
     }
 
-    @PluginMethod
-    public void getHeartRates(PluginCall call) {
-        call.reject(L("Android'de nabız geçmişi bu sürümde desteklenmiyor", "Heart-rate history is not supported on Android in this version"));
+    // ---- passive heart rate / resting HR / HRV from Health Connect (Samsung Health syncs Galaxy Watch data there) ----
+    private void hcResolve(PluginCall call, JSONObject o, String err) {
+        if (err != null) { call.reject(err); return; }
+        try { call.resolve(JSObject.fromJSONObject(o)); } catch (Exception e) { call.reject(e.getMessage()); }
     }
+
+    @PluginMethod
+    public void passiveStatus(PluginCall call) {
+        String st;
+        try { st = HealthConnectBridge.status(getContext()); } catch (Throwable t) { st = "unavailable"; }
+        if (!"available".equals(st)) { JSObject r = new JSObject(); r.put("status", st); call.resolve(r); return; }
+        final String s0 = st;
+        HealthConnectBridge.granted(getContext(), (o, err) -> {
+            if (err != null) { call.reject(err); return; }
+            try { o.put("status", s0); } catch (Exception ignored) { }
+            hcResolve(call, o, null);
+        });
+    }
+
+    @PluginMethod
+    public void requestPassive(PluginCall call) {
+        String st;
+        try { st = HealthConnectBridge.status(getContext()); } catch (Throwable t) { st = "unavailable"; }
+        if (!"available".equals(st)) {
+            if ("update_required".equals(st)) {
+                try {
+                    android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=com.google.android.apps.healthdata"));
+                    i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                    getContext().startActivity(i);
+                } catch (Exception ignored) { }
+            }
+            call.reject("update_required".equals(st) ? L("Health Connect güncellenmeli", "Health Connect needs an update") : L("Bu telefonda Health Connect yok", "Health Connect is not available on this phone"));
+            return;
+        }
+        startActivityForResult(call, HealthConnectBridge.permissionIntent(getContext()), "passivePermResult");
+    }
+
+    @ActivityCallback
+    private void passivePermResult(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        JSObject r = new JSObject();
+        int n = 0;
+        try { n = HealthConnectBridge.grantedFromResult(result.getResultCode(), result.getData()); } catch (Throwable ignored) { }
+        r.put("granted", n > 0);
+        r.put("count", n);
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void getPassive(PluginCall call) {
+        long since = call.getDouble("since") != null ? call.getDouble("since").longValue() : System.currentTimeMillis() - 30L * 86400000L;
+        try {
+            if (!"available".equals(HealthConnectBridge.status(getContext()))) { call.reject(L("Bu telefonda Health Connect yok", "Health Connect is not available on this phone")); return; }
+        } catch (Throwable t) { call.reject(t.getMessage()); return; }
+        HealthConnectBridge.read(getContext(), since, (o, err) -> hcResolve(call, o, err));
+    }
+
+    /** Same shape as iOS: t (ms), hr, motion (0 = unknown). */
+    @PluginMethod
+    public void getHeartRates(PluginCall call) { getPassive(call); }
 }
