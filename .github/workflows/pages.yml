@@ -1,9 +1,10 @@
 name: Web sürümünü yayınla (GitHub Pages)
-# Web sürümü: https://feyobas.github.io/PulseLens/ (İngilizce: /en.html)
+# Tanıtım sayfası: https://feyobas.github.io/PulseLens/ (İngilizce: /en.html)
+# Uygulama: https://feyobas.github.io/PulseLens/app/ (eski kök adresi daha önce kullananları buraya yönlendirir)
 on:
   push:
     branches: [main]
-    paths: ['www/**', '.github/workflows/pages.yml']
+    paths: ['www/**', 'landing/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,7 +20,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - name: Siteyi birleştir (tanıtım sayfası + /app/)
+        run: |
+          python3 landing/build.py --check
+          mkdir -p _site
+          cp landing/index.html landing/en.html _site/
+          cp -r landing/img _site/img
+          cp -r www _site/app
       - uses: actions/upload-pages-artifact@v3
-        with: { path: www }
+        with: { path: _site }
       - id: d
         uses: actions/deploy-pages@v4

@@ -1,7 +1,7 @@
 name: Çeviri kontrolü (EN)
 on:
   push:
-    paths: ['www/**', 'tools/i18n/**', '.github/workflows/i18n.yml']
+    paths: ['www/**', 'landing/**', 'tools/i18n/**', '.github/workflows/i18n.yml']
   pull_request:
 jobs:
   check:
@@ -9,3 +9,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 tools/i18n/build_en.py --check
+      - run: python3 landing/build.py --check

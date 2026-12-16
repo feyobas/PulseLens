@@ -3,11 +3,22 @@
 > **Araştırma ve modelin kaynağı:** [github.com/feyobas/ECGData](https://github.com/feyobas/ECGData): orijinal EKG/HRV analizi, stres modelinin eğitim kodu ve sonuçları.
 
 
-Uygulamanın tamamı `www/index.html`. Saat bağlantısı yerel eklentide: `plugins/pulselens-health`.
+Uygulamanın tamamı `www/index.html`. Saat bağlantısı yerel eklentide: `plugins/pulselens-health`. Tanıtım sayfası `landing/` içinde (`python3 landing/build.py` ile üretilir).
+
+PulseLens bir iyi oluş ve stres farkındalığı aracıdır: sonucu **sakin / biraz gergin / gergin** olarak ve bir güven notuyla gösterir (sayı uzman görünümünde). Ritim bozukluğu aramaz, teşhis koymaz.
+
+**Öne çıkanlar**
+- Sinyal kalitesi kontrolü: parazitli, kesintili ya da hareketli kayıtlar reddedilir, kaydedilmez; ters (sağ bilek) EKG kendiliğinden düzeltilir. Örnekleme hızı kaynağa göre okunur (Apple 512 Hz, Samsung 500 Hz).
+- Kısa kayıt: 30 sn EKG'de SDNN ve LF/HF düşük güvenli sayılır ve kural skoruna katılmaz; RMSSD kullanılır.
+- Ölçüm öncesi kısa hazırlık ekranı ve isteğe bağlı bağlam etiketleri (kahve, spor, az uyku, hastalık, alkol, yoğun gün). Kahve/spor/hastalık/alkol işaretli ölçümler kişisel normali öğrenirken kullanılmaz.
+- Geçmişte haftalık özet ve etiketlere/gün saatine göre fark edilen örüntüler.
+- Gün boyu kartı: saatin kendi ölçtüğü nabız, dinlenik nabız ve HRV; iPhone'da Sağlık'tan (SDNN), Android'de **Health Connect**'ten (RMSSD) okunur. Kişisel normali besler.
+- İlk açılışta saat sorusu; saati olmayanlar için örnek ölçüm, dosya yükleme ve nefes egzersizi yolu.
 
 | Saat | Nasıl çalışır | Gerekenler |
 |---|---|---|
 | **Apple Watch** | Saatteki EKG uygulamasıyla alınan 30 sn kayıtlar ve nabız geçmişi Sağlık'tan (HealthKit) otomatik okunur. Nabız geçmişi kişisel kalibrasyonu anında yapar. | Mac + Xcode. Kendi iPhone'una ücretsiz Apple ID ile yükleyebilirsin; App Store için Apple Developer Program. |
+| **Android + Health Connect** | Saatin gün içinde ölçtüğü nabız, dinlenik nabız ve HRV Health Connect'ten okunur (Galaxy Watch'ta Samsung Health › Ayarlar › Health Connect eşitlemesi açık olmalı). Samsung ortaklık onayı gerekmez. | Android 8 (API 26) ve üstü, Health Connect uygulaması (Android 14+'ta sistemde). |
 | **Galaxy Watch4+** | Saatteki **PulseLens EKG** uygulaması 30 sn EKG ölçer (500 Hz), Wear OS veri katmanıyla telefona gönderir; telefon otomatik analiz eder. | Samsung Health Sensor SDK (`.aar`), saatte Health Platform geliştirici modu; Play Store'a koymak için Samsung ortaklık onayı. |
 
 ## 1) Android telefon + Galaxy Watch
@@ -34,10 +45,13 @@ Uygulama Türkçe ve İngilizcedir. Cihazın dili Türkçeyse Türkçe, değilse
 ## GitHub Actions
 - `Android derle`: telefon APK'sı (+ `.aar` repoda varsa saat APK'sı). CI'da iki APK aynı debug anahtarıyla imzalanır.
 - `iOS derle`: kodun derlendiğini doğrular (imzasız, simülatör). Cihaza kurulum Xcode ile yapılır.
+- `Web sürümünü yayınla`: `main`'e her gönderimde tanıtım sayfasını köke, uygulamayı `/app/` yoluna koyar.
 
 ## Model
 `ml/` klasörü: 55 kişinin bilek verisiyle eğitim betikleri ve değerlendirme. Kişisel model AUC 0,77.
 
-Tıbbi cihaz değildir; araştırma ve eğitim amaçlıdır.
+Tıbbi cihaz değildir; iyi oluş ve stres farkındalığı aracıdır, teşhis koymaz.
 
-İndir: https://github.com/feyobas/PulseLens/releases/latest/download/PulseLens.apk · Web: https://feyobas.github.io/PulseLens/
+İndir: https://github.com/feyobas/PulseLens/releases/latest/download/PulseLens.apk · Tanıtım: https://feyobas.github.io/PulseLens/ · Web uygulaması: https://feyobas.github.io/PulseLens/app/
+
+Siteyi daha önce kullanan ya da ana ekrana ekleyenler kök adresten uygulamaya kendiliğinden yönlendirilir; tanıtım sayfasını yine görmek için adrese `?site` eklenebilir.
