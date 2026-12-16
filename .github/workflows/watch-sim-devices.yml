@@ -15,6 +15,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: watch-sim-devices-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   android:
     name: Android emülatör (Health Connect + Galaxy Watch yolu)
@@ -31,7 +34,10 @@ jobs:
       - run: pip install websocket-client==1.8.0
       - run: npm install && npx cap sync android
       - name: Build app (debug) and the Health Connect test helper
-        run: cd android && chmod +x gradlew && ./gradlew assembleDebug :hcseed:assembleDebug -PsimSeed
+        # retried: Maven Central sometimes answers 429 when several Android builds start at once
+        run: |
+          cd android && chmod +x gradlew
+          for i in 1 2 3; do ./gradlew assembleDebug :hcseed:assembleDebug -PsimSeed && exit 0; echo "retry $i"; sleep $((i*45)); done; exit 1
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
