@@ -90,10 +90,12 @@ body.has-last #hero{display:none}body.has-last #intro h1{font-size:clamp(26px,6v
   <h1 id="hi">Kalbin bugün ne diyor?</h1>
   <p class="mute" id="hiSub">30 saniyelik bir ölçümle stres seviyeni ve ne yapabileceğini gör.</p>
   <div id="lastCard"></div>
+  <div class="card" id="passCard" hidden></div>
   <button class="btn pri bigbtn" id="measureBtn"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg><span id="measureLbl">Ölç</span></button>
   <p class="small mute" id="measureHint" style="margin:8px 0 0;text-align:center"></p>
   <div class="demos" id="demos"><p class="small mute">Saatin ya da kaydın yoksa hazır bir ölçümle nasıl çalıştığını gör:</p><div class="row2"><button class="btn pri" data-demo="stress">Gergin bir ölçüm</button><button class="btn pri" data-demo="rest">Sakin bir ölçüm</button></div></div>
   <div class="card" id="watchCard" hidden></div>
+  <div class="card" id="noWatch" hidden></div>
   <input type="file" id="file" multiple accept=".csv,.txt,.hea,.dat,.xml,text/csv,text/plain,text/xml,application/xml,application/octet-stream" hidden>
   <details class="ex" id="adv"><summary>Desteklenen dosyalar ve ayarlar</summary>
   <div class="card">
@@ -129,7 +131,7 @@ body.has-last #hero{display:none}body.has-last #intro h1{font-size:clamp(26px,6v
 .rec span{font-size:14px}
 .rec select{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:6px 10px}
 .gauge{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}
-.gauge svg{width:min(100%,340px);height:auto}
+.gauge>svg{width:min(100%,340px);height:auto}
 .gauge h3{font-size:26px;font-weight:800;margin-top:2px}
 .gauge p{margin:4px 0 0;max-width:46ch}
 .kp{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
@@ -184,11 +186,22 @@ details.ex>summary::after{content:"+";margin-left:auto;font-size:24px;color:var(
 .wl small{color:var(--mute);font-size:13px}
 .wl em{font-style:normal;font-weight:800;color:var(--acc);grid-row:span 2;align-self:center}
 .mlb{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--chip);color:var(--acc)}
-.days div{display:grid;grid-template-columns:8.5em minmax(0,1fr) 2.6em;gap:8px;align-items:center;margin:5px 0;font-size:14px}
+.days div{display:grid;grid-template-columns:8.5em minmax(0,1fr) auto;gap:8px;align-items:center;margin:5px 0;font-size:14px}
 .hours{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px;align-items:end;height:120px;margin-top:8px}
 .hours span{border-radius:3px 3px 0 0;background:var(--red);min-height:2px}
 .hl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));font-size:13px;color:var(--mute);margin-top:4px}
 .hl span:last-child{text-align:right}
+.lvs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%;max-width:420px;margin:14px 0 6px}
+.lvs span{display:grid;justify-items:center;align-content:center;gap:4px;padding:10px 4px;border-radius:14px;border:1.5px solid var(--line);color:var(--mute);font-size:14px;line-height:1.2;text-align:center}
+.lvs span.on{border:2.5px solid var(--lc);background:color-mix(in srgb,var(--lc) 14%,var(--card));color:var(--lc)}.lvs b{font-weight:600;color:var(--ink)}.lvs .on b{font-weight:800}
+.lvt{display:inline-flex;align-items:center;gap:6px;vertical-align:middle}.lvt b{font-weight:800}.lvi{flex:none}
+.badge .lvi{display:block}
+.tagrow{width:100%;display:grid;gap:6px;justify-items:center;margin-top:12px}.tagrow .seg{justify-content:center}
+.chip.sm{min-height:36px;padding:4px 12px;font-size:14px}
+.wk{display:flex;gap:3px;height:14px;border-radius:7px;overflow:hidden;margin-top:10px;background:var(--chip)}.wk span{display:block}
+.wkl{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:14px}.wkl>span{display:inline-flex;align-items:center;gap:6px}
+.hints{margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--chip)}.hints ul{margin:4px 0 0;padding-left:18px;font-size:15px}
+#passCard .kp i{font-style:normal}
 </style>
 
 <!-- ============ GRAFİKLER ============ -->
@@ -260,7 +273,7 @@ details.ex>summary::after{content:"+";margin-left:auto;font-size:24px;color:var(
  <div class="card"><b>Ölçütler</b><dl class="gl" id="gloss"></dl></div>
  <div class="card small"><b>Yaşa göre karşılaştırma</b><p class="mute" style="margin:4px 0 0">Toparlanma gücü, yaş ve cinsiyete göre 1906 sağlıklı yetişkinin 5 dakikalık EKG ölçümlerinden elde edilen referans değerlerle karşılaştırılır (Voss ve ark., 2015, PLOS ONE). Saat EKG'si 30 saniye sürdüğü için tek ölçüm bu referanstan sapabilir; 5 ölçümden sonra kendi geçmişinle karşılaştırma devreye girer.</p></div>
  </details>
- <div class="card warn small"><b>Tıbbi cihaz değildir.</b> Araştırma ve eğitim amaçlıdır; teşhis veya tedavi kararı için kullanılmaz. Göğüs ağrısı, çarpıntı ya da bayılma gibi şikâyetlerde doktora başvurun.</div>
+ <div class="card warn small"><b>Tıbbi cihaz değildir.</b> PulseLens bir iyi oluş ve stres farkındalığı aracıdır. Ritim bozukluğu ya da başka bir hastalık aramaz, teşhis koymaz ve tedavi kararı için kullanılmaz. Göğüs ağrısı, çarpıntı ya da bayılma gibi şikâyetlerde doktora başvurun.</div>
  <p class="small mute">Kaynak proje: <a href="https://github.com/feyobas/ECGData" style="color:var(--acc)">github.com/feyobas/ECGData</a></p>
  <div id="wipeBox"></div>
 </section>
@@ -305,6 +318,7 @@ details.ex>summary::after{content:"+";margin-left:auto;font-size:24px;color:var(
   <h2>Seni biraz tanıyalım</h2>
   <p class="mute">Kalp ritmi yaşla değişir. Bu bilgilerle sonuçlarını yaşıtlarınla ve kendi geçmişinle karşılaştırırız. Hepsi isteğe bağlıdır.</p>
   <div class="fld"><label for="pBy">Doğum yılı</label><input type="number" id="pBy" inputmode="numeric" min="1920" max="2012" placeholder="örn. 1998"><small>Tam doğum tarihi istemiyoruz; yaşını hesaplamak için yıl yeterli.</small></div>
+  <div class="fld"><label>Hangi saati kullanıyorsun?</label><div class="seg" data-k="watch"><button class="chip" data-v="apple">Apple Watch</button><button class="chip" data-v="galaxy">Galaxy Watch</button><button class="chip" data-v="other">Başka saat ya da bant</button><button class="chip" data-v="none">Saatim yok</button></div><small>Ana ekranı buna göre hazırlarız. Saatin yoksa da örnek ölçümler, göğüs bandı dosyaları ve nefes egzersiziyle kullanabilirsin.</small></div>
   <div class="fld"><label>Cinsiyet</label><div class="seg" data-k="sex"><button class="chip" data-v="f">Kadın</button><button class="chip" data-v="m">Erkek</button><button class="chip" data-v="">Belirtmek istemiyorum</button></div><small>Kalp hızı değişkenliğinin referans değerleri kadın ve erkekte biraz farklıdır.</small></div>
   <div class="stack2"><button class="btn pri" data-go="4">Devam</button><button class="btn" id="pSkip">Şimdilik atla</button></div>
  </section>
@@ -339,6 +353,8 @@ nav .mbtn{color:var(--acc)}nav .mbtn i{width:52px;height:52px;align-self:end;bor
 }
 #toast{position:fixed;left:50%;top:calc(66px + env(safe-area-inset-top));transform:translate(-50%,-12px);box-shadow:0 8px 24px rgb(0 0 0/.18);opacity:0;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;font-size:15px;transition:.25s;pointer-events:none;z-index:9;width:max-content;max-width:min(92vw,440px);text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
+#prep{position:fixed;inset:0;background:rgb(0 0 0/.45);display:none;align-items:end;justify-content:center;z-index:11;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom));overflow-y:auto}
+#prep.on{display:flex}#prep .card{width:min(560px,100%);margin:0}#prep h3{font-size:20px;font-weight:800}
 #dlg{position:fixed;inset:0;background:rgb(0 0 0/.45);display:none;align-items:end;justify-content:center;z-index:10;padding:16px}
 #dlg.on{display:flex}
 #dlg .card{width:min(640px,100%);margin:0}
@@ -347,6 +363,9 @@ nav .mbtn{color:var(--acc)}nav .mbtn i{width:52px;height:52px;align-self:end;bor
 <nav aria-label="Bölümler"><div class="wrap" id="nav"></div></nav>
 <div id="toast" role="status"></div>
 <div id="breath" role="dialog" aria-label="Nefes egzersizi"><div id="bc"></div><div id="bt">Hazır ol</div><div id="bs">2 dakika · 4 sn nefes al, 6 sn ver</div><button class="btn" id="bx">Bitir</button></div>
+<div id="prep" role="dialog" aria-label="Ölçüme hazırlık"><div class="card"><div class="ch-h"><h3>Ölçmeden önce</h3><button class="chip sm" id="prepX">Vazgeç</button></div><div id="prepBody"></div>
+ <p class="small mute" style="margin:14px 0 8px">İstersen işaretle. Sonuçları yorumlarken ve örüntüleri bulurken kullanılır:</p><div class="seg" id="prepTags"></div>
+ <button class="btn pri" id="prepGo" style="width:100%;margin-top:16px">Başla</button><button class="btn txtbtn" id="prepSkip">Başla ve bu ekranı bir daha gösterme</button></div></div>
 <div id="dlg"><div class="card"><b id="dlgT">Kopyala</b><p class="small mute" style="margin:4px 0 8px">Pano erişimi yok; metni seçip kopyalayabilirsin.</p><textarea id="dlgX" readonly></textarea><button class="btn pri" id="dlgC" style="width:100%;margin-top:10px">Kapat</button></div></div>
 
 <script>
@@ -488,7 +507,45 @@ function mlAssess(rr,te,cg,id,keep,demo){const W=windowsHR(rr,te,cg);if(!W.lengt
  W.forEach(w=>w.p=personal?pPer(w.hr,base):pGen(w.hr));
  const p=W.reduce((a,w)=>a+w.p,0)/W.length;if(keep)baseSave(id,W.map(w=>w.hr));
  return{W,p,score:Math.round(p*100),personal,base,demo:!!demo,hr:median(W.map(w=>w.hr)),nHist:hist.length,frac:W.filter(w=>w.p>.5).length/W.length}}
-const mlLevel=v=>v<=35?{t:'Düşük stres',c:'--ok'}:v<=60?{t:'Orta stres',c:'--amber'}:{t:'Yüksek stres',c:'--red'};
+const LV={ok:{t:'Sakin',c:'--ok',k:'ok'},amber:{t:'Biraz gergin',c:'--amber',k:'amber'},red:{t:'Gergin',c:'--red',k:'red'}};
+const mlLevel=v=>v<=35?LV.ok:v<=60?LV.amber:LV.red;
+const LVI={ok:'<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.6 2.6L16 9.5"/>',amber:'<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>',red:'<path d="M12 3.5l9 16H3z"/><path d="M12 10v4.2M12 17.2v.2"/>'};
+const lvIco=(L,s=20)=>`<svg class="lvi" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LVI[L.k]}</svg>`;
+const lvTag=(L,s=18)=>`<span class="lvt" style="color:var(${L.c})">${lvIco(L,s)}<b>${L.t}</b></span>`;
+const lvScale=L=>`<div class="lvs" role="img" aria-label="${L.t}">${[LV.ok,LV.amber,LV.red].map(x=>`<span class="${x===L?'on':''}" style="--lc:var(${x.c})">${lvIco(x,x===L?26:18)}<b>${x.t}</b></span>`).join('')}</div>`;
+const TAGS=[
+ ['kahve','Kahve / çay'],
+ ['spor','Az önce spor'],
+ ['uyku','Az uyudum'],
+ ['hasta','Hastayım'],
+ ['alkol','Dün alkol'],
+ ['is','Yoğun gün']];
+const TAGL=Object.fromEntries(TAGS),CONF_TAGS=['kahve','spor','hasta','alkol'];
+const confounded=t=>(t||[]).some(x=>CONF_TAGS.includes(x));
+function baseDrop(id){if(!canStore())return;const b=baseLoad();if(b[id]){delete b[id];ST.set(BKEY,JSON.stringify(b))}}
+function confidence(r){const m=r.m,why=[];let g=3;
+ if(r.len<20){g=1;why.push('çok kısa kayıt')}else if(r.len<60){g=2;why.push(`${Math.round(r.len)} sn kayıt`)}
+ if(m.clean<85){g=1;why.push('parazitli sinyal')}else if(m.clean<95){g=Math.min(g,2);why.push('biraz parazit')}
+ if(r.forced)g=1;
+ if(!r.ml)g=Math.min(g,2);else if(!r.ml.personal&&!r.ml.demo){g=Math.min(g,2);why.push('normalin henüz öğreniliyor')}
+ const tg=(r.tags||[]).filter(t=>CONF_TAGS.includes(t));if(tg.length){g=Math.min(g,2);why.push(tg.map(t=>TAGL[t].toLocaleLowerCase('tr-TR')).join(', '))}
+ return{g,t:['','Düşük','Orta','Yüksek'][g],why}}
+const confHTML=r=>{const k=confidence(r);return`Sonuç güveni: <b>${k.t}</b>${k.why.length?` <span class="mute">· ${k.why.join(', ')}</span>`:''}`};
+/* signal quality: beat shape consistency, clean RR share, artifacts, plausible heart rate */
+function sqiECG(y,R,fs,rr){const why=[];
+ if(R.length<8)return{ok:false,q:0,why:['Kalp atımları seçilemedi']};
+ const hr=60000/median(rr);if(hr<30||hr>200)why.push('Nabız olağan aralıkta değil');
+ const ok=cleanRR(rr),cf=ok.filter(Boolean).length/ok.length;if(cf<.7)why.push('Atımların çoğu düzensiz ya da parazitli');
+ if(rr.some(v=>v>3000))why.push('Kayıtta kesinti var');
+ const a=Math.round(.2*fs),b=Math.round(.4*fs),L=a+b,B=R.filter(i=>i-a>=0&&i+b<y.length);let corr=1;
+ if(B.length>=5){const T=new Float64Array(L);for(let k=0;k<L;k++)T[k]=median(B.map(i=>y[i-a+k]));
+  const tm=T.reduce((s,v)=>s+v,0)/L,tv=Math.sqrt(T.reduce((s,v)=>s+(v-tm)**2,0));let good=0;
+  for(const i of B){let m=0;for(let k=0;k<L;k++)m+=y[i-a+k];m/=L;let c=0,v=0;for(let k=0;k<L;k++){const d=y[i-a+k]-m;c+=d*(T[k]-tm);v+=d*d}if(c/(Math.sqrt(v)*tv||1)>=.7)good++}
+  corr=good/B.length;if(corr<.6)why.push('Atımların şekli birbirine benzemiyor (hareket ya da temas sorunu)')}
+ const seg=Math.round(fs),amps=[];for(let i=0;i+seg<=y.length;i+=seg){let lo=1e9,hi=-1e9;for(let k=i;k<i+seg;k++){if(y[k]<lo)lo=y[k];if(y[k]>hi)hi=y[k]}amps.push(hi-lo)}
+ const ma=median(amps),art=amps.length?amps.filter(v=>v>4*ma||v<.2*ma).length/amps.length:0;if(art>.25)why.push('Sinyalde hareket ya da temas kopması var');
+ return{ok:!why.length,q:Math.round(100*Math.min(cf,corr,1-art)),why}}
+const takeTags=()=>{const p=S.prep;S.prep=null;return p&&Date.now()-p.t<20*60e3?p.tags.slice():[]};
 
 /* ---------- stress score (repo rules) ---------- */
 const RULES=[
@@ -498,8 +555,9 @@ const RULES=[
  {k:'lfhf',l:'LF/HF',u:'',max:20,f:v=>v>2?0:v>=.5?1:2,pts:[20,10,5],t:['> 2 → 20','0,5–2 → 10','< 0,5 → 5'],why:['Sempatik baskınlık','Denge','Parasempatik baskınlık']},
  {k:'total',l:'Toplam güç',u:'ms²',max:10,f:v=>v<500?0:v<=1000?1:2,pts:[10,5,0],t:['< 500 ms² → 10','500–1000 → 5','> 1000 → 0'],why:['Spektral güç düşük','Spektral güç orta','Spektral güç yüksek']}
 ];
-function score(m){const v={sdnn:m.sdnn,rmssd:m.rmssd,pnn50:m.pnn50,lfhf:m.freq?.lfhf,total:m.freq?.total};let s=0,used=0,parts=[];
- for(const r of RULES){const x=v[r.k];if(x==null||!isFinite(x)){parts.push({r,x:null,p:null});continue}const lvl=r.f(x),p=r.pts[lvl];s+=p;used+=r.max;parts.push({r,x,p,lvl})}
+function score(m){const v={sdnn:m.sdnn,rmssd:m.rmssd,pnn50:m.pnn50,lfhf:m.freq?.lfhf,total:m.freq?.total},sh=m.dur<120;let s=0,used=0,parts=[];
+ for(const r of RULES){const x=v[r.k];if(x==null||!isFinite(x)){parts.push({r,x:null,p:null});continue}
+  if(sh&&r.k!=='rmssd'&&r.k!=='pnn50'){parts.push({r,x,p:null,short:true});continue}const lvl=r.f(x),p=r.pts[lvl];s+=p;used+=r.max;parts.push({r,x,p,lvl})}
  const val=used?Math.round(Math.min(100,s*100/used)):null;return{val,parts,partial:used<100}}
 const level=v=>v<=30?{t:'Düşük stres',c:'--ok',d:'HRV ölçütleri dinlenmiş, parasempatik etkinin belirgin olduğu bir tabloya işaret ediyor.'}:v<=70?{t:'Orta stres',c:'--amber',d:'Ölçütler karışık: bazıları düşük değişkenlik, bazıları dengeli bir otonom yapı gösteriyor.'}:{t:'Yüksek stres',c:'--red',d:'Kalp atımları arası değişkenlik düşük ve sempatik etki baskın görünüyor.'};
 
@@ -602,22 +660,25 @@ async function analyze(rec,lead=0){
   const y=bandpass(raw,fs,.5,40);busy(true,'R tepeleri bulunuyor (Pan-Tompkins)…');await tick();
   const{R,inv}=detectR(y,fs);busy(true,'HRV hesaplanıyor…');await tick();
   const rr=[],te=[];for(let i=1;i<R.length;i++){rr.push((R[i]-R[i-1])/fs*1000);te.push(R[i]/fs)}
-  const m=hrv(rr,te);if(m.err)throw Error(m.err);
-  const sc=score(m),id=`${rec.name}|${rec.leads[lead].name}|${raw.length}`,ml=mlAssess(rr,te,null,id,!rec.demo,rec.demo);
-  S.watch=null;S.rec=rec;S.lead=lead;S.res={id,name:rec.name,fs,y,R,inv,rr,te,m,sc,ml,demo:rec.demo,lead:rec.leads[lead].name,date:Date.now(),len:raw.length/fs};
+  const sqi=sqiECG(y,R,fs,rr),m=hrv(rr,te);if(m.err){if(!sqi.ok&&!rec.demo){busy(false);renderBad(sqi,null);return}throw Error(m.err)}
+  const tags=rec.tags||takeTags(),keep=!rec.demo&&sqi.ok&&!confounded(tags);
+  const sc=score(m),id=`${rec.name}|${rec.leads[lead].name}|${raw.length}`,ml=mlAssess(rr,te,null,id,keep,rec.demo);
+  S.watch=null;S.rec=rec;S.lead=lead;rec.tags=tags;S.res={id,name:rec.name,fs,y,R,inv,rr,te,m,sc,ml,sqi,tags,bad:!sqi.ok,demo:rec.demo,lead:rec.leads[lead].name,date:Date.now(),len:raw.length/fs};
   S.t0=0;S.win=10;S.yr=null;
-  saveHist();renderResult();busy(false);
+  if(!S.res.bad)saveHist();renderResult();busy(false);
  }catch(e){busy(false);showErr(e.message||String(e));if(!S.res)$('#empty').hidden=false}
 }
 async function analyzeRR(d){showErr('');busy(true,'RR aralıkları işleniyor…');await tick();
  try{if(d.rr.length<30)throw Error('En az 30 kalp atımı (RR aralığı) gerekir.');
-  const m=hrv(d.rr,d.te,d.cg);if(m.err)throw Error(m.err);const id=`${d.name}|RR|${d.rr.length}`,ml=mlAssess(d.rr,d.te,d.cg,id,true);
-  S.watch=null;S.rec=null;S.res={id,name:d.name,fs:null,y:null,R:null,rr:d.rr,te:d.te,cg:d.cg,m,sc:score(m),ml,lead:'RR',src:'rr',date:Date.now(),len:d.te[d.te.length-1]-d.te[0]+d.rr[0]/1000};
-  saveHist();renderResult();busy(false)}catch(e){busy(false);showErr(e.message||String(e))}}
+  const m=hrv(d.rr,d.te,d.cg);if(m.err)throw Error(m.err);
+  const sqi=m.clean<70?{ok:false,q:Math.round(m.clean),why:['Atımların çoğu düzensiz ya da parazitli']}:{ok:true,q:Math.round(m.clean),why:[]},tags=takeTags();
+  const id=`${d.name}|RR|${d.rr.length}`,ml=mlAssess(d.rr,d.te,d.cg,id,sqi.ok&&!confounded(tags));
+  S.watch=null;S.rec=null;S.res={id,name:d.name,fs:null,y:null,R:null,rr:d.rr,te:d.te,cg:d.cg,m,sc:score(m),ml,sqi,tags,bad:!sqi.ok,lead:'RR',src:'rr',date:Date.now(),len:d.te[d.te.length-1]-d.te[0]+d.rr[0]/1000};
+  if(!S.res.bad)saveHist();renderResult();busy(false)}catch(e){busy(false);showErr(e.message||String(e))}}
 async function analyzeHR(d){showErr('');busy(true,'Nabız verisi işleniyor…');await tick();
  try{const w=hrSummary(d);S.res=null;S.watch=w;const h=load();h.unshift(w);while(h.length>60)h.pop();save(h);renderHist();renderWatch(w);busy(false)}catch(e){busy(false);showErr(e.message||String(e))}}
 function saveHist(){const r=S.res,m=r.m,h=load();
- const e={id:r.date,rid:r.id,ml:r.ml?r.ml.score:null,mlp:r.ml?.personal||false,rule:r.sc.val,src:r.src||'ecg',cg:r.cg?r.cg.map(b=>b?1:0).join(''):null,name:r.name,date:r.date,lead:r.lead,fs:r.fs,dur:r.len,score:r.ml?r.ml.score:r.sc.val,partial:r.sc.partial,hr:m.hr,sdnn:m.sdnn,rmssd:m.rmssd,pnn50:m.pnn50,lfhf:m.freq?.lfhf??null,total:m.freq?.total??null,sd1:m.sd1,sd2:m.sd2,sampen:m.sampen,clean:m.clean,rr:r.rr.map(v=>Math.round(v*10)/10),te:r.te.map(v=>Math.round(v*1000)/1000)};
+ const e={id:r.date,rid:r.id,ml:r.ml?r.ml.score:null,mlp:r.ml?.personal||false,rule:r.sc.val,src:r.src||'ecg',cg:r.cg?r.cg.map(b=>b?1:0).join(''):null,name:r.name,date:r.date,lead:r.lead,fs:r.fs,dur:r.len,score:r.ml?r.ml.score:r.sc.val,partial:r.sc.partial,hr:m.hr,sdnn:m.sdnn,rmssd:m.rmssd,pnn50:m.pnn50,lfhf:m.freq?.lfhf??null,total:m.freq?.total??null,sd1:m.sd1,sd2:m.sd2,sampen:m.sampen,clean:m.clean,tags:r.tags||[],lowq:r.forced?1:0,rr:r.rr.map(v=>Math.round(v*10)/10),te:r.te.map(v=>Math.round(v*1000)/1000)};
  const i=h.findIndex(x=>x.name===e.name&&x.lead===e.lead&&Math.abs(x.dur-e.dur)<.01&&x.score===e.score);if(i>=0)h.splice(i,1);
  h.unshift(e);while(h.length>60)h.pop();
  if(canStore()&&!save(h)){e.rr=[];e.te=[];h[0]=e;save(h)}renderHist()}
@@ -625,7 +686,7 @@ function openHist(id){const e=load().find(x=>x.id===id);if(!e)return;
  if(e.kind==='watch'){S.res=null;S.watch=e;renderWatch(e);go('analiz');scrollTo(0,0);return}
  if(!e.rr||!e.rr.length){toast('Bu kaydın RR verisi saklanmamış.');return}
  const cg=e.cg?[...e.cg].map(c=>c==='1'):null,m=hrv(e.rr,e.te,cg);if(m.err){toast(m.err);return}
- S.watch=null;S.rec=null;S.res={id:e.rid,name:e.name,fs:e.fs,y:null,R:null,rr:e.rr,te:e.te,cg,m,sc:score(m),ml:mlAssess(e.rr,e.te,cg,e.rid,false,isDemoName(e.name||'')),src:e.src,lead:e.lead,date:e.date,len:e.dur,fromHist:true,hid:e.id};renderResult();go('analiz');scrollTo(0,0)}
+ S.watch=null;S.rec=null;S.res={id:e.rid,name:e.name,fs:e.fs,y:null,R:null,rr:e.rr,te:e.te,cg,m,sc:score(m),ml:mlAssess(e.rr,e.te,cg,e.rid,false,isDemoName(e.name||'')),src:e.src,lead:e.lead,date:e.date,len:e.dur,tags:e.tags||[],forced:!!e.lowq,fromHist:true,hid:e.id};renderResult();go('analiz');scrollTo(0,0)}
 
 /* ---------- render result ---------- */
 function gaugeSVG(v,col,t1=.35,t2=.6){const a=v==null?0:v/100,ang=Math.PI*(1-a),cx=160,cy=150,r=120,x=cx+r*Math.cos(ang),y=cy-r*Math.sin(ang);
@@ -636,14 +697,23 @@ function gaugeSVG(v,col,t1=.35,t2=.6){const a=v==null?0:v/100,ang=Math.PI*(1-a),
  <text x="160" y="138" text-anchor="middle" font-size="58" font-weight="800" fill="currentColor">${v??'—'}</text>
  <text x="160" y="168" text-anchor="middle" font-size="15" fill="var(--mute)">/ 100</text>
  <text x="${cx-r}" y="176" text-anchor="middle" font-size="13" fill="var(--mute)">0</text><text x="${cx+r}" y="176" text-anchor="middle" font-size="13" fill="var(--mute)">100</text></svg>`}
+function renderBad(sqi,show){$('#empty').hidden=true;const el=$('#result');el.hidden=false;document.body.classList.remove('res-on');heroStop();
+ if(!show){S.res=null;S.watch=null}
+ el.innerHTML=`<div class="card warn"><h2 style="font-size:24px;font-weight:800">Bu ölçüm güvenilir değil</h2>
+  <p class="mute" style="margin:8px 0 0">Sinyal yorum yapmaya yetecek kadar temiz değil. Yanlış bir sonuç göstermemek için bu ölçümü kaydetmedik.</p>
+  <ul class="fmt" style="margin:10px 0 0">${sqi.why.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+  <div class="card"><b>Tekrar ölçerken</b>${prepList()}</div>
+  <div class="row2">${show?'<button class="btn" id="badShow">Yine de sonucu göster</button>':'<span></span>'}<button class="btn pri" id="badAgain">Tekrar ölç</button></div>`;
+ if(show)$('#badShow').onclick=show;$('#badAgain').onclick=()=>{newAnalysis();measure()};$('#hdr').textContent=todayTR()}
 function renderResult(){
  const r=S.res,m=r.m,sc=r.sc,lv=level(sc.val??0),f=m.freq,ml=r.ml;
  $('#empty').hidden=true;const el=$('#result');el.hidden=false;document.body.classList.add('res-on');
+ if(r.bad){renderBad(r.sqi,()=>{r.bad=false;r.forced=true;saveHist();renderResult();scrollTo(0,0)});return}
  const leadSel=S.rec&&S.rec.leads.length>1?`<select id="leadSel" aria-label="Derivasyon">${S.rec.leads.map((l,i)=>`<option value="${i}" ${i===S.lead?'selected':''}>${esc(l.name)}</option>`).join('')}</select>`:'';
  const mins=r.len/60;
  const K=[
   ['Ortalama nabız',fmt(m.hr,0),'atım/dk',`${fmt(m.hrMin,0)}–${fmt(m.hrMax,0)} aralığında`],
-  ['SDNN',fmt(m.sdnn),'ms','Toplam değişkenlik'],
+  ['SDNN',fmt(m.sdnn),'ms',m.dur<120?'Kısa kayıtta düşük güven':'Toplam değişkenlik'],
   ['RMSSD',fmt(m.rmssd),'ms','Kısa dönem, vagal'],
   ['pNN50',fmt(m.pnn50),'%','> 50 ms farkların oranı'],
   ['LF/HF',f?fmt(f.lfhf,2):'—','',f?'Sempatik / parasempatik':m.dur<60?'≥ 60 sn kayıt gerekir':'Kesintili veride hesaplanmaz'],
@@ -656,6 +726,8 @@ function renderResult(){
   <span class="mute">${fmt(mins,1)} dk · ${r.fs?fmt(r.fs,0)+' Hz':'RR / IBI verisi'} · ${m.beats} atım · %${fmt(m.clean,0)} temiz</span>${leadSel}</div>
  ${plainHTML(r)}
  <details class="ex" id="expert"><summary>Uzman görünümü</summary><div style="margin-top:8px">
+ <div class="card small"><b>Stres olasılığı: %${ml?ml.score:sc.val}</b><br><span class="mute">Ana ekrandaki seviyenin dayandığı sayı (0 sakin, 100 çok gergin). Sakin 0–35, biraz gergin 36–60, gergin 61–100.</span></div>
+ ${r.len<240?`<div class="card warn small">Kalp hızı değişkenliğinin referans değerleri 5 dakikalık kayıtlardan gelir. Bu kayıt ${Math.round(r.len)} sn olduğu için SDNN ve frekans ölçütleri bu değerlerle doğrudan karşılaştırılamaz ve kural skoruna katılmadı. Kısa kayıtta en güvenilir ölçüt RMSSD'dir.</div>`:''}
  ${f&&f.short?`<div class="card warn small">Kayıt 2 dakikadan kısa; LF/HF ve toplam güç güvenilirliği düşük. Frekans analizi için en az 2–5 dk önerilir.</div>`:''}
  ${!f?`<div class="card warn small">${m.dur<60?'Kayıt 60 saniyeden kısa olduğu için':`Veride kesintiler var (kapsama %${fmt(m.cover*100,0)});`} frekans ölçütleri hesaplanmadı; kural skoru mevcut ölçütlerle yeniden ölçeklendi.</div>`:''}
  ${m.clean<85?`<div class="card warn small">Atımların %${fmt(100-m.clean,0)}'i gürültü/ekstra atım şüphesiyle analiz dışı bırakıldı. Sonuçları dikkatle yorumla.</div>`:''}
@@ -668,7 +740,7 @@ function renderResult(){
  <h2 class="sec">${ml?`Klasik HRV kural skoru: ${sc.val}/100`:`Skor neden ${sc.val}?`}</h2>${ml?`<p class="small mute" style="margin:0">Orijinal projedeki eşikler. 55 kişinin gerçek saat verisinde stresi ayırt edemedi (AUC ${fmt(ML.ev.rule,2)}, yazı-tura düzeyi); bilgi amaçlı gösteriliyor.</p>`:''}
  <div class="card why">${sc.parts.map(p=>`<div><span><b style="text-align:left">${p.r.l}</b><br><span class="small mute">${p.x==null?'—':fmt(p.x,p.r.k==='lfhf'?2:p.r.k==='total'?0:1)+' '+p.r.u}</span></span>
    <span class="bar"><span style="width:${p.p==null?0:p.p/p.r.max*100}%;${p.lvl===0?'':p.lvl===1?'background:var(--amber)':'background:var(--ok)'}"></span></span><b>${p.p??'—'}/${p.r.max}</b>
-   <em>${p.x==null?'Kısa ya da kesintili kayıtta hesaplanmadı':p.r.why[p.lvl]}</em></div>`).join('')}
+   <em>${p.x==null?'Kısa ya da kesintili kayıtta hesaplanmadı':p.short?'Kısa kayıtta güvenilir değil; puana katılmadı':p.r.why[p.lvl]}</em></div>`).join('')}
   ${sc.partial?'<p class="small mute" style="margin:8px 0 0">Eksik ölçütler nedeniyle toplam puan 100 üzerinden yeniden ölçeklendi.</p>':''}</div>
  <div class="row2"><button class="btn" id="cpRR">RR verisini kopyala</button><button class="btn" id="toG">Grafiklere git</button></div></div></details>
  <div class="row2"><button class="btn" id="cpRep">Sonucu paylaş</button><button class="btn pri" id="newA">Yeni ölçüm</button></div>
@@ -683,6 +755,8 @@ function renderResult(){
  if($('#delRec'))$('#delRec').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Silmek için tekrar dokun';b.style.color='var(--red)';return}save(load().filter(x=>x.id!==r.hid));renderHist();newAnalysis();go('gecmis');toast('Ölçüm silindi')};
  if($('#goBreath'))$('#goBreath').onclick=breath;
  $('#whyMini')?.addEventListener('toggle',()=>{if($('#whyMini').open)drawMlTl()});
+ $('#tagRow')?.addEventListener('click',e=>{const b=e.target.closest('[data-tag]');if(!b)return;const k=b.dataset.tag,t=new Set(r.tags||[]);t.has(k)?t.delete(k):t.add(k);r.tags=[...t];b.setAttribute('aria-pressed',t.has(k));
+  if(confounded(r.tags))baseDrop(r.id);const h=load(),hid=r.hid??r.date,x=h.find(e=>e.id===hid);if(x){x.tags=r.tags;save(h)}$('#conf').innerHTML=confHTML(r)});
  $('#expert').addEventListener('toggle',()=>{if($('#expert').open){S.drawStrip&&$('#strip')&&S.drawStrip()}});
  heroStop();drawCharts();drawMlTl();
 }
@@ -714,24 +788,30 @@ function tipsHTML(c,extra=[]){const t=[...(TIPS[c]||TIPS['--amber']),...extra.ma
  ${c!=='--ok'?'<button class="btn pri" id="goBreath" style="width:100%;margin-top:14px">2 dakikalık nefes egzersizini başlat</button>':''}
  <div class="sos">Göğüs ağrısı, nefes darlığı, bayılma hissi ya da geçmeyen çarpıntı varsa beklemeden <b>112</b>'yi ara. PulseLens tıbbi cihaz değildir.</div></div>`}
 const cap=t=>t?t[0].toLocaleUpperCase('tr-TR')+t.slice(1):t;
+const lvOfC=c=>c==='--ok'?LV.ok:c==='--amber'?LV.amber:LV.red;
+const tagChips=sel=>TAGS.map(([k,l])=>`<button class="chip sm" data-tag="${k}" aria-pressed="${(sel||[]).includes(k)}">${l}</button>`).join('');
+const PREP_STEPS=['Otur, kolunu masaya ya da dizine daya.','Konuşma ve kıpırdama; ölçüm bitene kadar sakin kal.','Saati bileğine oturt, parmağını tuşa hafifçe koy. Saat sağ bileğindeyse de olur; ters sinyal kendiliğinden düzeltilir.'];
+const prepList=()=>`<ul class="tips" style="margin-top:10px">${PREP_STEPS.map((x,i)=>`<li><i>${i+1}</i><span>${x}</span></li>`).join('')}</ul>`;
 function plainHTML(r){const PR=profile(),m=r.m,ml=r.ml,score=ml?ml.score:r.sc.val,c=(ml?mlLevel(score):level(score)).c;
  const H={'--ok':['Rahat görünüyorsun','Kalbin dinlenme düzeninde atıyor; vücudun sakin.'],'--amber':['Biraz gerginsin','Vücudun hafif bir tetikte. Kısa bir mola iyi gelebilir.'],'--red':['Stres işaretleri yüksek','Kalbin hızlanmış ve atımları tekdüzeleşmiş; vücudun “alarm” modunda olabilir.']}[c];
  const hr=m.hr,d=ml&&ml.personal?ml.hr-ml.base:null;
 let hrS=hr<50?['Yavaş','--amber','Dinlenirken 60’ın altı sporcularda normal olabilir. Baş dönmesi ya da halsizlik varsa doktora danış.']:hr<=100?['Normal aralıkta','--ok','Dinlenirken 60–100 atım/dk normal kabul edilir.']:['Hızlı','--amber','Dinlenirken 100’ün üstü; yakın zamanda hareket, kahve ya da stres olabilir.'];
  if(hr<60&&PR.ex==='yes')hrS=['Sporcu nabzı','--ok','Düzenli egzersiz yapanlarda dinlenik nabzın 60’ın altında olması normaldir.'];
  if(PR.med==='yes')hrS=[hrS[0],hrS[1],hrS[2]+' Kalp ritmini etkileyen ilaçlar nabzı ve değişkenliği düşürebilir; en doğru yorum kendi geçmişinle karşılaştırmadır.'];
- const RC=recovery(r);
+ const RC=recovery(r),L=lvOfC(c);
  const q=m.clean,qS=q>=95?['Çok iyi',95,'--ok']:q>=85?['İyi',80,'--ok']:['Zayıf',40,'--amber'];
  const isDemo=isDemoName(r.name||''),prev=load().find(e=>e.id!==r.date&&e.kind!=='watch'&&e.score!=null&&isDemoName(e.name||'')===isDemo);
  const ex=r.rr.filter((_,i)=>m.ok[i]).slice(0,4).map(v=>fmt(v/1000,2));
- const extra=[];if(q<85)extra.push('Ölçerken kolunu masaya daya, konuşma ve kıpırdama; ölçüm kalitesi artar.');if(r.len<60)extra.push('Bu kısa bir ölçüm. 1–2 dakikalık ölçümler daha güvenilir sonuç verir.');
+ const extra=[];if(confounded(r.tags))extra.push('Kahve, egzersiz, hastalık ve alkol nabzı yükseltir; bu ölçüm normalini öğrenirken kullanılmadı.');if(q<85)extra.push('Ölçerken kolunu masaya daya, konuşma ve kıpırdama; ölçüm kalitesi artar.');if(r.len<60)extra.push('Bu kısa bir ölçüm. 1–2 dakikalık ölçümler daha güvenilir sonuç verir.');
  const need=ml&&!ml.personal?Math.min(19,ml.nHist+ml.W.length):null,demoNote=ml&&ml.demo?`<p class="small mute" style="margin:10px 0 0">Bu senin ölçümün değil, hazır bir örnek. Karşılaştırma için örnek nabız olarak ${DEMO_BASE} atım/dk kullanıldı. Senin sonuçların bundan etkilenmez.</p>`:'';
  const ICO={hr:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',rec:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',q:'<path d="M4 20v-3M9 20v-7M14 20V9M19 20V5"/>'};
  const ic=k=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg>`;
  const meta=`${esc(dn(r.name))} · ${r.len<90?Math.round(r.len)+' sn':fmt(r.len/60,1)+' dk'} · ${m.beats} atım`;
- return`<div class="rg"><div><div class="card gauge" style="color:var(--ink)"><span class="mlb">Stres seviyesi</span>${ml?gaugeSVG(score,c):gaugeSVG(score,c,.3,.7)}
+ return`<div class="rg"><div><div class="card gauge" style="color:var(--ink)"><span class="mlb">Stres seviyesi</span>${lvScale(L)}
   <p class="big" style="color:var(${c})">${H[0]}</p><p class="lead mute">${H[1]}</p>
-  ${prev?`<p class="small mute" style="margin:10px 0 0">Önceki ölçümün ${prev.score} → şimdi ${score}${score<prev.score?' · <b style="color:var(--ok)">daha sakinsin</b>':score>prev.score?' · <b style="color:var(--amber)">daha gerginsin</b>':''}</p>`:''}
+  <p class="small" id="conf" style="margin:10px 0 0">${confHTML(r)}</p>
+  ${prev?`<p class="small mute" style="margin:6px 0 0">Önceki ölçüm: ${mlLevel(prev.score).t} · şimdi: ${L.t}</p>`:''}
+  ${isDemo?'':`<div class="tagrow"><span class="small mute">Ölçüm öncesi:</span><div class="seg" id="tagRow">${tagChips(r.tags)}</div></div>`}
   ${need!=null?`<div class="calib2"><span>Normalini öğreniyorum</span><span class="meter"><span style="width:${need/20*100}%;background:var(--acc)"></span></span><b>${need}/20</b></div>`:''}
   ${demoNote}<p class="small mute" style="margin:10px 0 0">${meta}</p></div>
  <div class="mini">
@@ -754,31 +834,33 @@ function breath(){const o=$('#breath'),c=$('#bc'),t=$('#bt');o.classList.add('on
   const inh=n%2===0;t.textContent=inh?'Nefes al':'Nefes ver';c.style.transitionDuration=inh?'4s':'6s';c.style.transform=inh?'scale(1)':'scale(.55)';n++;o._t=setTimeout(step,inh?4000:6000)};
  $('#bx').onclick=()=>{stop=true;clearTimeout(o._t);o.classList.remove('on');c.style.transform='scale(.55)';t.textContent='Hazır ol';$('#bs').textContent='2 dakika · 4 sn nefes al, 6 sn ver'};
  setTimeout(step,600)}
-function renderWatch(w){
+function renderWatch(w,o={}){
  $('#empty').hidden=true;const el=$('#result');el.hidden=false;document.body.classList.remove('res-on');heroStop();const L=mlLevel(w.score);
  const dfmt=k=>new Date(k+'T12:00').toLocaleDateString('tr-TR',{day:'numeric',month:'short'});
  const wk=new Map(),wd=Array.from({length:7},()=>[0,0]);
  for(const[k,p,n]of w.days){const d=new Date(k+'T12:00'),mon=new Date(d);mon.setDate(d.getDate()-((d.getDay()+6)%7));const key=mon.toISOString().slice(0,10),e=wk.get(key)||[0,0];e[0]+=p*n;e[1]+=n;wk.set(key,e);const j=(d.getDay()+6)%7;wd[j][0]+=p*n;wd[j][1]+=n}
  const weeks=[...wk].map(([k,[a,n]])=>[k,a/n]).slice(-8),WD=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'],wdv=wd.map(([a,n],i)=>[WD[i],n?a/n:null]).filter(x=>x[1]!=null);
  const calm=[...wdv].sort((a,b)=>a[1]-b[1])[0],tense=[...wdv].sort((a,b)=>b[1]-a[1])[0];
- const top=[...w.days].sort((a,b)=>b[1]-a[1])[0],hv=w.hours.map(v=>v??0),hm=Math.max(...hv,.01);
+ const top=[...w.days].sort((a,b)=>b[1]-a[1])[0],hv=w.hours.map(v=>v??0),hm=Math.max(...hv,.01),hk=w.hours.map((v,i)=>[i,v]).filter(x=>x[1]!=null).sort((a,b)=>b[1]-a[1]);
  const span=(w.to-w.from)/864e5;
  el.innerHTML=`<div class="card rec"><h2>${esc(w.name)}</h2><span class="mute">${new Date(w.from).toLocaleDateString('tr-TR')} – ${new Date(w.to).toLocaleDateString('tr-TR')} · ${w.n.toLocaleString('tr-TR')} nabız ölçümü${w.nAct?` · ${w.nAct.toLocaleString('tr-TR')} aktivite ölçümü hariç`:''}</span></div>
- <div class="card gauge" style="color:var(--ink)"><span class="mlb">Stres seviyesi · son 7 gün</span>${gaugeSVG(w.score,L.c)}<h3 style="color:var(${L.c})">${L.t}</h3>
+ <div class="card gauge" style="color:var(--ink)"><span class="mlb">Stres seviyesi · son 7 gün</span>${lvScale(L)}<h3 style="color:var(${L.c})">${L.t}</h3>
   <p class="mute">${span>7?'Son 7 günün':'Dönemin'} ortalama stres olasılığı. Dinlenik nabzın kişisel normalin ${fmt(w.base,0)} atım/dk ile karşılaştırıldı.</p></div>
- <div class="kp">
+ ${weeks.length>1?`<h2 class="sec">Haftalık stres</h2><div class="card days">${weeks.map(([k,p])=>`<div><span class="mute">${dfmt(k)} haftası</span><span class="bar"><span style="width:${Math.round(p*100)}%;background:var(${mlLevel(p*100).c})"></span></span>${lvTag(mlLevel(p*100),16)}</div>`).join('')}</div>`:''}
+ ${wdv.length>=5&&tense[1]-calm[1]>=.03?`<div class="mini" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><small>En sakin günün</small><b>${calm[0]}</b>${lvTag(mlLevel(calm[1]*100),16)}</div><div><small>En gergin günün</small><b>${tense[0]}</b>${lvTag(mlLevel(tense[1]*100),16)}</div></div>`:''}
+ ${tipsHTML(L.c,['Stresin en yüksek olduğu saatlerde 5 dakikalık bir mola planla.'])}
+ <details class="ex"><summary>Ayrıntılar</summary>
+ <div class="kp" style="margin-top:8px">
   <div><small>Kişisel normal nabız</small><b>${fmt(w.base,0)}<u>atım/dk</u></b><i>${w.nSed>=20?'Apple "hareketsiz" ölçümlerinden':'Dinlenik ölçümlerin medyanı'}</i></div>
   <div><small>Stresli ölçüm oranı</small><b>%${fmt(w.frac*100,0)}</b><i>Olasılık > %50</i></div>
   <div><small>${span>7?'Son 7 gün nabız':'Medyan nabız'}</small><b>${fmt(w.hr7,0)}<u>atım/dk</u></b><i>Aktivite hariç</i></div>
   <div><small>En stresli gün</small><b>${top?dfmt(top[0]):'—'}</b><i>${top?'%'+Math.round(top[1]*100)+' · '+top[2]+' ölçüm':''}</i></div></div>
- ${weeks.length>1?`<h2 class="sec">Haftalık stres</h2><div class="card days">${weeks.map(([k,p])=>`<div><span class="mute">${dfmt(k)} haftası</span><span class="bar"><span style="width:${Math.round(p*100)}%;background:var(${mlLevel(p*100).c})"></span></span><b>${Math.round(p*100)}</b></div>`).join('')}</div>`:''}
- ${wdv.length>=5&&tense[1]-calm[1]>=.03?`<div class="mini" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><small>En sakin günün</small><b style="color:var(--ok)">${calm[0]}</b><span>ortalama ${Math.round(calm[1]*100)}</span></div><div><small>En gergin günün</small><b style="color:var(${mlLevel(tense[1]*100).c})">${tense[0]}</b><span>ortalama ${Math.round(tense[1]*100)}</span></div></div>`:''}
- <h2 class="sec">Günün saatlerine göre</h2><div class="card"><p class="small mute" style="margin:0">Her sütun o saatteki ortalama stres olasılığı.</p>
+ <h2 class="sec">Günün saatlerine göre</h2><div class="card"><p class="small mute" style="margin:0">Her sütun o saatteki ortalama stres olasılığı.${hk.length>3?` En gergin saat ${hk[0][0]}:00, en sakin saat ${hk[hk.length-1][0]}:00.`:''}</p>
   <div class="hours">${hv.map((v,i)=>`<span title="${i}:00 · %${Math.round(v*100)}" style="height:${Math.max(2,v/hm*100)}%;${w.hours[i]==null?'background:var(--line)':v<.36?'background:var(--ok)':v<.6?'background:var(--amber)':''}"></span>`).join('')}</div>
   <div class="hl"><span>00</span><span>06</span><span>12</span><span>18</span></div></div>
- ${tipsHTML(L.c,['Stresin en yüksek olduğu saatlerde 5 dakikalık bir mola planla.'])}
+ </details>
  <div class="card warn small">Model nabzı kişisel normalinle karşılaştırır; kahve, ateş, uykusuzluk ve hareket de nabzı yükseltir. Egzersiz sırasındaki ölçümler ayıklanır, yine de sonuçları bağlamla yorumla.</div>
- <div class="row2"><button class="btn" id="cpW">Günlük veriyi kopyala</button><button class="btn pri" id="newA">Yeni analiz</button></div>`;
+ <div class="row2"><button class="btn" id="cpW">Günlük veriyi kopyala</button><button class="btn pri" id="newA">${o.passive?'Ana ekrana dön':'Yeni analiz'}</button></div>`;
  $('#hdr').textContent=todayTR();
  $('#cpW').onclick=()=>copy('tarih,stres_olasiligi,olcum\n'+w.days.map(([k,p,n])=>`${k},${p.toFixed(3)},${n}`).join('\n'),'Günlük veri');
  $('#newA').onclick=newAnalysis;if($('#goBreath'))$('#goBreath').onclick=breath;drawCharts()}
@@ -788,7 +870,7 @@ function report(){const r=S.res,m=r.m,f=m.freq,lv=level(r.sc.val),sc0=r.ml?r.ml.
  ...(r.ml?[`Yapay zekâ stres olasılığı: %${r.ml.score} · ${mlLevel(r.ml.score).t} (${r.ml.personal?`kişisel mod, normal nabız ${fmt(r.ml.base,0)}`:'genel mod'})`]:[]),`Kural skoru: ${r.sc.val}/100 · ${lv.t}`,`Ortalama nabız: ${fmt(m.hr,0)} atım/dk`,`SDNN: ${fmt(m.sdnn)} ms`,`RMSSD: ${fmt(m.rmssd)} ms`,`pNN50: %${fmt(m.pnn50)}`,
  `LF/HF: ${f?fmt(f.lfhf,2):'—'}`,`Toplam güç: ${f?fmt(f.total,0):'—'} ms² (VLF ${f?fmt(f.vlf,0):'—'}, LF ${f?fmt(f.lf,0):'—'}, HF ${f?fmt(f.hf,0):'—'})`,
  `SD1/SD2: ${fmt(m.sd1)} / ${fmt(m.sd2)} ms`,`Örnek entropi: ${fmt(m.sampen,2)}`,'',
- 'Skor dağılımı:',...r.sc.parts.map(p=>`- ${p.r.l}: ${p.p??'—'}/${p.r.max}`),'','Tıbbi cihaz değildir; araştırma ve eğitim amaçlıdır.'].join('\n')}
+ 'Skor dağılımı:',...r.sc.parts.map(p=>`- ${p.r.l}: ${p.p??'—'}/${p.r.max}`),'','PulseLens bir iyi oluş ve stres farkındalığı aracıdır; tıbbi cihaz değildir, teşhis koymaz.'].join('\n')}
 
 /* ---------- canvas helpers ---------- */
 function cv(el){const b=el.getBoundingClientRect(),d=devicePixelRatio||1;el.width=Math.max(1,Math.round(b.width*d));el.height=Math.max(1,Math.round(b.height*d));const g=el.getContext('2d');g.setTransform(d,0,0,d,0,0);return[g,b.width,b.height]}
@@ -877,15 +959,31 @@ function drawCharts(){const r=S.res;$('#gNone').hidden=!!r;$('#gNone').textConte
 function renderHist(){renderLast();const h=load();$('#hNone').hidden=!!h.length;$('#hActs').hidden=!h.length;
  const sc=h.filter(e=>e.score!=null);$('#hTrend').hidden=sc.length<2;
  if(sc.length>=2){const avg=sc.slice(0,7).reduce((a,e)=>a+e.score,0)/Math.min(7,sc.length),prev=sc.slice(7,14),pa=prev.length?prev.reduce((a,e)=>a+e.score,0)/prev.length:null;
-  $('#hTrend').innerHTML=`<div class="ch-h"><h3>Stres eğilimin</h3><span>Son ${Math.min(30,sc.length)} ölçüm</span></div>
-   <p class="small" style="margin:4px 0 0">Son ölçümlerinin ortalaması <b>${Math.round(avg)}</b>${pa!=null?` · önceki döneme göre <b style="color:var(${avg<pa?'--ok':'--amber'})">${avg<pa?'daha sakin':'daha gergin'}</b>`:''}</p>
-   <canvas class="ch" id="hCv" style="height:190px;margin-top:6px"></canvas>`;requestAnimationFrame(drawHist)}
+  $('#hTrend').innerHTML=`${weekHTML(h)}<div class="ch-h" style="margin-top:18px"><h3>Stres eğilimin</h3><span>Son ${Math.min(30,sc.length)} ölçüm</span></div>
+   <canvas class="ch" id="hCv" style="height:190px;margin-top:6px" role="img" aria-label="Stres eğilimi grafiği"></canvas>`;requestAnimationFrame(drawHist)}
  const lc=v=>mlLevel(v??0).c,dd=t=>new Date(t).toLocaleString('tr-TR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
- $('#hList').innerHTML=h.length?`<div class="card hl2">${h.map(e=>`<div class="hrow"><button class="hopen" data-open="${e.id}"><span class="badge sm" style="--bc:var(${lc(e.score)})">${e.score??'—'}</span><span><b>${esc(dn(e.name))}</b><small>${dd(e.date)} · ${e.kind==='watch'?`${e.n} nabız ölçümü`:`${fmt(e.hr,0)} atım/dk`}</small></span></button><span class="hgo" aria-hidden="true">›</span></div>`).join('')}</div>`:''}
+ $('#hList').innerHTML=h.length?`<div class="card hl2">${h.map(e=>`<div class="hrow"><button class="hopen" data-open="${e.id}"><span class="badge sm" style="--bc:var(${lc(e.score)})">${e.score!=null?lvIco(mlLevel(e.score),22):'—'}</span><span><b>${esc(dn(e.name))}</b><small>${e.score!=null?`<span style="color:var(${lc(e.score)});font-weight:700">${mlLevel(e.score).t}</span> · `:''}${dd(e.date)} · ${e.kind==='watch'?`${e.n} nabız ölçümü`:`${fmt(e.hr,0)} atım/dk`}</small></span></button><span class="hgo" aria-hidden="true">›</span></div>`).join('')}</div>`:''}
+function weekStats(h){const now=Date.now(),D=864e5,real=h.filter(e=>e.score!=null&&e.kind!=='watch'&&!isDemoName(e.name||'')),w=real.filter(e=>e.date>now-7*D),pw=real.filter(e=>e.date<=now-7*D&&e.date>now-14*D);
+ const cnt={ok:0,amber:0,red:0};w.forEach(e=>cnt[mlLevel(e.score).k]++);const av=a=>a.length?a.reduce((s,e)=>s+e.score,0)/a.length:null;return{w,cnt,a:av(w),pa:av(pw)}}
+function weekHTML(h){const s=weekStats(h);if(!s.w.length)return`<p class="small mute" style="margin:0">Bu hafta henüz ölçüm yok.</p>`;
+ return`<div class="ch-h"><h3>Bu hafta</h3><span>Son 7 gün · ${s.w.length} ölçüm</span></div>
+ <div class="wk" aria-hidden="true">${[LV.ok,LV.amber,LV.red].map(L=>s.cnt[L.k]?`<span style="flex:${s.cnt[L.k]};background:var(${L.c})"></span>`:'').join('')}</div>
+ <div class="wkl">${[LV.ok,LV.amber,LV.red].map(L=>`<span>${lvTag(L,16)}<b>${s.cnt[L.k]}</b></span>`).join('')}</div>
+ ${s.pa!=null?`<p class="small" style="margin:8px 0 0">${s.a<s.pa-5?'Geçen haftaya göre <b style="color:var(--ok)">daha sakin</b> geçiyor.':s.a>s.pa+5?'Geçen haftaya göre <b style="color:var(--amber)">daha gergin</b> geçiyor.':'Geçen haftayla benzer gidiyor.'}</p>`:''}
+ ${hintsHTML(h)}`}
+const DP=[['gece',0,5],['sabah',5,12],['öğleden sonra',12,18],['akşam',18,24]];
+function hints(h){const real=h.filter(e=>e.score!=null&&e.kind!=='watch'&&!isDemoName(e.name||'')&&e.date>Date.now()-30*864e5);if(real.length<6)return null;
+ const av=a=>a.reduce((s,e)=>s+e.score,0)/a.length,out=[];
+ for(const[k,l]of TAGS){const w=real.filter(e=>(e.tags||[]).includes(k)),wo=real.filter(e=>!(e.tags||[]).includes(k));if(w.length>=2&&wo.length>=2){const d=av(w)-av(wo);if(Math.abs(d)>=10)out.push([Math.abs(d),`“${l}” işaretlediğin ${w.length} ölçüm ortalamada ${d>0?'daha gergin':'daha sakin'} çıktı.`])}}
+ const dp=DP.map(([n,a,b])=>[n,real.filter(e=>{const x=new Date(e.date).getHours();return x>=a&&x<b})]).filter(x=>x[1].length>=2);
+ if(dp.length>=2){dp.sort((x,y)=>av(y[1])-av(x[1]));const hi=dp[0],lo=dp[dp.length-1],d=av(hi[1])-av(lo[1]);if(d>=10)out.push([d,`${cap(hi[0])} ölçümlerin ${lo[0]} ölçümlerinden daha gergin çıkıyor.`])}
+ return out.sort((a,b)=>b[0]-a[0]).slice(0,3).map(x=>x[1])}
+function hintsHTML(h){const H=hints(h);if(H==null)return`<p class="small mute" style="margin:8px 0 0">6 ölçümden sonra hangi durumlarda daha gergin olduğunu burada göstereceğim. Ölçmeden önce etiket seçersen daha iyi olur.</p>`;
+ return H.length?`<div class="hints"><b class="small">Fark ettiklerim</b><ul>${H.map(x=>`<li>${x}</li>`).join('')}</ul><p class="small mute" style="margin:2px 0 0">Bunlar birlikte görülen durumlar; tek başına neden-sonuç göstermez.</p></div>`:''}
 function drawHist(){const c=$('#hCv');if(!c||!c.offsetParent)return;const sc=load().filter(e=>e.score!=null).slice(0,30).reverse();if(sc.length<2)return;
- const[g,w,h]=cv(c),pad={l:34,r:10,t:10,b:24},n=sc.length,X=i=>pad.l+i/(n-1)*(w-pad.l-pad.r),Y=v=>h-pad.b-v/100*(h-pad.t-pad.b);
- g.strokeStyle=C('--line');g.lineWidth=1;g.setLineDash([4,4]);[35,60].forEach(v=>{g.beginPath();g.moveTo(pad.l,Y(v));g.lineTo(w-pad.r,Y(v));g.stroke()});g.setLineDash([]);g.font='12px system-ui';g.fillStyle=C('--mute');g.textAlign='left';g.textBaseline='bottom';g.fillText('sakin',w-pad.r-34,Y(0)-2);g.fillText('gergin',w-pad.r-40,Y(60)-2);
- g.font='13px system-ui';g.fillStyle=C('--mute');g.textAlign='right';g.textBaseline='middle';[0,50,100].forEach(v=>g.fillText(v,pad.l-6,Y(v)));
+ const[g,w,h]=cv(c),pad={l:10,r:10,t:10,b:24},n=sc.length,X=i=>pad.l+i/(n-1)*(w-pad.l-pad.r),Y=v=>h-pad.b-v/100*(h-pad.t-pad.b);
+ [[0,35,'--ok','Sakin'],[35,60,'--amber','Biraz gergin'],[60,100,'--red','Gergin']].forEach(([a,b,k,t])=>{g.fillStyle=alpha(C(k),.08);g.fillRect(pad.l,Y(b),w-pad.l-pad.r,Y(a)-Y(b));g.fillStyle=C('--mute');g.font='12px system-ui';g.textAlign='left';g.textBaseline='top';g.fillText(t,pad.l+6,Y(b)+4)});
+ g.font='13px system-ui';g.fillStyle=C('--mute');
  g.textAlign='center';g.textBaseline='top';const d=t=>new Date(t).toLocaleDateString('tr-TR',{day:'numeric',month:'short'});g.fillText(d(sc[0].date),X(0)+16,h-pad.b+6);g.fillText(d(sc[n-1].date),X(n-1)-16,h-pad.b+6);
  g.strokeStyle=C('--acc');g.lineWidth=2.5;g.lineJoin='round';g.beginPath();sc.forEach((e,i)=>i?g.lineTo(X(i),Y(e.score)):g.moveTo(X(i),Y(e.score)));g.stroke();
  sc.forEach((e,i)=>{g.fillStyle=C(mlLevel(e.score).c);g.beginPath();g.arc(X(i),Y(e.score),4,0,7);g.fill()})}
@@ -900,10 +998,9 @@ $('#dlgC').onclick=()=>$('#dlg').classList.remove('on');
 /* ---------- native watch bridge (Capacitor app only) ---------- */
 const RH=(()=>{try{const C=window.Capacitor,N='PulseLensHealth';
  if(!C||!C.nativePromise||!(C.isNativePlatform&&C.isNativePlatform())||!(C.PluginHeaders||[]).some(h=>h.name===N))return null;
- const api={};['isAvailable','requestAuthorization','listEcgs','getEcg','getHeartRates','startWatchMeasurement','getWatches','deleteEcg'].forEach(m=>api[m]=o=>C.nativePromise(N,m,o||{}));
+ const api={};['isAvailable','requestAuthorization','listEcgs','getEcg','getHeartRates','getPassive','passiveStatus','requestPassive','startWatchMeasurement','getWatches','deleteEcg'].forEach(m=>api[m]=o=>C.nativePromise(N,m,o||{}));
  api.addListener=(ev,cb)=>C.nativeCallback(N,'addListener',{eventName:ev},d=>{if(d)cb(d)});
  return{api,os:C.getPlatform()}}catch(e){}return null})();
-const ECLS={1:'Sinüs ritmi',2:'AF',3:'Düşük nabız',4:'Yüksek nabız',5:'Sonuçsuz',6:'Sonuçsuz',100:'Kaydedilemedi'};
 function b64f32(b){const bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const f=new Float32Array(u.buffer,0,u.length>>2);return Float64Array.from(f)}
 const dtTR=ms=>new Date(ms).toLocaleString('tr-TR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 async function watchOpen(id){try{busy(true,'Saat EKG\'si alınıyor…');const e=await RH.api.getEcg({id});const x=b64f32(e.samples);
@@ -922,18 +1019,75 @@ async function watchRefresh(auto){const c=$('#watchCard');if(!RH||!c)return;c.hi
  if($('#wHR'))$('#wHR').onclick=async()=>{busy(true,'Apple Sağlık nabız geçmişi okunuyor…');const pts=await watchHRBaseline();busy(false);if(!pts){showErr('Nabız verisi okunamadı ya da izin verilmedi.');return}await analyzeHR({kind:'hr',name:'Apple Watch nabız',pts})};
  try{if(ios){if(!auto||ST.get('pulselens.hk')){await RH.api.requestAuthorization();try{ST.set('pulselens.hk','1')}catch(e){}watchHRBaseline()}else{$('#wList').innerHTML='<p class="small mute" style="margin:0">Sağlık verisine erişim için “EKG\'leri getir”e dokun.</p>';return}}
   const r=await RH.api.listEcgs({limit:20});watchList=r.ecgs||[];
-  $('#wList').innerHTML=watchList.length?watchList.slice(0,6).map(e=>`<button data-ecg="${esc(e.id)}"><b>${dtTR(e.start)}</b><em>Analiz et</em><small>${e.avgHR?Math.round(e.avgHR)+' atım/dk · ':''}${ECLS[e.classification]||esc(e.source||'')}${e.n?` · ${Math.round(e.n/(e.fs||512))} sn`:''}</small></button>`).join(''):`<p class="small mute" style="margin:0">${ios?'Sağlık\'ta EKG kaydı yok. Saatinde EKG uygulamasını açıp 30 sn ölçüm al.':'Henüz saatten EKG gelmedi.'}</p>`;
+  $('#wList').innerHTML=watchList.length?watchList.slice(0,6).map(e=>`<button data-ecg="${esc(e.id)}"><b>${dtTR(e.start)}</b><em>Analiz et</em><small>${e.avgHR?Math.round(e.avgHR)+' atım/dk · ':''}${esc(e.source||'')}${e.n?` · ${Math.round(e.n/(e.fs||512))} sn`:''}</small></button>`).join(''):`<p class="small mute" style="margin:0">${ios?'Sağlık\'ta EKG kaydı yok. Saatinde EKG uygulamasını açıp 30 sn ölçüm al.':'Henüz saatten EKG gelmedi.'}</p>`;
   const seen=ST.get('pulselens.lastEcg');if(auto&&watchList[0]&&watchList[0].id!==seen){try{ST.set('pulselens.lastEcg',watchList[0].id)}catch(e){}if(seen)watchOpen(watchList[0].id)}
  }catch(e){$('#wList').innerHTML=`<p class="small" style="margin:0;color:var(--red)">${esc(e.message||String(e))}</p>`}}
 if(RH){
  document.addEventListener('click',e=>{const b=e.target.closest('[data-ecg]');if(b)watchOpen(b.dataset.ecg)});
  if(RH.os==='android'){try{RH.api.addListener('watchEcg',m=>{toast('Saatten yeni EKG geldi');try{ST.set('pulselens.lastEcg',m.id)}catch(e){}watchOpen(m.id)})}catch(e){}}
- document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!S.res&&!S.watch)watchRefresh(true)});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!S.res&&!S.watch){watchRefresh(true);passiveSync(false)}});
  
 }
 
+/* ---------- passive heart rate / HRV (HealthKit, Health Connect) ---------- */
+const PKEY='pulselens.passive.v1';let PASS=null,passBusy=false;
+const tmTR=ms=>new Date(ms).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
+const dayKey=t=>{const x=new Date(t);return`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`};
+function passiveDigest(d){const pts=(d.t||[]).map((t,i)=>({t,hr:d.hr[i],act:d.motion?.[i]===2?true:d.motion?.[i]===1?false:null}));let w=null;
+ try{w=hrSummary({kind:'hr',name:`${d.source||'Saat'} · gün boyu`,pts})}catch(e){}
+ if(w){const sed=pts.filter(p=>p.act===false&&p.hr>=35&&p.hr<=150),use=(sed.length>=20?sed:pts.filter(p=>!p.active&&p.hr>=35&&p.hr<=150)).map(p=>p.hr);
+  if(use.length>=20){const step=Math.max(1,Math.floor(use.length/400));baseSave(RH?.os==='ios'?'apple-hr-rest':'passive-hr-rest',use.filter((_,i)=>i%step===0))}}
+ const today=dayKey(Date.now()),byDay=(T,V)=>{const m=new Map();(T||[]).forEach((t,i)=>{const k=dayKey(t);if(!m.has(k))m.set(k,[]);m.get(k).push(V[i])});return m};
+ const one=m=>{const v=m.has(today)?median(m.get(today)):null,o=[...m].filter(([k])=>k!==today).map(([,a])=>median(a));return{v,typ:o.length>=3?median(o):null}};
+ const td=w?.days.find(x=>x[0]===today);
+ return{at:Date.now(),src:d.source||'',kind:d.hrvKind||'',w,today:td?[td[1],td[2]]:null,rest:one(byDay(d.restT,d.rest)),hrv:one(byDay(d.hrvT,d.hrv))}}
+function passCardRender(){const c=$('#passCard'),P=PASS;if(!c||!P)return;c.hidden=false;
+ const L=P.today?mlLevel(P.today[0]*100):null,lab=P.kind==='sdnn'?'HRV (SDNN)':'HRV (RMSSD)';
+ const cmp=(o,u)=>`<i>${o.typ!=null?`Normalin ${fmt(o.typ,0)} ${u}`:'Normal henüz yok'}</i>`;
+ c.innerHTML=`<div class="ch-h"><h3>Gün boyu</h3><span>${esc(P.src)} · ${tmTR(P.at)}</span></div>
+  ${L?`<p style="margin:8px 0 0">${lvTag(L,20)} <span class="small mute">bugünkü ${P.today[1]} nabız ölçümüne göre</span></p>`:'<p class="small mute" style="margin:8px 0 0">Bugün için henüz nabız verisi yok.</p>'}
+  <div class="kp" style="margin-top:10px"><div><small>Dinlenik nabız</small><b>${fmt(P.rest.v,0)}<u>atım/dk</u></b>${cmp(P.rest,'atım/dk')}</div><div><small>${lab}</small><b>${fmt(P.hrv.v,0)}<u>ms</u></b>${cmp(P.hrv,'ms')}</div></div>
+  <p class="small mute" style="margin:8px 0 0">Saatin gün içinde kendiliğinden ölçtüğü değerler. HRV'yi yalnızca kendi normalinle karşılaştır; Apple SDNN, Health Connect RMSSD verir ve ikisi birbirine çevrilemez.</p>
+  <div class="row2" style="margin-top:10px"><button class="btn" id="pSync">Yenile</button><button class="btn" id="pMore"${P.w?'':' disabled'}>Ayrıntılar</button></div>`;
+ $('#pSync').onclick=()=>passiveSync(true);
+ $('#pMore').onclick=()=>{if(!P.w)return;S.res=null;S.watch=null;renderWatch(P.w,{passive:true});scrollTo(0,0)}}
+function passCardAsk(status){const c=$('#passCard');c.hidden=false;const ios=RH.os==='ios';
+ c.innerHTML=`<h3>Gün boyu nabız ve HRV</h3><p class="small mute" style="margin:4px 0 0">${ios?'Apple Watch gün içinde nabzını ve HRV\'ni kendiliğinden ölçer. İzin verirsen PulseLens bunları Sağlık\'tan okur; her gün EKG çekmeden stres eğilimini görürsün.':'Saatin gün içinde ölçtüğü nabız ve HRV Health Connect\'te toplanır. Galaxy Watch için Samsung Health ayarlarında Health Connect eşitlemesini aç. İzin verirsen her gün EKG çekmeden stres eğilimini görürsün.'}</p>
+  <button class="btn pri" id="pAsk" style="width:100%;margin-top:10px">${status==='update_required'?'Health Connect\'i kur ya da güncelle':'İzin ver'}</button>`;
+ $('#pAsk').onclick=async()=>{try{await RH.api.requestPassive();if(ios)try{ST.set('pulselens.hk','1')}catch(e){}}catch(e){toast(e.message||'İzin alınamadı')}setTimeout(()=>passiveSync(true),400)}}
+async function passiveSync(force){const c=$('#passCard');if(!RH||!c||passBusy)return;passBusy=true;
+ try{let st;try{st=await RH.api.passiveStatus()}catch(e){c.hidden=true;return}
+  if(st.status==='unavailable'){c.hidden=true;return}
+  const ok=RH.os==='ios'?!!ST.get('pulselens.hk'):!!st.granted?.heartRate;
+  if(st.status==='update_required'||!ok){passCardAsk(st.status);return}
+  if(!PASS){try{const o=JSON.parse(ST.get(PKEY));if(o&&o.at)PASS=o}catch(e){}}
+  if(PASS)passCardRender();
+  if(!force&&PASS&&PASS.w&&Date.now()-PASS.at<15*60e3)return;
+  const d=await RH.api.getPassive({since:Date.now()-30*864e5});PASS=passiveDigest(d);
+  if(canStore())try{const{w,...keep}=PASS;ST.set(PKEY,JSON.stringify(keep))}catch(e){}
+  passCardRender()}
+ catch(e){if(!PASS){c.hidden=false;c.innerHTML=`<h3>Gün boyu</h3><p class="small" style="margin:4px 0 0;color:var(--red)">${esc(e.message||String(e))}</p>`}}
+ finally{passBusy=false}}
+
+/* ---------- no-watch path ---------- */
+function renderNoWatch(){const c=$('#noWatch');if(!c)return;const w=profile().watch,show=w==='none'||w==='other';c.hidden=!show;if(!show)return;
+ c.innerHTML=w==='none'?`<h3>Saatin yoksa</h3>
+  <ul class="tips" style="margin-top:10px"><li><i>1</i><span>Hazır örnek ölçümlerle sonuçların nasıl okunduğunu gör.</span></li><li><i>2</i><span>Göğüs bandı (örneğin Polar H10) ya da RR kaydeden bir telefon uygulamasının dosyasını yükle.</span></li><li><i>3</i><span>Gergin hissettiğinde 2 dakikalık nefes egzersizini kullan.</span></li></ul>
+  <div class="row2" style="margin-top:12px"><button class="btn" id="nwDemo">Örnek ölçüm</button><button class="btn" id="nwBreath">Nefes egzersizi</button></div>${RH?'<button class="btn" id="nwFile" style="width:100%;margin-top:10px">Dosya yükle</button>':''}`
+ :`<h3>Başka bir saat ya da bant</h3><p class="small mute" style="margin:4px 0 0">EKG ya da RR (atımlar arası süre) dışa aktaran cihazların dosyasını yükleyebilirsin. Desteklenen biçimler aşağıda.</p>${RH?'<button class="btn" id="nwFile" style="width:100%;margin-top:10px">Dosya yükle</button>':''}`;
+ if($('#nwDemo'))$('#nwDemo').onclick=()=>analyze(synth('rest'));if($('#nwBreath'))$('#nwBreath').onclick=breath;if($('#nwFile'))$('#nwFile').onclick=()=>$('#file').click()}
+
+/* ---------- before measuring: short instructions + optional context tags ---------- */
+function prepOpen(go){if(ST.get('pulselens.prepSkip')){S.prep=null;go();return}const o=$('#prep');S.prep={t:Date.now(),tags:[]};
+ $('#prepBody').innerHTML=prepList();$('#prepTags').innerHTML=tagChips([]);o.classList.add('on');
+ $('#prepTags').onclick=e=>{const b=e.target.closest('[data-tag]');if(!b)return;const k=b.dataset.tag,t=new Set(S.prep.tags);t.has(k)?t.delete(k):t.add(k);S.prep.tags=[...t];b.setAttribute('aria-pressed',t.has(k))};
+ $('#prepGo').onclick=()=>{o.classList.remove('on');S.prep.t=Date.now();go()};
+ $('#prepX').onclick=()=>{o.classList.remove('on');S.prep=null};
+ $('#prepSkip').onclick=()=>{try{ST.set('pulselens.prepSkip','1')}catch(e){}o.classList.remove('on');S.prep.t=Date.now();go()}}
+
 /* ---------- home: measure + last result ---------- */
-async function measure(){go('analiz');scrollTo(0,0);
+async function measure(){go('analiz');scrollTo(0,0);if(RH){prepOpen(measureGo);return}$('#file').click()}
+async function measureGo(){
  if(RH&&RH.os==='android'){if(S.res||S.watch)newAnalysis();try{await RH.api.startWatchMeasurement();toast('Saatte PulseLens EKG açıldı: parmağını üst tuşa koy, 30 sn kıpırdama')}catch(e){toast('Bağlı saat bulunamadı. Saatte PulseLens EKG uygulamasını açıp ölç.')}return}
  if(RH&&RH.os==='ios'){if(S.res||S.watch)newAnalysis();toast('Saatinde EKG uygulamasını aç, 30 sn ölç; sonuç burada görünür');watchRefresh(false);return}
  $('#file').click()}
@@ -941,14 +1095,15 @@ const todayTR=()=>new Date().toLocaleDateString('tr-TR',{weekday:'long',day:'num
 function homeTexts(){$('#hdr').textContent=todayTR();const ios=RH&&RH.os==='ios',and=RH&&RH.os==='android';
  $('#measureLbl').textContent=and?'Saatte ölç':ios?'Saatteki ölçümü getir':'Kendi kaydını yükle';
  $('#measureHint').textContent=and?'Galaxy Watch\'ta PulseLens EKG açılır; parmağını üst tuşa koy, 30 saniye kıpırdama.':ios?'Önce Apple Watch\'ta EKG uygulamasıyla 30 saniye ölç.':'Saatinden aldığın EKG, RR dosyası ya da Apple Sağlık dışa aktarımını seç.';
- $('#demos').hidden=!!RH;
+ $('#demos').hidden=!!RH;renderNoWatch();
  if(!RH){const b=$('#measureBtn');b.classList.remove('pri','bigbtn');b.classList.add('upl');$('#demos').after(b);b.after($('#measureHint'));
   $('#hiSub').textContent='Akıllı saatinin EKG kaydından stres seviyeni ve ne yapabileceğini gör.';
   $('#measureHint').textContent='EKG, RR dosyası ya da Apple Sağlık dışa aktarımı.'}}
 function renderLast(){const c=$('#lastCard');if(!c)return;const h=load().filter(e=>e.score!=null);document.body.classList.toggle('has-last',!!h.length);if(!h.length){c.innerHTML='';return}
- const e=h[0],L=mlLevel(e.score),wk=h.slice(0,7).reverse(),dd=t=>new Date(t).toLocaleDateString('tr-TR',{day:'numeric',month:'short'});
- c.innerHTML=`<div class="card"><div class="last"><span class="badge" style="--bc:var(${L.c})">${e.score}</span><b>Son ölçümün: ${L.t.toLowerCase()}</b><small>${new Date(e.date).toLocaleString('tr-TR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}</small><button class="btn" id="lastOpen" style="grid-row:1/3;grid-column:3;min-height:44px;padding:8px 14px">Aç</button></div>
-  ${wk.length>2?`<div class="spark" aria-label="Son ölçümlerdeki stres">${wk.map(x=>`<span title="${x.score}" style="height:${Math.max(6,x.score)}%;background:color-mix(in srgb,var(${mlLevel(x.score).c}) 55%,var(--card))"></span>`).join('')}</div><div class="spark-l"><span>${dd(wk[0].date)}</span><span>Son ${wk.length} ölçüm</span><span>${dd(wk[wk.length-1].date)}</span></div>`:''}</div>`;
+ const e=h[0],L=mlLevel(e.score),wk=h.slice(0,7).reverse(),ws=weekStats(h),dd=t=>new Date(t).toLocaleDateString('tr-TR',{day:'numeric',month:'short'});
+ c.innerHTML=`<div class="card"><div class="last"><span class="badge" style="--bc:var(${L.c})">${lvIco(L,26)}</span><b>Son ölçümün: ${L.t.toLocaleLowerCase('tr-TR')}</b><small>${new Date(e.date).toLocaleString('tr-TR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}</small><button class="btn" id="lastOpen" style="grid-row:1/3;grid-column:3;min-height:44px;padding:8px 14px">Aç</button></div>
+  ${wk.length>2?`<div class="spark" aria-label="Son ölçümlerdeki stres">${wk.map(x=>`<span title="${x.score}" style="height:${Math.max(6,x.score)}%;background:color-mix(in srgb,var(${mlLevel(x.score).c}) 55%,var(--card))"></span>`).join('')}</div><div class="spark-l"><span>${dd(wk[0].date)}</span><span>Son ${wk.length} ölçüm</span><span>${dd(wk[wk.length-1].date)}</span></div>`:''}
+  ${ws.w.length?`<p class="small mute" style="margin:10px 0 0">Bu hafta: ${ws.cnt.ok} sakin · ${ws.cnt.amber} biraz gergin · ${ws.cnt.red} gergin</p>`:''}</div>`;
  $('#lastOpen').onclick=()=>openHist(e.id)}
 $('#measureBtn').onclick=measure;
 
@@ -982,7 +1137,7 @@ $('#file').onchange=async e=>{const files=[...e.target.files];e.target.value='';
 
 /* ---------- static content ---------- */
 $('#steps').innerHTML=[['Filtre','0,5–40 Hz, 4. derece Butterworth, sıfır fazlı (ileri-geri). Taban kayması ve şebeke gürültüsü bastırılır.'],['R tepesi','Pan-Tompkins: 5–15 Hz bant, türev, kare, 150 ms hareketli entegrasyon, uyarlanır eşik, geri arama ve T dalgası ayırımı.'],['RR temizliği','300–2000 ms dışı ve yerel medyandan %20 fazla sapan aralıklar (ekstra atım, gürültü) çıkarılır.'],['HRV','Zaman (SDNN, RMSSD, pNN50), frekans (4 Hz yeniden örnekleme + Welch, VLF/LF/HF) ve doğrusal olmayan (Poincaré, örnek entropi) ölçütler.'],['Yapay zekâ','60 sn pencerelerde dinlenik nabız, kişisel normalinle karşılaştırılır; 55 kişinin saat verisiyle eğitilmiş model stres olasılığı verir.'],['Kural skoru','Orijinal projenin eşikleriyle 0–100 skor; karşılaştırma için gösterilir.']].map((s,i)=>`<div><b class="n">${i+1}</b><span><b>${s[0]}</b><br><span class="mute small">${s[1]}</span></span></div>`).join('');
-$('#mlBars').innerHTML=[['Kişisel model',ML.ev.pAuc,'--ok'],['Kişi içi sıralama',ML.ev.pWithin,'--ok'],['Genel model',ML.ev.gAuc,'--amber'],['Orijinal kural skoru',ML.ev.rule,'--red']].map(([l,v,c])=>`<div><span class="mute">${l}</span><span class="bar"><span style="width:${(v-.5)/.5*100}%;background:var(${c})"></span></span><b>${fmt(v,2)}</b></div>`).join('')+'<p class="small mute" style="margin:4px 0 0">AUC: 0,50 yazı-tura, 1,00 kusursuz.</p>';
+$('#mlBars').innerHTML=[['Kişisel model',ML.ev.pAuc,'--ok'],['Kişi içi sıralama',ML.ev.pWithin,'--ok'],['Genel model',ML.ev.gAuc,'--amber'],['Orijinal kural skoru',ML.ev.rule,'--mute']].map(([l,v,c])=>`<div><span class="mute">${l}</span><span class="bar"><span style="width:${(v-.5)/.5*100}%;background:var(${c})"></span></span><b>${fmt(v,2)}</b></div>`).join('')+'<p class="small mute" style="margin:4px 0 0">AUC: 0,50 yazı-tura, 1,00 kusursuz.</p>';
 $('#rules').innerHTML=RULES.map(r=>`<tr><td><b>${r.l}</b></td>${r.t.map(t=>`<td>${t}</td>`).join('')}</tr>`).join('');
 $('#gloss').innerHTML=[['SDNN','Normal atımlar arası sürelerin standart sapması; toplam değişkenlik.'],['RMSSD','Ardışık RR farklarının karekök ortalaması; vagal (parasempatik) etkinin en güvenilir kısa süreli göstergesi.'],['pNN50','Ardışık farkı 50 ms\'yi aşan atım çiftlerinin yüzdesi.'],['LF / HF','0,04–0,15 Hz ve 0,15–0,4 Hz bantlarındaki güç oranı; sempatovagal denge için yaygın ama tartışmalı bir gösterge.'],['SD1 / SD2','Poincaré grafiğinde kısa (SD1) ve uzun (SD2) dönem değişkenlik.'],['Örnek entropi','RR dizisinin öngörülemezliği; düşük değer daha düzenli, daha az karmaşık ritim demektir.']].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
 
@@ -1020,10 +1175,10 @@ function aydinlatmaHTML(){return`<p style="margin-top:0"><b>6698 sayılı Kişis
 <h4>Hakların (KVKK m.11)</h4><p>Verilerinin işlenip işlenmediğini öğrenme, bilgi isteme, amacını öğrenme, eksik veya yanlış işlenmişse düzeltilmesini, silinmesini isteme, otomatik analiz sonucuna itiraz etme ve zarara uğrarsan giderilmesini talep etme haklarına sahipsin. Görüntüleme, düzeltme, dışa aktarma ve silme işlemlerini Bilgi › Profilim ve gizlilik bölümünden kendin yapabilirsin; diğer talepler için yukarıdaki iletişim adresine yazabilirsin.</p>`}
 const PF={};
 function onbStep(n){$$('#onb .step').forEach(s=>s.classList.toggle('on',s.dataset.s==n));$$('#onb .dots i').forEach((d,i)=>d.classList.toggle('on',i<n));$('#onb').scrollTop=0}
-function onbOpen(step=1){$('#aydinlatma').innerHTML=aydinlatmaHTML();const p=profile();Object.assign(PF,{sex:p.sex??null,ex:p.ex??null,med:p.med??null});
+function onbOpen(step=1){$('#aydinlatma').innerHTML=aydinlatmaHTML();const p=profile();Object.assign(PF,{sex:p.sex??null,ex:p.ex??null,med:p.med??null,watch:p.watch??null});
  $('#pBy').value=p.by||'';$('#pH').value=p.h||'';$('#pW').value=p.w||'';$$('#onb .seg').forEach(g=>g.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',PF[g.dataset.k]===b.dataset.v)));
  $('#onb').classList.add('on');onbStep(step)}
-function onbClose(){$('#onb').classList.remove('on');if(S.res)renderResult();renderPrivacy()}
+function onbClose(){$('#onb').classList.remove('on');if(S.res)renderResult();renderPrivacy();renderNoWatch()}
 $('#onb').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)onbStep(+g.dataset.go);
  const c=e.target.closest('.seg .chip');if(c){const k=c.parentElement.dataset.k;PF[k]=PF[k]===c.dataset.v?null:c.dataset.v;c.parentElement.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',PF[k]===b.dataset.v))}});
 $('#rz').onchange=e=>{$('#rzOk').disabled=!e.target.checked};
@@ -1032,17 +1187,17 @@ $('#rzNo').onclick=()=>{ST.set('pulselens.consent',JSON.stringify({health:false,
 $('#pSave').onclick=()=>{const by=+$('#pBy').value,h=+$('#pH').value,w=+$('#pW').value,y=new Date().getFullYear();
  if(by&&(by<1920||by>y-13)){toast('Doğum yılını kontrol et (13 yaş ve üstü)');return}
  const p={};if(by)p.by=by;if(PF.sex!=null)p.sex=PF.sex;if(PF.ex)p.ex=PF.ex;if(h>=100&&h<=230)p.h=h;if(w>=30&&w<=250)p.w=w;
- if(PF.med)p.med=PF.med;
+ if(PF.med)p.med=PF.med;if(PF.watch)p.watch=PF.watch;
  if(canStore()){MEMPROF=null;ST.set('pulselens.profile',JSON.stringify(p));toast('Profil kaydedildi')}
  else{MEMPROF=p;toast('Profil yalnızca bu oturumda kullanılacak (kayıtsız mod)')}
  onbClose()};
 $('#pSkip').onclick=onbClose;
 $('#langSw').onclick=()=>setLang(document.documentElement.lang==='en'?'tr':'en');
 function renderPrivacy(){const c=$('#privacy');if(!c)return;const p=profile(),k=consent(),age=ageOf(p),bmi=p.h&&p.w?p.w/((p.h/100)**2):null;
- const SX={f:'Kadın',m:'Erkek','':'Belirtilmedi'},YN={yes:'Evet',no:'Hayır',unk:'Bilmiyorum'};
+ const SX={f:'Kadın',m:'Erkek','':'Belirtilmedi'},YN={yes:'Evet',no:'Hayır',unk:'Bilmiyorum'},WT={apple:'Apple Watch',galaxy:'Galaxy Watch',other:'Başka saat / bant',none:'Saat yok'};
  const CH='<span class="hgo" aria-hidden="true">›</span>';
  c.innerHTML=`<div class="card"><b>Bilgilerim</b>
- <div class="prof" style="margin-top:10px"><span>Yaş</span><b>${age??'—'}</b><span>Cinsiyet</span><b>${p.sex!=null?SX[p.sex]:'—'}</b><span>Düzenli egzersiz</span><b>${p.ex?(p.ex==='yes'?'Haftada 3+ gün':'Daha az'):'—'}</b><span>Kalp ilacı</span><b>${p.med?YN[p.med]:'—'}</b><span>Vücut kitle indeksi</span><b>${bmi?fmt(bmi,1):'—'}</b></div>
+ <div class="prof" style="margin-top:10px"><span>Yaş</span><b>${age??'—'}</b><span>Cinsiyet</span><b>${p.sex!=null?SX[p.sex]:'—'}</b><span>Düzenli egzersiz</span><b>${p.ex?(p.ex==='yes'?'Haftada 3+ gün':'Daha az'):'—'}</b><span>Kalp ilacı</span><b>${p.med?YN[p.med]:'—'}</b><span>Saat</span><b>${p.watch?WT[p.watch]:'—'}</b><span>Vücut kitle indeksi</span><b>${bmi?fmt(bmi,1):'—'}</b></div>
  <button class="btn" id="pvEdit" style="width:100%;margin-top:14px">Profili düzenle</button></div>
  <h3 class="sub">Gizlilik ve verilerim</h3>
  <div class="card hl2 menu">
@@ -1061,8 +1216,8 @@ function renderPrivacy(){const c=$('#privacy');if(!c)return;const p=profile(),k=
 (async()=>{await ST.init();
  try{const f=+ST.get('pulselens.fs');if(f>0){S.fs=f;fsUI()}}catch(e){}
  homeTexts();go('analiz');renderHist();renderPrivacy();if(!consent())onbOpen(1);
- if(RH)setTimeout(()=>watchRefresh(true),300)})();
-window.__pulselens={ST,consent,profile,S,analyze,analyzeHR,synth,parseCSV,parseWFDB,hrv,detectR,bandpass,windowsHR,parseWatchCSV,mlAssess,hrSummary,rrSession};
+ if(RH){setTimeout(()=>watchRefresh(true),300);setTimeout(()=>passiveSync(false),900)}})();
+window.__pulselens={ST,consent,profile,S,analyze,sqiECG,score,confidence,hints,passiveDigest,analyzeHR,synth,parseCSV,parseWFDB,hrv,detectR,bandpass,windowsHR,parseWatchCSV,mlAssess,hrSummary,rrSession};
 }
 </script>
 </body>
