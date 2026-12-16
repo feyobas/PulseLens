@@ -236,6 +236,9 @@ def main():
         print('permissions granted with pm grant instead:', perms)
     pg.connect()
     pg.ev('window.__pulselens.passiveSync(true).then(()=>1)')
+    print('native bridge:', pg.ev("""(async()=>{const C=Capacitor,N='PulseLensHealth';let st=null,d=null,err=null;
+      try{st=await C.nativePromise(N,'passiveStatus',{});d=await C.nativePromise(N,'getPassive',{since:Date.now()-30*864e5})}catch(e){err=String(e.message||e)}
+      return JSON.stringify({st,err,counts:d&&{hr:d.t.length,rest:d.rest.length,hrv:d.hrv.length,kind:d.hrvKind}})})()"""), flush=True)
     filled = pg.wait("(()=>{const P=window.__pulselens.passState();return P&&P.rest&&P.rest.v!=null})()", 40)
     p = json.loads(pg.ev(PASS))
     shot('4-gun-boyu-karti')

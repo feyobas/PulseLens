@@ -121,8 +121,9 @@ MOCK = r"""
     secureWipe: () => { store.data = null; return {} },
     isAvailable: () => ({platform: cfg.os, available: true, ecg: true, heartRate: true}),
     requestAuthorization: () => ({granted: true}),
-    requestPassive: () => { granted = true; return {granted: 3} },
-    passiveStatus: () => cfg.os === 'ios' ? {status: 'available'} : {status: 'available', granted: {heartRate: granted, resting: granted, hrv: granted}},
+    // same shapes as PulseLensHealthPlugin.java / HealthConnectBridge.granted() return on Android
+    requestPassive: () => { granted = true; return {granted: true, count: 3} },
+    passiveStatus: () => cfg.os === 'ios' ? {status: 'available'} : {status: 'available', heartRate: granted, resting: granted, hrv: granted},
     getPassive: () => cfg.passive,
     getHeartRates: () => ({t: cfg.passive.t, hr: cfg.passive.hr, motion: cfg.passive.motion}),
     listEcgs: () => ({ecgs: cfg.ecgs.map(e => e.meta)}),

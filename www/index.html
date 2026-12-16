@@ -1068,7 +1068,7 @@ function passCardAsk(status){const c=$('#passCard');c.hidden=false;const ios=RH.
 async function passiveSync(force){const c=$('#passCard');if(!RH||!c||passBusy)return;passBusy=true;
  try{let st;try{st=await RH.api.passiveStatus()}catch(e){c.hidden=true;return}
   if(st.status==='unavailable'){c.hidden=true;return}
-  const ok=RH.os==='ios'?!!ST.get('pulselens.hk'):!!st.granted?.heartRate;
+  const ok=RH.os==='ios'?!!ST.get('pulselens.hk'):!!(st.heartRate??st.granted?.heartRate);
   if(st.status==='update_required'||!ok){passCardAsk(st.status);return}
   if(!PASS){try{const o=JSON.parse(ST.get(PKEY));if(o&&o.at)PASS=o}catch(e){}}
   if(PASS)passCardRender();
