@@ -49,8 +49,9 @@ public class SimWatchReceiver extends BroadcastReceiver {
                 // --- same as the phone's listener service ---
                 DataMap m = req.getDataMap();
                 if (!req.getUri().getPath().startsWith("/pulselens/ecg")) throw new IllegalStateException("path " + req.getUri());
-                Asset a = m.getAsset("samples");
-                JSONObject meta = EcgStore.fromDataMap(c, m, a.getData());
+                if (m.getAsset("samples") == null) throw new IllegalStateException("no samples asset");
+                // On a real phone the asset bytes come from Wearable.getDataClient().getFdForAsset(); here they are the same bytes.
+                JSONObject meta = EcgStore.fromDataMap(c, m, bytes);
                 PulseLensHealthPlugin.onNewEcg(meta);
                 f.delete();
                 Log.i("PulseLensSim", "SIM_WATCH_OK " + meta);
