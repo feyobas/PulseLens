@@ -16,6 +16,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
+      - name: Stress level scoring (thesis HRV parameters with personal thresholds)
+        run: node tests/unit/hrv_score_test.mjs
       - name: Watch link message format (watch and phone agree)
         run: python3 tests/sim/wear_contract_test.py
       - name: Install headless browser

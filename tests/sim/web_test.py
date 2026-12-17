@@ -42,7 +42,8 @@ def serve():
 RES_JS = """() => { const P = window.__pulselens, r = P && P.S.res, warn = !!document.querySelector('#result .card.warn'),
   err = (document.querySelector('#err') || {}).textContent || '';
   if (r && !r.bad) return {state: 'accepted', fs: r.fs, inv: !!r.inv, hr: r.m.hr, rmssd: r.m.rmssd, q: r.sqi.q,
-     personal: !!(r.ml && r.ml.personal), nHist: r.ml ? r.ml.nHist : null, level: r.ml ? r.ml.score : null};
+     personal: !!(r.ml && r.ml.personal), nHist: r.ml ? r.ml.nHist : null, level: r.fin ? r.fin.score : null,
+     hrModel: r.ml ? r.ml.score : null, hrvScore: r.hv ? r.hv.val : null};
   if (r && r.bad) return {state: 'rejected', why: r.sqi.why, fs: r.fs};
   if (warn) return {state: 'rejected', why: [...document.querySelectorAll('#result .card.warn li')].map(l => l.textContent)};
   if (err) return {state: 'error', err};
@@ -80,7 +81,8 @@ def judge(case, r, prefix):
         return check(name, False, why='no result')
     if e['accept'] is True:
         ok = r['state'] == 'accepted' and e['hr'][0] <= r['hr'] <= e['hr'][1] and r['inv'] == e['inv'] \
-            and abs(r['rmssd'] - e['rmssd']) <= max(4, 0.15 * e['rmssd']) and (r['fs'] in (None, case['fs']))
+            and abs(r['rmssd'] - e['rmssd']) <= max(4, 0.15 * e['rmssd']) and (r['fs'] in (None, case['fs']))\
+            and isinstance(r.get('level'), (int, float)) and 0 <= r['level'] <= 100 and r.get('hrvScore') is not None
         check(name, ok, expect=e, got={k: (round(v, 1) if isinstance(v, float) else v) for k, v in r.items()})
     elif e['accept'] is False:
         check(name, r['state'] == 'rejected', expect='rejected by quality check', got=r)

@@ -265,9 +265,9 @@ details.ex>summary::after{content:"+";margin-left:auto;font-size:24px;color:var(
  <div class="card"><b>AI stress model</b>
   <p class="small mute" style="margin:4px 0 10px">Trained on real wrist data: Stress-Predict (Empatica E4, 34 people: Stroop test, interview) and VitaStress (Corsano CardioWatch, 21 people: cognitive task, public speaking). In total 102,194 heartbeats, 58 hours, 8,395 windows of 60 s. Evaluated with subject-wise cross-validation: the model never saw the person it was tested on.</p>
   <div class="trend" id="mlBars"></div>
-  <p class="small mute" style="margin:10px 0 0">Finding: on wrist data, all 13 HRV measures together carried no more information than the rise of heart rate above your personal normal (AUC 0.756 vs 0.766). So the model was kept simple: how far your resting heart rate is from your personal normal. Sensitivity 67%, specificity 75%.</p></div>
- <div class="card"><b>Classic rule score (0–100)</b>
-  <p class="small mute" style="margin:4px 0 8px">Same thresholds as the rule-based score in the original project. Points are added and capped at 100. 0–30 low, 31–70 moderate, 71+ high.</p>
+  <p class="small mute" style="margin:10px 0 0">Finding: on wrist data, all 13 HRV measures together carried no more information than the rise of heart rate above your personal normal (AUC 0.756 vs 0.766). So the heart rate model was kept simple: how far your resting heart rate is from your personal normal. Sensitivity 67%, specificity 75%. The level on screen combines this heart rate model with the HRV score below; the combined formula has not been validated on this data separately.</p></div>
+ <div class="card"><b>HRV score (0–100)</b>
+  <p class="small mute" style="margin:4px 0 8px">The five measures and weights from the thesis: SDNN 25, RMSSD 25, pNN50 20, LF/HF 20, total power 10. Once you have at least 5 clean readings of a measure, it is scored against your own normal: clearly worse than usual gives high points, clearly better gives low points, in between gives middle points. Until then the fixed thresholds below are used. In recordings under 2 minutes only RMSSD and pNN50 count. The level is a weighted mean of the heart rate model and this score: HRV weighs 50% with personal thresholds and 25% with fixed ones. On its own, the fixed-threshold score could not tell stress apart in watch data from 55 people (AUC 0.50).</p>
   <div class="scroll"><table class="th"><thead><tr><th>Measure</th><th>High points</th><th>Medium</th><th>Low</th></tr></thead><tbody id="rules"></tbody></table></div>
  </div>
  <div class="card"><b>Measures</b><dl class="gl" id="gloss"></dl></div>
@@ -527,7 +527,9 @@ function confidence(r){const m=r.m,why=[];let g=3;
  if(r.len<20){g=1;why.push('very short recording')}else if(r.len<60){g=2;why.push(`${Math.round(r.len)} s recording`)}
  if(m.clean<85){g=1;why.push('noisy signal')}else if(m.clean<95){g=Math.min(g,2);why.push('some noise')}
  if(r.forced)g=1;
- if(!r.ml)g=Math.min(g,2);else if(!r.ml.personal&&!r.ml.demo){g=Math.min(g,2);why.push('still learning your normal')}
+ const dm=!!(r.ml?.demo||r.demo||isDemoName(r.name||''));if(!r.ml)g=Math.min(g,2);
+ if(!dm&&((r.ml&&!r.ml.personal)||(r.hv&&!r.hv.personal))){g=Math.min(g,2);why.push('still learning your normal')}
+ if(r.fin&&r.fin.hr!=null&&r.fin.hrv!=null&&Math.abs(r.fin.hr-r.fin.hrv)>35){g=Math.min(g,2);why.push('heart rate and HRV point different ways')}
  const tg=(r.tags||[]).filter(t=>CONF_TAGS.includes(t));if(tg.length){g=Math.min(g,2);why.push(tg.map(t=>TAGL[t].toLocaleLowerCase('en-US')).join(', '))}
  return{g,t:['','Low','Medium','High'][g],why}}
 const confHTML=r=>{const k=confidence(r);return`Confidence: <b>${k.t}</b>${k.why.length?` <span class="mute">· ${k.why.join(', ')}</span>`:''}`};
@@ -560,6 +562,35 @@ function score(m){const v={sdnn:m.sdnn,rmssd:m.rmssd,pnn50:m.pnn50,lfhf:m.freq?.
   if(sh&&r.k!=='rmssd'&&r.k!=='pnn50'){parts.push({r,x,p:null,short:true});continue}const lvl=r.f(x),p=r.pts[lvl];s+=p;used+=r.max;parts.push({r,x,p,lvl})}
  const val=used?Math.round(Math.min(100,s*100/used)):null;return{val,parts,partial:used<100}}
 const level=v=>v<=30?{t:'Low stress',c:'--ok',d:'HRV measures point to a rested state with clear parasympathetic influence.'}:v<=70?{t:'Moderate stress',c:'--amber',d:'Mixed picture: some measures show low variability, others a balanced autonomic state.'}:{t:'High stress',c:'--red',d:'Beat-to-beat variability is low and sympathetic influence appears dominant.'};
+
+/* ---------- HRV score: the thesis parameters and weights, scored against the user's own normal ---------- */
+// After HV.min clean measurements a parameter is scored against the person's own past values
+// (log scale, median and robust spread): clearly worse than usual (z >= 1) -> top points, clearly better (z <= -1) -> lowest, else middle.
+// Until then the thesis' fixed thresholds (RULES) are used. Records under 2 min use RMSSD and pNN50 only.
+const HV={dir:{sdnn:-1,rmssd:-1,pnn50:-1,lfhf:1,total:-1},off:{sdnn:1,rmssd:1,pnn50:1,lfhf:.01,total:10},flo:{sdnn:.2,rmssd:.2,pnn50:.3,lfhf:.3,total:.3},min:5,z:1};
+const hvT=(k,v)=>Math.log(v+HV.off[k]);
+function hrvBaseline(hist,ex){const B={},out={};for(const r of RULES)B[r.k]=[];ex=ex||{};
+ for(const e of hist||[]){if(!e||e.kind==='watch'||isDemoName(e.name||'')||e.lowq||confounded(e.tags))continue;
+  if((ex.hid!=null&&e.id===ex.hid)||(ex.date!=null&&e.id===ex.date)||(ex.rid!=null&&e.rid===ex.rid))continue;
+  for(const r of RULES){const v=e[r.k];if(v==null||!isFinite(v)||v<0)continue;if(r.k!=='rmssd'&&r.k!=='pnn50'&&!(e.dur>=120))continue;B[r.k].push(hvT(r.k,v))}}
+ for(const k in B){const a=B[k];if(a.length<HV.min){out[k]={n:a.length};continue}
+  const med=median(a),mad=median(a.map(v=>Math.abs(v-med)));out[k]={n:a.length,med,sd:Math.max(HV.flo[k],1.4826*mad),typ:Math.exp(med)-HV.off[k]}}
+ return out}
+function hrvScore(m,base,demo){const v={sdnn:m.sdnn,rmssd:m.rmssd,pnn50:m.pnn50,lfhf:m.freq?.lfhf,total:m.freq?.total},sh=m.dur<120,parts=[];let s=0,lo=0,hi=0,nP=0;
+ for(const r of RULES){const x=v[r.k],b=demo||!base?null:base[r.k];
+  if(x==null||!isFinite(x)){parts.push({r,x:null,p:null,n:b?b.n:0});continue}
+  if(sh&&r.k!=='rmssd'&&r.k!=='pnn50'){parts.push({r,x,p:null,short:true,n:b?b.n:0});continue}
+  let lvl,z=null,per=false;if(b&&b.med!=null){z=HV.dir[r.k]*(hvT(r.k,x)-b.med)/b.sd;lvl=z>=HV.z?0:z<=-HV.z?2:1;per=true;nP++}else lvl=r.f(x);
+  const p=r.pts[lvl];s+=p;lo+=Math.min(...r.pts);hi+=r.max;parts.push({r,x,p,lvl,z,per,typ:b?b.typ:null,n:b?b.n:0})}
+ const used=parts.filter(q=>q.p!=null).length;if(!used)return null;
+ return{val:Math.round((s-lo)/(hi-lo)*100),parts,used,nP,personal:nP*2>=used}}
+// level = weighted mean of the heart-rate model and the HRV score; HRV weighs 50% with personal thresholds, 25% with fixed ones
+function combine(ml,hv,sc){const hr=ml?ml.score:null,h=hv?hv.val:null;
+ if(hr==null&&h==null)return{score:sc?sc.val:null,hr,hrv:h,w:0};if(hr==null)return{score:h,hr,hrv:h,w:1};if(h==null)return{score:hr,hr,hrv:h,w:0};
+ const w=.25+.25*hv.nP/hv.used;return{score:Math.round((1-w)*hr+w*h),hr,hrv:h,w}}
+function assess(r,hist){const demo=!!(r.demo||r.ml?.demo||isDemoName(r.name||''));
+ r.hv=hrvScore(r.m,demo?null:hrvBaseline(hist||load(),{hid:r.hid,date:r.date,rid:r.id}),demo);r.fin=combine(r.ml,r.hv,r.sc);return r}
+const finScore=r=>r.fin?r.fin.score:r.ml?r.ml.score:r.sc.val;
 
 /* ---------- file parsing ---------- */
 function parseCSV(text){
@@ -673,7 +704,7 @@ async function analyze(rec,lead=0){
   const sqi=sqiECG(y,R,fs,rr),m=hrv(rr,te);if(m.err){if(!sqi.ok&&!rec.demo){busy(false);renderBad(sqi,null);return}throw Error(m.err)}
   const tags=rec.tags||takeTags(),keep=!rec.demo&&sqi.ok&&!confounded(tags);
   const sc=score(m),id=`${rec.name}|${rec.leads[lead].name}|${raw.length}`,ml=mlAssess(rr,te,null,id,keep,rec.demo);
-  S.watch=null;S.rec=rec;S.lead=lead;rec.tags=tags;S.res={id,name:rec.name,fs,y,R,inv,rr,te,m,sc,ml,sqi,tags,bad:!sqi.ok,demo:rec.demo,lead:rec.leads[lead].name,date:Date.now(),len:raw.length/fs};
+  S.watch=null;S.rec=rec;S.lead=lead;rec.tags=tags;S.res={id,name:rec.name,fs,y,R,inv,rr,te,m,sc,ml,sqi,tags,bad:!sqi.ok,demo:rec.demo,lead:rec.leads[lead].name,date:Date.now(),len:raw.length/fs};assess(S.res);
   S.t0=0;S.win=10;S.yr=null;
   if(!S.res.bad)saveHist();renderResult();busy(false);
  }catch(e){busy(false);showErr(e.message||String(e));if(!S.res)$('#empty').hidden=false}
@@ -683,12 +714,12 @@ async function analyzeRR(d){showErr('');busy(true,'Processing RR intervals…');
   const m=hrv(d.rr,d.te,d.cg);if(m.err)throw Error(m.err);
   const sqi=m.clean<70?{ok:false,q:Math.round(m.clean),why:['Most beats are irregular or noisy']}:{ok:true,q:Math.round(m.clean),why:[]},tags=takeTags();
   const id=`${d.name}|RR|${d.rr.length}`,ml=mlAssess(d.rr,d.te,d.cg,id,sqi.ok&&!confounded(tags));
-  S.watch=null;S.rec=null;S.res={id,name:d.name,fs:null,y:null,R:null,rr:d.rr,te:d.te,cg:d.cg,m,sc:score(m),ml,sqi,tags,bad:!sqi.ok,lead:'RR',src:'rr',date:Date.now(),len:d.te[d.te.length-1]-d.te[0]+d.rr[0]/1000};
+  S.watch=null;S.rec=null;S.res={id,name:d.name,fs:null,y:null,R:null,rr:d.rr,te:d.te,cg:d.cg,m,sc:score(m),ml,sqi,tags,bad:!sqi.ok,lead:'RR',src:'rr',date:Date.now(),len:d.te[d.te.length-1]-d.te[0]+d.rr[0]/1000};assess(S.res);
   if(!S.res.bad)saveHist();renderResult();busy(false)}catch(e){busy(false);showErr(e.message||String(e))}}
 async function analyzeHR(d){showErr('');busy(true,'Processing heart-rate data…');await tick();
  try{const w=hrSummary(d);S.res=null;S.watch=w;const h=load();h.unshift(w);while(h.length>60)h.pop();save(h);renderHist();renderWatch(w);busy(false)}catch(e){busy(false);showErr(e.message||String(e))}}
 function saveHist(){const r=S.res,m=r.m,h=load();
- const e={id:r.date,rid:r.id,ml:r.ml?r.ml.score:null,mlp:r.ml?.personal||false,rule:r.sc.val,src:r.src||'ecg',cg:r.cg?r.cg.map(b=>b?1:0).join(''):null,name:r.name,date:r.date,lead:r.lead,fs:r.fs,dur:r.len,score:r.ml?r.ml.score:r.sc.val,partial:r.sc.partial,hr:m.hr,sdnn:m.sdnn,rmssd:m.rmssd,pnn50:m.pnn50,lfhf:m.freq?.lfhf??null,total:m.freq?.total??null,sd1:m.sd1,sd2:m.sd2,sampen:m.sampen,clean:m.clean,tags:r.tags||[],lowq:r.forced?1:0,rr:r.rr.map(v=>Math.round(v*10)/10),te:r.te.map(v=>Math.round(v*1000)/1000)};
+ const e={id:r.date,rid:r.id,ml:r.ml?r.ml.score:null,mlp:r.ml?.personal||false,rule:r.sc.val,hrvi:r.hv?r.hv.val:null,hrvp:r.hv?.personal||false,src:r.src||'ecg',cg:r.cg?r.cg.map(b=>b?1:0).join(''):null,name:r.name,date:r.date,lead:r.lead,fs:r.fs,dur:r.len,score:finScore(r),partial:r.sc.partial,hr:m.hr,sdnn:m.sdnn,rmssd:m.rmssd,pnn50:m.pnn50,lfhf:m.freq?.lfhf??null,total:m.freq?.total??null,sd1:m.sd1,sd2:m.sd2,sampen:m.sampen,clean:m.clean,tags:r.tags||[],lowq:r.forced?1:0,rr:r.rr.map(v=>Math.round(v*10)/10),te:r.te.map(v=>Math.round(v*1000)/1000)};
  const i=h.findIndex(x=>x.name===e.name&&x.lead===e.lead&&Math.abs(x.dur-e.dur)<.01&&x.score===e.score);if(i>=0)h.splice(i,1);
  h.unshift(e);while(h.length>60)h.pop();
  if(canStore()&&!save(h)){e.rr=[];e.te=[];h[0]=e;save(h)}renderHist()}
@@ -696,7 +727,7 @@ function openHist(id){const e=load().find(x=>x.id===id);if(!e)return;
  if(e.kind==='watch'){S.res=null;S.watch=e;renderWatch(e);go('analiz');scrollTo(0,0);return}
  if(!e.rr||!e.rr.length){toast('RR data was not stored for this record.');return}
  const cg=e.cg?[...e.cg].map(c=>c==='1'):null,m=hrv(e.rr,e.te,cg);if(m.err){toast(m.err);return}
- S.watch=null;S.rec=null;S.res={id:e.rid,name:e.name,fs:e.fs,y:null,R:null,rr:e.rr,te:e.te,cg,m,sc:score(m),ml:mlAssess(e.rr,e.te,cg,e.rid,false,isDemoName(e.name||'')),src:e.src,lead:e.lead,date:e.date,len:e.dur,tags:e.tags||[],forced:!!e.lowq,fromHist:true,hid:e.id};renderResult();go('analiz');scrollTo(0,0)}
+ S.watch=null;S.rec=null;S.res={id:e.rid,name:e.name,fs:e.fs,y:null,R:null,rr:e.rr,te:e.te,cg,m,sc:score(m),ml:mlAssess(e.rr,e.te,cg,e.rid,false,isDemoName(e.name||'')),src:e.src,lead:e.lead,date:e.date,len:e.dur,tags:e.tags||[],forced:!!e.lowq,fromHist:true,hid:e.id};assess(S.res);renderResult();go('analiz');scrollTo(0,0)}
 
 /* ---------- render result ---------- */
 function gaugeSVG(v,col,t1=.35,t2=.6){const a=v==null?0:v/100,ang=Math.PI*(1-a),cx=160,cy=150,r=120,x=cx+r*Math.cos(ang),y=cy-r*Math.sin(ang);
@@ -715,8 +746,14 @@ function renderBad(sqi,show){$('#empty').hidden=true;const el=$('#result');el.hi
   <div class="card"><b>When you measure again</b>${prepList()}</div>
   <div class="row2">${show?'<button class="btn" id="badShow">Show the result anyway</button>':'<span></span>'}<button class="btn pri" id="badAgain">Measure again</button></div>`;
  if(show)$('#badShow').onclick=show;$('#badAgain').onclick=()=>{newAnalysis();measure()};$('#hdr').textContent=todayTR()}
+const hvWord=p=>p.lvl===1?'Close to your normal':(p.lvl===0)===(HV.dir[p.r.k]<0)?'Lower than your normal':'Higher than your normal';
+function hvPush(r){const up=[],dn=[],ml=r.ml;
+ if(ml&&ml.personal&&!ml.demo){const d=ml.hr-ml.base;if(d>=5)up.push(`heart rate (+${fmt(d,0)} vs your normal)`);else if(d<=-5)dn.push(`heart rate (${fmt(d,0)} vs your normal)`)}
+ for(const p of r.hv?r.hv.parts:[]){if(p.p==null||p.lvl===1)continue;(p.lvl===0?up:dn).push(`${p.r.l} (${p.per?hvWord(p).toLocaleLowerCase('en-US'):p.lvl===0?'worse than the fixed threshold':'better than the fixed threshold'})`)}
+ if(!up.length&&!dn.length)return'<p class="small mute" style="margin:6px 0 0">No measure stood out clearly from your normal.</p>';
+ return`<p class="small" style="margin:6px 0 0">${up.length?`<b>Raised the level:</b> ${up.join(', ')}.`:''}${up.length&&dn.length?' ':''}${dn.length?`<b>Lowered it:</b> ${dn.join(', ')}.`:''}</p>`}
 function renderResult(){
- const r=S.res,m=r.m,sc=r.sc,lv=level(sc.val??0),f=m.freq,ml=r.ml;
+ const r=S.res,m=r.m,sc=r.sc,f=m.freq,ml=r.ml,hv=r.hv,fin=r.fin||combine(ml,hv,sc);
  $('#empty').hidden=true;const el=$('#result');el.hidden=false;document.body.classList.add('res-on');
  if(r.bad){renderBad(r.sqi,()=>{r.bad=false;r.forced=true;saveHist();renderResult();scrollTo(0,0)});return}
  const leadSel=S.rec&&S.rec.leads.length>1?`<select id="leadSel" aria-label="Lead">${S.rec.leads.map((l,i)=>`<option value="${i}" ${i===S.lead?'selected':''}>${esc(l.name)}</option>`).join('')}</select>`:'';
@@ -736,10 +773,10 @@ function renderResult(){
   <span class="mute">${fmt(mins,1)} min · ${r.fs?fmt(r.fs,0)+' Hz':'RR / IBI data'} · ${m.beats} beats · ${fmt(m.clean,0)}% clean</span>${leadSel}</div>
  ${plainHTML(r)}
  <details class="ex" id="expert"><summary>Expert view</summary><div style="margin-top:8px">
- <div class="card small"><b>Stress probability: ${ml?ml.score:sc.val}%</b><br><span class="mute">The number behind the level on the main screen (0 calm, 100 very tense). Calm 0–35, a bit tense 36–60, tense 61–100.</span></div>
- ${r.len<240?`<div class="card warn small">Reference values for heart rate variability come from 5-minute recordings. This recording is ${Math.round(r.len)} s long, so SDNN and the frequency measures cannot be compared with them directly and were left out of the rule score. In short recordings RMSSD is the most reliable measure.</div>`:''}
+ <div class="card small"><b>Stress level: ${fin.score}/100</b><br><span class="mute">The number behind the level on the main screen (0 calm, 100 very tense). Calm 0–35, a bit tense 36–60, tense 61–100.${fin.hr!=null&&fin.hrv!=null?` Heart rate model ${fin.hr}% (weight ${Math.round((1-fin.w)*100)}%) and HRV score ${fin.hrv} (weight ${Math.round(fin.w*100)}%) were combined.`:fin.hrv!=null?` Only the HRV score was used (the recording was too short for the heart rate model).`:''}</span></div>
+ ${r.len<240?`<div class="card warn small">Reference values for heart rate variability come from 5-minute recordings. This recording is ${Math.round(r.len)} s long, so SDNN and the frequency measures cannot be compared with them directly${r.len<120?' and were left out of the HRV score':''}. In short recordings RMSSD is the most reliable measure.</div>`:''}
  ${f&&f.short?`<div class="card warn small">Recording shorter than 2 minutes; LF/HF and total power are less reliable. At least 2–5 min is recommended for frequency analysis.</div>`:''}
- ${!f?`<div class="card warn small">${m.dur<60?'Because the recording is shorter than 60 seconds,':`The data has gaps (coverage ${fmt(m.cover*100,0)}%);`} frequency measures were not computed; the rule score was rescaled with the available measures.</div>`:''}
+ ${!f?`<div class="card warn small">${m.dur<60?'Because the recording is shorter than 60 seconds,':`The data has gaps (coverage ${fmt(m.cover*100,0)}%);`} frequency measures were not computed; the HRV score uses the available measures.</div>`:''}
  ${m.clean<85?`<div class="card warn small">${fmt(100-m.clean,0)}% of beats were excluded as suspected noise or extra beats. Interpret the results with care.</div>`:''}
  ${ml?`<div class="card small"><b>AI model</b><br><span class="mute">${ml.personal?`${ml.demo?`Sample mode · sample heart rate ${fmt(ml.base,0)} bpm`:`Personal mode · normal heart rate ${fmt(ml.base,0)} bpm`} · this recording ${fmt(ml.hr,0)}`:'General mode (no personal normal yet)'} · ${ml.W.length} windows · stressed windows ${fmt(ml.frac*100,0)}% · probability ${ml.score}%. Model performance: personal AUC ${fmt(ML.ev.pAuc,2)}, general ${fmt(ML.ev.gAuc,2)}.</span></div>`:''}
  <div class="kp">${K.map(k=>`<div><small>${k[0]}</small><b>${k[1]}<u>${k[2]}</u></b><i>${k[3]}</i></div>`).join('')}</div>
@@ -747,11 +784,12 @@ function renderResult(){
  <div class="card" style="padding:10px"><canvas class="strip" id="strip"></canvas>
   <div class="ctrl" id="winBtns">${[5,10,30,0].map(w=>`<button class="chip" data-w="${w}" aria-pressed="${w===S.win}">${w?w+' s':'All'}</button>`).join('')}</div>
   <div class="ctrl"><input type="range" id="pos" min="0" max="1000" value="0" aria-label="Position"><span class="small mute" id="posT"></span></div></div>`:`<div class="card small mute">${r.src==='rr'?'Smartwatch / RR data: no ECG strip; tachogram, Poincaré and histogram are in Charts.':'Opened from history: the raw ECG is not stored, so there is no strip; charts are drawn from the RR data.'}</div>`}
- <h2 class="sec">${ml?`Classic HRV rule score: ${sc.val}/100`:`Why is the score ${sc.val}?`}</h2>${ml?`<p class="small mute" style="margin:0">Thresholds from the original project. On real watch data from 55 people it could not tell stress apart (AUC ${fmt(ML.ev.rule,2)}, coin-flip level); shown for information only.</p>`:''}
- <div class="card why">${sc.parts.map(p=>`<div><span><b style="text-align:left">${p.r.l}</b><br><span class="small mute">${p.x==null?'—':fmt(p.x,p.r.k==='lfhf'?2:p.r.k==='total'?0:1)+' '+p.r.u}</span></span>
+ ${hv?`<h2 class="sec">HRV score: ${hv.val}/100</h2><p class="small mute" style="margin:0">The five measures and weights from the thesis (25/25/20/20/10). ${hv.nP===hv.used?`Every measure was scored against your own normal.`:hv.nP?`${hv.nP} measures were scored against your own normal and ${hv.used-hv.nP} against the thesis' fixed thresholds.`:`Scored with the thesis' fixed thresholds; after at least ${HV.min} clean readings it is scored against your own normal.`}</p>
+ ${hvPush(r)}
+ <div class="card why">${hv.parts.map(p=>`<div><span><b style="text-align:left">${p.r.l}</b><br><span class="small mute">${p.x==null?'—':fmt(p.x,p.r.k==='lfhf'?2:p.r.k==='total'?0:1)+' '+p.r.u}</span></span>
    <span class="bar"><span style="width:${p.p==null?0:p.p/p.r.max*100}%;${p.lvl===0?'':p.lvl===1?'background:var(--amber)':'background:var(--ok)'}"></span></span><b>${p.p??'—'}/${p.r.max}</b>
-   <em>${p.x==null?'Not computed for short or gapped recordings':p.short?'Not reliable in a short recording; not scored':p.r.why[p.lvl]}</em></div>`).join('')}
-  ${sc.partial?'<p class="small mute" style="margin:8px 0 0">Total rescaled to 100 because some measures are missing.</p>':''}</div>
+   <em>${p.x==null?'Not computed for short or gapped recordings':p.short?'Not reliable in a short recording; not scored':p.per?`${hvWord(p)} · your normal ${fmt(p.typ,p.r.k==='lfhf'?2:p.r.k==='total'?0:1)} ${p.r.u} (${p.n} readings)`:`${p.r.why[p.lvl]} · fixed threshold${HV.min-p.n>0?`, ${HV.min-p.n} more readings for a personal threshold`:''}`}</em></div>`).join('')}
+  <p class="small mute" style="margin:8px 0 0">Rule score with the thesis' fixed thresholds: ${sc.val??'—'}/100.</p></div>`:''}
  <div class="row2"><button class="btn" id="cpRR">Copy RR data</button><button class="btn" id="toG">Go to charts</button></div></div></details>
  <div class="row2"><button class="btn" id="cpRep">Share result</button><button class="btn pri" id="newA">New measurement</button></div>
  ${r.fromHist?'<button class="btn txtbtn" id="delRec">Delete this measurement from history</button>':''}`;
@@ -802,7 +840,7 @@ const lvOfC=c=>c==='--ok'?LV.ok:c==='--amber'?LV.amber:LV.red;
 const tagChips=sel=>TAGS.map(([k,l])=>`<button class="chip sm" data-tag="${k}" aria-pressed="${(sel||[]).includes(k)}">${l}</button>`).join('');
 const PREP_STEPS=['Sit down and rest your arm on a table or your knee.','Do not talk or move; stay still until the measurement ends.','Wear the watch snugly and rest your finger lightly on the button. The right wrist is fine too; an inverted signal is corrected automatically.'];
 const prepList=()=>`<ul class="tips" style="margin-top:10px">${PREP_STEPS.map((x,i)=>`<li><i>${i+1}</i><span>${x}</span></li>`).join('')}</ul>`;
-function plainHTML(r){const PR=profile(),m=r.m,ml=r.ml,score=ml?ml.score:r.sc.val,c=(ml?mlLevel(score):level(score)).c;
+function plainHTML(r){const PR=profile(),m=r.m,ml=r.ml,score=finScore(r),c=mlLevel(score).c;
  const H={'--ok':['You look relaxed','Your heart is beating in a resting pattern; your body is calm.'],'--amber':['A little tense','Your body is slightly on alert. A short break could help.'],'--red':['Strong signs of stress','Your heart has sped up and its beats have become uniform; your body may be in “alarm” mode.']}[c];
  const hr=m.hr,d=ml&&ml.personal?ml.hr-ml.base:null;
 let hrS=hr<50?['Slow','--amber','Below 60 at rest can be normal in athletes. See a doctor if you feel dizzy or weak.']:hr<=100?['In normal range','--ok','60–100 bpm at rest is considered normal.']:['Fast','--amber','Above 100 at rest; could be recent activity, coffee or stress.'];
@@ -838,7 +876,7 @@ let hrS=hr<50?['Slow','--amber','Below 60 at rest can be normal in athletes. See
   <h3>What does this result mean?</h3>
   <p style="margin-top:0">Your heart beats like a musician, not a metronome: the time between two beats keeps changing a little. The more of this flexibility, the more relaxed your body is.</p>
   <p><b>Example:</b> at rest the time between beats moves around like 0.82 – 0.90 – 0.79 seconds. Under stress it becomes uniform, like 0.70 – 0.70 – 0.71, and heart rate rises.${ex.length>2?` In your recording: <b>${ex.join(' – ')}</b> seconds.`:''}</p>
-  <p style="margin-bottom:0">PulseLens measures your heart rate and this flexibility, and compares them with <b>your own normal</b> using a model trained on smartwatch data from 55 people. Change over days matters more than any single reading.</p></div></details>`}
+  <p style="margin-bottom:0">PulseLens gets the level from two things: your <b>heart rate</b> (a model trained on smartwatch data from 55 people) and this <b>flexibility</b> (SDNN, RMSSD, pNN50, LF/HF, total power). It compares both with <b>your own normal</b>. Change over days matters more than any single reading.</p></div></details>`}
 function breath(){const o=$('#breath'),c=$('#bc'),t=$('#bt');o.classList.add('on');let n=0,stop=false;const end=Date.now()+120000;
  const step=()=>{if(stop)return;if(Date.now()>=end){t.textContent='Done ✓';c.style.transform='scale(.55)';$('#bs').textContent='Now measure again to see the difference.';return}
   const inh=n%2===0;t.textContent=inh?'Breathe in':'Breathe out';c.style.transitionDuration=inh?'4s':'6s';c.style.transform=inh?'scale(1)':'scale(.55)';n++;o._t=setTimeout(step,inh?4000:6000)};
@@ -875,12 +913,12 @@ function renderWatch(w,o={}){
  $('#cpW').onclick=()=>copy('date,stress_probability,readings\n'+w.days.map(([k,p,n])=>`${k},${p.toFixed(3)},${n}`).join('\n'),'Daily data');
  $('#newA').onclick=newAnalysis;if($('#goBreath'))$('#goBreath').onclick=breath;drawCharts()}
 function newAnalysis(){document.body.classList.remove('res-on');S.res=null;S.watch=null;$('#result').hidden=true;$('#empty').hidden=false;$('#hdr').textContent=todayTR();scrollTo(0,0);heroStart()}
-function report(){const r=S.res,m=r.m,f=m.freq,lv=level(r.sc.val),sc0=r.ml?r.ml.score:r.sc.val;return[
- 'PulseLens · measurement result',`Stress level: ${sc0}/100 · ${(r.ml?mlLevel(sc0):lv).t}`,`Heart rate: ${fmt(m.hr,0)} bpm · Recovery: ${m.rmssd<20?'low':m.rmssd<40?'moderate':'good'}`,'','— Technical details —',`Recording: ${r.name} (${r.lead})`,`Date: ${new Date(r.date).toLocaleString('en-US')}`,`Duration: ${fmt(r.len/60,1)} min · ${fmt(r.fs,0)} Hz · ${m.beats} beats · ${fmt(m.clean,0)}% clean`,'',
- ...(r.ml?[`AI stress probability: ${r.ml.score}% · ${mlLevel(r.ml.score).t} (${r.ml.personal?`personal mode, normal heart rate ${fmt(r.ml.base,0)}`:'general mode'})`]:[]),`Rule score: ${r.sc.val}/100 · ${lv.t}`,`Mean heart rate: ${fmt(m.hr,0)} bpm`,`SDNN: ${fmt(m.sdnn)} ms`,`RMSSD: ${fmt(m.rmssd)} ms`,`pNN50: ${fmt(m.pnn50)}%`,
+function report(){const r=S.res,m=r.m,f=m.freq,lv=level(r.sc.val),sc0=finScore(r);return[
+ 'PulseLens · measurement result',`Stress level: ${sc0}/100 · ${mlLevel(sc0).t} (heart rate and HRV)`,`Heart rate: ${fmt(m.hr,0)} bpm · Recovery: ${m.rmssd<20?'low':m.rmssd<40?'moderate':'good'}`,'','— Technical details —',`Recording: ${r.name} (${r.lead})`,`Date: ${new Date(r.date).toLocaleString('en-US')}`,`Duration: ${fmt(r.len/60,1)} min · ${fmt(r.fs,0)} Hz · ${m.beats} beats · ${fmt(m.clean,0)}% clean`,'',
+ ...(r.ml?[`AI stress probability: ${r.ml.score}% · ${mlLevel(r.ml.score).t} (${r.ml.personal?`personal mode, normal heart rate ${fmt(r.ml.base,0)}`:'general mode'})`]:[]),...(r.hv?[`HRV score: ${r.hv.val}/100 (${r.hv.nP?`${r.hv.nP}/${r.hv.used} measures with personal thresholds`:'fixed thresholds'})`]:[]),`Rule score (fixed thresholds): ${r.sc.val}/100 · ${lv.t}`,`Mean heart rate: ${fmt(m.hr,0)} bpm`,`SDNN: ${fmt(m.sdnn)} ms`,`RMSSD: ${fmt(m.rmssd)} ms`,`pNN50: ${fmt(m.pnn50)}%`,
  `LF/HF: ${f?fmt(f.lfhf,2):'—'}`,`Total power: ${f?fmt(f.total,0):'—'} ms² (VLF ${f?fmt(f.vlf,0):'—'}, LF ${f?fmt(f.lf,0):'—'}, HF ${f?fmt(f.hf,0):'—'})`,
  `SD1/SD2: ${fmt(m.sd1)} / ${fmt(m.sd2)} ms`,`Sample entropy: ${fmt(m.sampen,2)}`,'',
- 'Score breakdown:',...r.sc.parts.map(p=>`- ${p.r.l}: ${p.p??'—'}/${p.r.max}`),'','PulseLens is a wellness and stress-awareness tool; it is not a medical device and does not diagnose.'].join('\n')}
+ 'HRV score breakdown:',...(r.hv||r.sc).parts.map(p=>`- ${p.r.l}: ${p.p??'—'}/${p.r.max}${p.per?' (personal threshold)':''}`),'','PulseLens is a wellness and stress-awareness tool; it is not a medical device and does not diagnose.'].join('\n')}
 
 /* ---------- canvas helpers ---------- */
 function cv(el){const b=el.getBoundingClientRect(),d=devicePixelRatio||1;el.width=Math.max(1,Math.round(b.width*d));el.height=Math.max(1,Math.round(b.height*d));const g=el.getContext('2d');g.setTransform(d,0,0,d,0,0);return[g,b.width,b.height]}
@@ -1147,7 +1185,7 @@ $('#file').onchange=async e=>{const files=[...e.target.files];e.target.value='';
   await analyze(rec,lead)}catch(err){busy(false);showErr(err.message||String(err))}};
 
 /* ---------- static content ---------- */
-$('#steps').innerHTML=[['Filter','0.5–40 Hz, 4th-order Butterworth, zero-phase (forward-backward). Removes baseline wander and mains noise.'],['R peaks','Pan-Tompkins: 5–15 Hz band, derivative, squaring, 150 ms moving integration, adaptive threshold, search-back and T-wave discrimination.'],['RR cleaning','Intervals outside 300–2000 ms or more than 20% from the local median (extra beats, noise) are removed.'],['HRV','Time-domain (SDNN, RMSSD, pNN50), frequency-domain (4 Hz resampling + Welch, VLF/LF/HF) and non-linear (Poincaré, sample entropy) measures.'],['AI','Resting heart rate in 60 s windows is compared with your personal normal; a model trained on watch data from 55 people gives a stress probability.'],['Rule score','0–100 score with the original project thresholds; shown for comparison.']].map((s,i)=>`<div><b class="n">${i+1}</b><span><b>${s[0]}</b><br><span class="mute small">${s[1]}</span></span></div>`).join('');
+$('#steps').innerHTML=[['Filter','0.5–40 Hz, 4th-order Butterworth, zero-phase (forward-backward). Removes baseline wander and mains noise.'],['R peaks','Pan-Tompkins: 5–15 Hz band, derivative, squaring, 150 ms moving integration, adaptive threshold, search-back and T-wave discrimination.'],['RR cleaning','Intervals outside 300–2000 ms or more than 20% from the local median (extra beats, noise) are removed.'],['HRV','Time-domain (SDNN, RMSSD, pNN50), frequency-domain (4 Hz resampling + Welch, VLF/LF/HF) and non-linear (Poincaré, sample entropy) measures.'],['Heart rate model','Resting heart rate in 60 s windows is compared with your personal normal; a model trained on watch data from 55 people gives a stress probability.'],['HRV score','The five thesis measures (SDNN, RMSSD, pNN50, LF/HF, total power) are scored against your own normal; the level is computed together with the heart rate model.']].map((s,i)=>`<div><b class="n">${i+1}</b><span><b>${s[0]}</b><br><span class="mute small">${s[1]}</span></span></div>`).join('');
 $('#mlBars').innerHTML=[['Personal model',ML.ev.pAuc,'--ok'],['Within-person ranking',ML.ev.pWithin,'--ok'],['General model',ML.ev.gAuc,'--amber'],['Original rule score',ML.ev.rule,'--mute']].map(([l,v,c])=>`<div><span class="mute">${l}</span><span class="bar"><span style="width:${(v-.5)/.5*100}%;background:var(${c})"></span></span><b>${fmt(v,2)}</b></div>`).join('')+'<p class="small mute" style="margin:4px 0 0">AUC: 0.50 is a coin flip, 1.00 is perfect.</p>';
 $('#rules').innerHTML=RULES.map(r=>`<tr><td><b>${r.l}</b></td>${r.t.map(t=>`<td>${t}</td>`).join('')}</tr>`).join('');
 $('#gloss').innerHTML=[['SDNN','Standard deviation of normal beat-to-beat intervals; overall variability.'],['RMSSD','Root mean square of successive RR differences; the most reliable short-term marker of vagal (parasympathetic) activity.'],['pNN50','Percentage of successive beat pairs differing by more than 50 ms.'],['LF / HF','Ratio of power in the 0.04–0.15 Hz and 0.15–0.4 Hz bands; a common but debated marker of sympathovagal balance.'],['SD1 / SD2','Short-term (SD1) and long-term (SD2) variability on the Poincaré plot.'],['Sample entropy','Unpredictability of the RR series; a lower value means a more regular, less complex rhythm.']].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
@@ -1228,7 +1266,7 @@ function renderPrivacy(){const c=$('#privacy');if(!c)return;const p=profile(),k=
  try{const f=+ST.get('pulselens.fs');if(f>0){S.fs=f;fsUI()}}catch(e){}
  homeTexts();go('analiz');renderHist();renderPrivacy();if(!consent())onbOpen(1);
  if(RH){setTimeout(()=>watchRefresh(true),300);setTimeout(()=>passiveSync(false),900)}})();
-window.__pulselens={ST,consent,profile,S,analyze,sqiECG,score,confidence,hints,passiveDigest,analyzeHR,synth,parseCSV,parseWFDB,hrv,detectR,bandpass,windowsHR,parseWatchCSV,parseAppleECG,mlAssess,hrSummary,rrSession,baseLoad,passiveSync,passState:()=>PASS};
+window.__pulselens={ST,consent,profile,S,analyze,sqiECG,score,hrvScore,hrvBaseline,combine,confidence,hints,passiveDigest,analyzeHR,synth,parseCSV,parseWFDB,hrv,detectR,bandpass,windowsHR,parseWatchCSV,parseAppleECG,mlAssess,hrSummary,rrSession,baseLoad,passiveSync,passState:()=>PASS};
 }
 </script>
 </body>
