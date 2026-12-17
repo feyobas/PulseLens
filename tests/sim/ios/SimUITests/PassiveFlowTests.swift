@@ -63,17 +63,25 @@ final class PassiveFlowTests: XCTestCase {
     }
 
     func testHealthKitToAllDayCard() throws {
-        // 1. HealthSeeder writes 14 days of simulated watch data
+        // 1. HealthSeeder writes 14 days of simulated watch data. The simulator's Health permission sheet
+        //    sometimes times out on a cold simulator, so try up to 3 times.
         let seeder = XCUIApplication()
         seeder.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
-        seeder.launch()
-        XCTAssertTrue(acceptHealthSheet(seeder, "ios-1-saglik-yazma-izni"), "HealthKit write permission sheet not found")
         let st = seeder.staticTexts["seedStatus"]
-        let ok = NSPredicate(format: "label BEGINSWITH 'SEED_'  AND NOT (label == 'SEED_WAIT')")
-        expectation(for: ok, evaluatedWith: st)
-        waitForExpectations(timeout: 60)
-        print("SEEDER: \(st.label)")
-        XCTAssertTrue(st.label.hasPrefix("SEED_OK"), st.label)
+        var seeded = ""
+        for attempt in 1...3 {
+            seeder.launch()
+            let go = seeder.buttons["seedButton"]
+            XCTAssertTrue(go.waitForExistence(timeout: 30)); go.tap()
+            let sheet = acceptHealthSheet(seeder, "ios-1-saglik-yazma-izni")
+            let t0 = Date()
+            while (st.label == "SEED_WAIT" || st.label == "SEED_RUNNING") && Date().timeIntervalSince(t0) < 90 { sleep(1) }
+            seeded = st.label
+            print("SEEDER attempt \(attempt): sheet=\(sheet) \(seeded)")
+            if seeded.hasPrefix("SEED_OK") { break }
+            seeder.terminate(); sleep(5)
+        }
+        XCTAssertTrue(seeded.hasPrefix("SEED_OK"), seeded)
         seeder.terminate()
 
         // 2. PulseLens: onboarding, then the all-day card asks for Health access
@@ -96,8 +104,16 @@ final class PassiveFlowTests: XCTestCase {
         let ask = web.buttons["İzin ver"]
         XCTAssertTrue(reveal(app, ask, timeout: 30), "all-day card did not ask for Health access")
         shot(app, "ios-3-gun-boyu-izin-karti")
-        ask.tap()
-        XCTAssertTrue(acceptHealthSheet(app, "ios-4-saglik-okuma-izni"), "HealthKit read permission sheet not found")
+        var readOk = false
+        for attempt in 1...3 where ask.exists {
+            if !ask.isHittable { _ = reveal(app, ask, timeout: 1) }
+            ask.tap()
+            readOk = acceptHealthSheet(app, "ios-4-saglik-okuma-izni")
+            print("READ SHEET attempt \(attempt): \(readOk)")
+            if readOk { break }
+            sleep(3)
+        }
+        XCTAssertTrue(readOk, "HealthKit read permission sheet not found")
 
         // 3. The card fills from HealthKit and shows the personal normal built from the past days
         let restNormal = web.staticTexts.matching(NSPredicate(format: "label MATCHES 'Normalin 5[5-9] atım/dk'")).firstMatch

@@ -46,6 +46,16 @@ Uygulama Türkçe ve İngilizcedir. Cihazın dili Türkçeyse Türkçe, değilse
 - `Android derle`: telefon APK'sı (+ `.aar` repoda varsa saat APK'sı). CI'da iki APK aynı debug anahtarıyla imzalanır.
 - `iOS derle`: kodun derlendiğini doğrular (imzasız, simülatör). Cihaza kurulum Xcode ile yapılır.
 - `Web sürümünü yayınla`: `main`'e her gönderimde tanıtım sayfasını köke, uygulamayı `/app/` yoluna koyar.
+- `Saat simülasyonu (dosya ve uygulama içi)`: her gönderimde (~3 dk). `tests/sim/watchsim.py` gerçek saat biçimlerinde
+  sentetik kayıtlar üretir (Apple Sağlık EKG dışa aktarımı 512 Hz µV, Samsung 500 Hz CSV, Galaxy Watch ham kaydı; hareket,
+  gevşek kayış, kırpılma, sağ bilek, kısa kayıt). Kayıtlar uygulamanın dosya yüklemesinden geçer (TR ve EN); gün boyu kart
+  ve saat EKG akışı iOS ve Android biçimli köprüyle denenir; saat ↔ telefon mesaj biçiminin iki tarafta aynı olduğu kontrol edilir.
+- `Saat simülasyonu (emülatör ve simülatör)`: yerel kod ya da testler değişince, her pazartesi ve elle (~15–25 dk).
+  Android emülatörde Health Connect'e 14 günlük nabız/HRV yazılır, gerçek izin ekranı otomatik onaylanır, kart ve kişisel
+  normal kontrol edilir; Galaxy Watch EKG'leri yalnızca debug sürümde bulunan bir alıcıyla telefonun gerçek alma/şifreleme
+  yoluna verilir (uygulama açıkken ve kapalıyken). iOS simülatörde bir yardımcı uygulama HealthKit'e veri yazar, UI testi
+  Sağlık izin ekranlarını geçip kartı kontrol eder. Simülasyon gerçek izin ekranlarının her sürümünü, gerçek bilek gürültüsünü,
+  HealthKit'e EKG yazmayı (Apple izin vermiyor) ve gerçek saat eşleşmesini kanıtlamaz; bunlar için gerçek cihaz testi gerekir.
 
 ## Model
 `ml/` klasörü: 55 kişinin bilek verisiyle eğitim betikleri ve değerlendirme. Kişisel model AUC 0,77.

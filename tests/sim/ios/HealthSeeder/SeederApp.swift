@@ -14,7 +14,10 @@ struct SeederApp: App {
 struct SeedView: View {
     @State private var status = "SEED_WAIT"
     var body: some View {
-        Text(status).font(.title3).padding().accessibilityIdentifier("seedStatus").task { status = await seed() }
+        VStack(spacing: 24) {
+            Button("Seed") { status = "SEED_RUNNING"; Task { status = await seed() } }.accessibilityIdentifier("seedButton")
+            Text(status).font(.title3).padding().accessibilityIdentifier("seedStatus")
+        }
     }
 }
 
