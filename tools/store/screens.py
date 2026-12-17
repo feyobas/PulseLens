@@ -286,10 +286,10 @@ p{margin:%(gap)dpx 0 0;font-size:%(f2)dpx;line-height:1.3;opacity:.86;text-align
 
 FEATURE = """<!doctype html><html><head><meta charset="utf-8"><style>
 *{box-sizing:border-box}html,body{margin:0;width:1024px;height:500px;overflow:hidden}
-body{background:linear-gradient(120deg,#0e6b6b,#083c44);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;display:flex;align-items:center;padding:0 0 0 64px;gap:40px}
+body{background:linear-gradient(120deg,#0e6b6b,#083c44);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;display:flex;align-items:center;padding:0 64px;gap:40px}
 .t{flex:1;min-width:0}.b{display:flex;align-items:center;gap:16px;margin-bottom:22px}.b img{width:72px;height:72px;border-radius:16px}
 .b span{font-size:44px;font-weight:800}h1{margin:0;font-size:38px;line-height:1.15;font-weight:800}p{margin:14px 0 0;font-size:21px;opacity:.86}
-.ph{flex:none;align-self:flex-start;margin-top:48px;width:290px;border-radius:26px 26px 0 0;overflow:hidden;box-shadow:0 0 0 6px #0f1c1f,0 18px 40px rgb(0 0 0/.4)}
+.ph{flex:none;align-self:flex-start;margin-top:48px;width:260px;border-radius:26px 26px 0 0;overflow:hidden;box-shadow:0 0 0 6px #0f1c1f,0 18px 40px rgb(0 0 0/.4)}
 .ph img{display:block;width:100%%}.ft{position:absolute;left:64px;bottom:22px;font-size:15px;opacity:.7}
 </style></head><body><div class="t"><div class="b"><img src="data:image/png;base64,%(icon)s"><span>PulseLens</span></div><h1>%(t)s</h1><p>%(s)s</p></div>
 <div class="ph"><img src="data:image/png;base64,%(img)s"></div><div class="ft">%(foot)s</div></body></html>"""
