@@ -1,0 +1,172 @@
+name: iOS TestFlight
+# Builds the iPhone app (Release, for real devices) on a macOS runner.
+# When the four Apple secrets are in the repo it signs the app with the App Store Connect API key
+# (Xcode automatic, cloud-managed signing, no Mac or certificate file needed) and uploads it to TestFlight.
+# Without the secrets it only checks that an unsigned device build compiles, so CI stays green.
+# Turkish setup guide: docs/ios-testflight.md
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Sürüm (örn. 1.0.20). Boş bırakılırsa son GitHub sürümü kullanılır.'
+        required: false
+  workflow_run:
+    # every Android release on main also goes to TestFlight with the same version number
+    workflows: ['Sürüm yayınla (APK)']
+    types: [completed]
+    branches: [main]
+  push:
+    paths:
+      - 'ios/**'
+      - 'plugins/**'
+      - 'capacitor.config.json'
+      - 'package.json'
+      - '.github/workflows/testflight.yml'
+permissions:
+  contents: read
+concurrency:
+  group: testflight-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+jobs:
+  ios:
+    name: iOS derle ve TestFlight'a gönder
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      ASC_KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
+      TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install && npx cap sync ios
+
+      - name: Pick the newest Xcode
+        # App Store Connect only accepts builds made with a recent iOS SDK, so use the newest Xcode on the runner.
+        run: |
+          XC=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -vi beta | sed -E 's#.*/Xcode_([0-9.]+)\.app#\1 &#' | sort -V | tail -1 | cut -d' ' -f2)
+          if [ -n "$XC" ]; then sudo xcode-select -s "$XC/Contents/Developer"; fi
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i iphoneos
+
+      - name: Signing mode
+        run: |
+          missing=""
+          [ -n "$ASC_KEY_ID" ] || missing="$missing APP_STORE_CONNECT_KEY_ID"
+          [ -n "$ASC_ISSUER_ID" ] || missing="$missing APP_STORE_CONNECT_ISSUER_ID"
+          [ -n "$ASC_KEY" ] || missing="$missing APP_STORE_CONNECT_KEY"
+          [ -n "$TEAM_ID" ] || missing="$missing APPLE_TEAM_ID"
+          if [ -n "$missing" ]; then
+            echo "SIGN=no" >> $GITHUB_ENV
+            echo "::notice::Apple anahtarları eksik:$missing. İmzasız derleme yapılıyor, TestFlight'a gönderilmeyecek. Kurulum: docs/ios-testflight.md"
+          elif [ "${{ github.event_name }}" = "push" ]; then
+            echo "SIGN=no" >> $GITHUB_ENV
+            echo "::notice::Kod gönderiminde yalnızca derleme kontrol edilir. TestFlight'a gönderim: Actions > iOS TestFlight > Run workflow, ya da main'deki her APK sürümünden sonra otomatik."
+          else
+            echo "SIGN=yes" >> $GITHUB_ENV
+          fi
+
+      - name: Version and build number
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_run" ]; then
+            V="1.0.${{ github.event.workflow_run.run_number }}"   # same number as the APK release tag v1.0.N
+          elif [ -n "$INPUT_VERSION" ]; then
+            V="${INPUT_VERSION#v}"
+          else
+            V=$(gh api "repos/${{ github.repository }}/releases/latest" --jq .tag_name 2>/dev/null || true); V="${V#v}"
+          fi
+          echo "$V" | grep -qE '^[0-9]+(\.[0-9]+){0,2}$' || V="1.0.0"
+          B="${{ github.run_number }}"
+          echo "MARKETING_VERSION=$V" >> $GITHUB_ENV
+          echo "BUILD_NUMBER=$B" >> $GITHUB_ENV
+          echo "Sürüm $V, yapı $B"
+
+      - name: Unsigned device build (no keys)
+        if: env.SIGN == 'no'
+        run: |
+          set -o pipefail
+          cd ios/App
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/PulseLens.xcarchive" \
+            MARKETING_VERSION="$MARKETING_VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            CODE_SIGNING_ALLOWED=NO archive 2>&1 | tee "$RUNNER_TEMP/build.log" | grep -E "error:|warning: .*(deprecated|entitlement)|\*\* ARCHIVE" || true
+          grep -q "ARCHIVE SUCCEEDED" "$RUNNER_TEMP/build.log" || { tail -60 "$RUNNER_TEMP/build.log"; exit 1; }
+          APP="$RUNNER_TEMP/PulseLens.xcarchive/Products/Applications/App.app"
+          lipo -info "$APP/App"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' -c 'Print :CFBundleShortVersionString' -c 'Print :CFBundleVersion' "$APP/Info.plist"
+          echo "### iOS: imzasız cihaz derlemesi başarılı" >> $GITHUB_STEP_SUMMARY
+          echo "Sürüm $MARKETING_VERSION ($BUILD_NUMBER). TestFlight'a gönderilmedi: Apple anahtarları yok ya da bu bir kod gönderimi. Kurulum: docs/ios-testflight.md" >> $GITHUB_STEP_SUMMARY
+
+      - name: App Store Connect key
+        if: env.SIGN == 'yes'
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          KEYFILE="$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8"
+          if printf '%s' "$ASC_KEY" | grep -q "BEGIN PRIVATE KEY"; then
+            printf '%s\n' "$ASC_KEY" | tr -d '\r' > "$KEYFILE"      # .p8 text pasted as is
+          else
+            printf '%s' "$ASC_KEY" | tr -d ' \r\n\t' | base64 --decode > "$KEYFILE" \
+              || { echo "::error::APP_STORE_CONNECT_KEY okunamadı. .p8 dosyasının metnini BEGIN/END satırlarıyla birlikte olduğu gibi yapıştır."; exit 1; }
+          fi
+          grep -q "BEGIN PRIVATE KEY" "$KEYFILE" || { echo "::error::APP_STORE_CONNECT_KEY bir .p8 anahtarı gibi görünmüyor (BEGIN PRIVATE KEY satırı yok)."; exit 1; }
+          echo "KEYFILE=$KEYFILE" >> $GITHUB_ENV
+          echo "TEAM_ID=$(printf '%s' "$TEAM_ID" | tr -d ' \r\n\t')" >> $GITHUB_ENV
+          echo "ASC_KEY_ID=$(printf '%s' "$ASC_KEY_ID" | tr -d ' \r\n\t')" >> $GITHUB_ENV
+          echo "ASC_ISSUER_ID=$(printf '%s' "$ASC_ISSUER_ID" | tr -d ' \r\n\t')" >> $GITHUB_ENV
+
+      - name: Signed archive
+        if: env.SIGN == 'yes'
+        run: |
+          set -o pipefail
+          cd ios/App
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/PulseLens.xcarchive" \
+            -allowProvisioningUpdates -authenticationKeyPath "$KEYFILE" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            MARKETING_VERSION="$MARKETING_VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            archive 2>&1 | tee "$RUNNER_TEMP/build.log" | grep -E "error:|\*\* ARCHIVE" || true
+          grep -q "ARCHIVE SUCCEEDED" "$RUNNER_TEMP/build.log" || { tail -80 "$RUNNER_TEMP/build.log"; exit 1; }
+          codesign -d --entitlements - "$RUNNER_TEMP/PulseLens.xcarchive/Products/Applications/App.app" 2>&1 | grep -i healthkit \
+            || { echo "::error::İmzalı uygulamada HealthKit yetkisi yok. App Store Connect'te com.feyobas.pulselens kimliği için HealthKit açık olmalı."; exit 1; }
+
+      - name: Upload to TestFlight
+        if: env.SIGN == 'yes'
+        run: |
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          PLIST
+          set -o pipefail
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/PulseLens.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates -authenticationKeyPath "$KEYFILE" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            2>&1 | tee "$RUNNER_TEMP/upload.log" | grep -vE "^\s*$" | tail -40 || true
+          grep -qE "EXPORT SUCCEEDED|Upload succeeded|Uploaded" "$RUNNER_TEMP/upload.log" && ! grep -q "EXPORT FAILED" "$RUNNER_TEMP/upload.log" && exit 0
+          L="$RUNNER_TEMP/upload.log"
+          grep -qiE "no suitable application records|Cannot determine the Apple ID|app record" "$L" && echo "::error::App Store Connect'te PulseLens uygulama kaydı yok. Rehberdeki 'Uygulama kaydı' adımını yap (paket kimliği com.feyobas.pulselens)."
+          grep -qiE "agreement" "$L" && echo "::error::Apple'ın güncel sözleşmesi kabul edilmemiş. developer.apple.com > Account sayfasındaki sözleşmeyi hesap sahibi kabul etmeli."
+          grep -qiE "bundle version must be higher|CFBundleVersion.*(already|previous)" "$L" && echo "::error::Bu yapı numarası daha önce yüklenmiş. İş akışını yeniden çalıştır (yeni numara alır)."
+          grep -qiE "not authorized|forbidden|insufficient|status code 40[13]" "$L" && echo "::error::API anahtarının yetkisi yetmiyor. Anahtarı Admin rolüyle oluştur (rehbere bak)."
+          exit 1
+
+      - name: Summary
+        if: env.SIGN == 'yes'
+        run: |
+          echo "### TestFlight'a gönderildi: PulseLens $MARKETING_VERSION ($BUILD_NUMBER)" >> $GITHUB_STEP_SUMMARY
+          echo "Apple yapıyı birkaç dakika ile yarım saat arasında işler; sonra iPhone'daki TestFlight uygulamasında görünür." >> $GITHUB_STEP_SUMMARY
