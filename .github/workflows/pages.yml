@@ -24,7 +24,7 @@ jobs:
         run: |
           python3 landing/build.py --check
           mkdir -p _site
-          cp landing/index.html landing/en.html _site/
+          cp landing/index.html landing/en.html landing/gizlilik.html landing/privacy.html _site/
           cp -r landing/img _site/img
           cp -r www _site/app
       - uses: actions/upload-pages-artifact@v3

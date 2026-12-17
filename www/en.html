@@ -31,6 +31,7 @@ button{cursor:pointer}
 .btn{min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:10px 16px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .txtbtn{width:100%;border:0;background:none;color:var(--mute);margin-top:8px;font-weight:600}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
+.btn:disabled,.btn.pri:disabled{background:var(--chip);border-color:var(--line);color:var(--mute);box-shadow:none;cursor:not-allowed;opacity:.75}
 .mute{color:var(--mute)}
 .small{font-size:14px}
 canvas{display:block;width:100%;touch-action:none}
@@ -304,6 +305,7 @@ details.ex>summary::after{content:"+";margin-left:auto;font-size:24px;color:var(
   <button class="chip" id="langSw" style="float:right;min-height:36px;padding:4px 12px">Türkçe</button>
   <h2>Welcome to PulseLens</h2>
   <p class="lead mute">It reads your heart rhythm, shows your stress level and suggests what you can do.</p>
+  <p class="small mute" style="margin:8px 0 0">A wellness and stress-awareness app; it is not a medical device, does not look for disease and does not diagnose.</p>
   <div class="card"><b>Your data stays with you</b><p class="small mute" style="margin:6px 0 0">Your measurements and profile are stored only on this device, encrypted. There is no server; nothing is sent to the developer or to third parties.</p></div>
   <details class="ex"><summary>Read the privacy notice</summary><div class="card legal" id="aydinlatma"></div></details>
   <button class="btn pri" style="width:100%" data-go="2">Continue</button>
@@ -311,7 +313,7 @@ details.ex>summary::after{content:"+";margin-left:auto;font-size:24px;color:var(
  <section class="step" data-s="2">
   <h2>Explicit consent</h2>
   <p class="mute">Heart measurements are <b>health data</b>, so we need your explicit consent to store them. Without consent you can still use the app, but no measurement or profile information is saved.</p>
-  <label class="chk"><input type="checkbox" id="rz"><span class="small">I have read the privacy notice. I give explicit consent for my ECG, heart rate and heart rate variability measurements, and the medication information I choose to give, to be processed and stored <b>on this device only</b>, in order to analyse stress, interpret my results by age and history, and show my past measurements. I can withdraw my consent at any time inside the app.</span></label>
+  <label class="chk"><input type="checkbox" id="rz"><span class="small">I have read the privacy notice. I give explicit consent for my ECG, heart rate and heart rate variability measurements, the context tags I add to them, and the medication information I choose to give, to be processed and stored <b>on this device only</b>, in order to analyse stress, interpret my results by age and history, and show my past measurements. I can withdraw my consent at any time inside the app.</span></label>
   <div class="stack2"><button class="btn pri" id="rzOk" disabled>I agree, continue</button><button class="btn" id="rzNo">Use without saving</button></div>
  </section>
  <section class="step" data-s="3">
@@ -327,8 +329,6 @@ details.ex>summary::after{content:"+";margin-left:auto;font-size:24px;color:var(
   <p class="mute">These help us interpret your results more accurately. All optional.</p>
   <div class="fld"><label>Do you exercise regularly?</label><div class="seg" data-k="ex"><button class="chip" data-v="yes">3+ days a week</button><button class="chip" data-v="no">Less</button></div><small>Athletes naturally have a lower resting heart rate; we take that into account.</small></div>
   <div class="fld"><label>Do you take medication that affects heart rhythm?</label><div class="seg" data-k="med"><button class="chip" data-v="yes">Yes</button><button class="chip" data-v="no">No</button><button class="chip" data-v="unk">Don't know</button></div><small>For example beta blockers. This is health data; it is stored only if you gave explicit consent.</small></div>
-  <div class="row2"><div class="fld"><label for="pH">Height (cm)</label><input type="number" id="pH" inputmode="numeric" min="100" max="230"></div><div class="fld"><label for="pW">Weight (kg)</label><input type="number" id="pW" inputmode="decimal" min="30" max="250"></div></div>
-  <p class="small mute" style="margin-top:-6px">Height and weight are currently only used to show your body mass index in your profile; they do not change the stress calculation.</p>
   <div class="stack2"><button class="btn pri" id="pSave">Save and start</button><button class="btn" data-go="3">Back</button></div>
  </section>
 </div></div>
@@ -355,6 +355,7 @@ nav .mbtn{color:var(--acc)}nav .mbtn i{width:52px;height:52px;align-self:end;bor
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #prep{position:fixed;inset:0;background:rgb(0 0 0/.45);display:none;align-items:end;justify-content:center;z-index:11;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom));overflow-y:auto}
 #prep.on{display:flex}#prep .card{width:min(560px,100%);margin:0}#prep h3{font-size:20px;font-weight:800}
+#webm{position:fixed;inset:0;background:rgb(0 0 0/.45);display:none;align-items:end;justify-content:center;z-index:11;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom))}#webm.on{display:flex}#webm .card{width:min(560px,100%);margin:0}#webm h3{font-size:20px;font-weight:800}
 #dlg{position:fixed;inset:0;background:rgb(0 0 0/.45);display:none;align-items:end;justify-content:center;z-index:10;padding:16px}
 #dlg.on{display:flex}
 #dlg .card{width:min(640px,100%);margin:0}
@@ -366,6 +367,10 @@ nav .mbtn{color:var(--acc)}nav .mbtn i{width:52px;height:52px;align-self:end;bor
 <div id="prep" role="dialog" aria-label="Getting ready to measure"><div class="card"><div class="ch-h"><h3>Before you measure</h3><button class="chip sm" id="prepX">Cancel</button></div><div id="prepBody"></div>
  <p class="small mute" style="margin:14px 0 8px">Tag it if you like. Tags help interpret results and find patterns:</p><div class="seg" id="prepTags"></div>
  <button class="btn pri" id="prepGo" style="width:100%;margin-top:16px">Start</button><button class="btn txtbtn" id="prepSkip">Start and don’t show this again</button></div></div>
+<div id="webm" role="dialog" aria-label="Measuring in the browser"><div class="card"><div class="ch-h"><h3>Measuring in the browser</h3><button class="chip sm" id="webmX">Close</button></div>
+ <p class="small mute" style="margin:8px 0 14px">A browser cannot connect to your watch directly. Choose a recording you exported from your watch or chest strap, or try a ready-made sample. For automatic measurements with your watch, use the phone app.</p>
+ <button class="btn pri" id="webmFile" style="width:100%">Choose a recording file</button>
+ <div class="row2" style="margin-top:10px"><button class="btn" id="webmDemo">Sample measurement</button><button class="btn" id="webmBreath">Breathing exercise</button></div></div></div>
 <div id="dlg"><div class="card"><b id="dlgT">Copy</b><p class="small mute" style="margin:4px 0 8px">No clipboard access; select the text and copy it.</p><textarea id="dlgX" readonly></textarea><button class="btn pri" id="dlgC" style="width:100%;margin-top:10px">Close</button></div></div>
 
 <script>
@@ -830,7 +835,7 @@ function recovery(r){const rm=r.m.rmssd,p=profile(),age=ageOf(p),per=personalRec
 const TIPS={
  '--ok':[['Regular sleep and short walks during the day help keep this calm.','✓'],['Measure again at the same time tomorrow so the app can track the change.','↻']],
  '--amber':[['Breathe slowly for 2 minutes: in through your nose for 4 seconds, out through your mouth for 6.','1'],['Step away from screens for 5 minutes and drink a glass of water.','2'],['If you have had coffee or an energy drink, take a break from them for a while.','3']],
- '--red':[['Sit down now, relax your shoulders and breathe slowly for 3 minutes (in 4 s, out 6 s).','1'],['If you can, walk outside for 10 minutes.','2'],['Measure again in 10–15 minutes; seeing it drop is motivating.','3']]};
+ '--red':[['Sit down now, relax your shoulders and breathe slowly for 2 minutes (in 4 s, out 6 s).','1'],['If you can, walk outside for 10 minutes.','2'],['Measure again in 10–15 minutes; seeing it drop is motivating.','3']]};
 function tipsHTML(c,extra=[]){const t=[...(TIPS[c]||TIPS['--amber']),...extra.map(x=>[x,'•'])];
  return`<h2 class="sec">What can you do?</h2><div class="card"><ul class="tips">${t.map(([x,n])=>`<li><i>${n}</i><span>${x}</span></li>`).join('')}</ul>
  ${c!=='--ok'?'<button class="btn pri" id="goBreath" style="width:100%;margin-top:14px">Start the 2-minute breathing exercise</button>':''}
@@ -843,8 +848,8 @@ const prepList=()=>`<ul class="tips" style="margin-top:10px">${PREP_STEPS.map((x
 function plainHTML(r){const PR=profile(),m=r.m,ml=r.ml,score=finScore(r),c=mlLevel(score).c;
  const H={'--ok':['You look relaxed','Your heart is beating in a resting pattern; your body is calm.'],'--amber':['A little tense','Your body is slightly on alert. A short break could help.'],'--red':['Strong signs of stress','Your heart has sped up and its beats have become uniform; your body may be in “alarm” mode.']}[c];
  const hr=m.hr,d=ml&&ml.personal?ml.hr-ml.base:null;
-let hrS=hr<50?['Slow','--amber','Below 60 at rest can be normal in athletes. See a doctor if you feel dizzy or weak.']:hr<=100?['In normal range','--ok','60–100 bpm at rest is considered normal.']:['Fast','--amber','Above 100 at rest; could be recent activity, coffee or stress.'];
- if(hr<60&&PR.ex==='yes')hrS=['Athlete’s heart rate','--ok','In people who exercise regularly a resting heart rate below 60 is normal.'];
+let hrS=hr<50?['Low','--amber','Below 60 at rest is common in athletes. If you don’t feel well, talk to a health professional.']:hr<=100?['Typical range','--ok','At rest, adults are usually between 60 and 100 bpm.']:['High','--amber','Above 100 at rest; recent activity, coffee or stress can play a part.'];
+ if(hr<60&&PR.ex==='yes')hrS=['Athlete’s heart rate','--ok','In people who exercise regularly a resting heart rate below 60 is common.'];
  if(PR.med==='yes')hrS=[hrS[0],hrS[1],hrS[2]+' Medication that affects heart rhythm can lower heart rate and variability; comparing with your own history is the most reliable reading.'];
  const RC=recovery(r),L=lvOfC(c);
  const q=m.clean,qS=q>=95?['Very good',95,'--ok']:q>=85?['Good',80,'--ok']:['Poor',40,'--amber'];
@@ -914,8 +919,8 @@ function renderWatch(w,o={}){
  $('#newA').onclick=newAnalysis;if($('#goBreath'))$('#goBreath').onclick=breath;drawCharts()}
 function newAnalysis(){document.body.classList.remove('res-on');S.res=null;S.watch=null;$('#result').hidden=true;$('#empty').hidden=false;$('#hdr').textContent=todayTR();scrollTo(0,0);heroStart()}
 function report(){const r=S.res,m=r.m,f=m.freq,lv=level(r.sc.val),sc0=finScore(r);return[
- 'PulseLens · measurement result',`Stress level: ${sc0}/100 · ${mlLevel(sc0).t} (heart rate and HRV)`,`Heart rate: ${fmt(m.hr,0)} bpm · Recovery: ${m.rmssd<20?'low':m.rmssd<40?'moderate':'good'}`,'','— Technical details —',`Recording: ${r.name} (${r.lead})`,`Date: ${new Date(r.date).toLocaleString('en-US')}`,`Duration: ${fmt(r.len/60,1)} min · ${fmt(r.fs,0)} Hz · ${m.beats} beats · ${fmt(m.clean,0)}% clean`,'',
- ...(r.ml?[`AI stress probability: ${r.ml.score}% · ${mlLevel(r.ml.score).t} (${r.ml.personal?`personal mode, normal heart rate ${fmt(r.ml.base,0)}`:'general mode'})`]:[]),...(r.hv?[`HRV score: ${r.hv.val}/100 (${r.hv.nP?`${r.hv.nP}/${r.hv.used} measures with personal thresholds`:'fixed thresholds'})`]:[]),`Rule score (fixed thresholds): ${r.sc.val}/100 · ${lv.t}`,`Mean heart rate: ${fmt(m.hr,0)} bpm`,`SDNN: ${fmt(m.sdnn)} ms`,`RMSSD: ${fmt(m.rmssd)} ms`,`pNN50: ${fmt(m.pnn50)}%`,
+ 'PulseLens · measurement result',`Stress level: ${mlLevel(sc0).t} (heart rate and HRV together)`,`Heart rate: ${fmt(m.hr,0)} bpm · Recovery: ${m.rmssd<20?'low':m.rmssd<40?'moderate':'good'}`,'','— Technical details —',`Recording: ${r.name} (${r.lead})`,`Date: ${new Date(r.date).toLocaleString('en-US')}`,`Duration: ${fmt(r.len/60,1)} min · ${fmt(r.fs,0)} Hz · ${m.beats} beats · ${fmt(m.clean,0)}% clean`,'',
+ ...(r.ml?[`Heart-rate model: ${mlLevel(r.ml.score).t} (${r.ml.personal?`personal mode, normal heart rate ${fmt(r.ml.base,0)}`:'general mode'})`]:[]),...(r.hv?[`HRV score: ${r.hv.val}/100 (${r.hv.nP?`${r.hv.nP}/${r.hv.used} measures with personal thresholds`:'fixed thresholds'})`]:[]),`Rule score (fixed thresholds): ${r.sc.val}/100 · ${lv.t}`,`Mean heart rate: ${fmt(m.hr,0)} bpm`,`SDNN: ${fmt(m.sdnn)} ms`,`RMSSD: ${fmt(m.rmssd)} ms`,`pNN50: ${fmt(m.pnn50)}%`,
  `LF/HF: ${f?fmt(f.lfhf,2):'—'}`,`Total power: ${f?fmt(f.total,0):'—'} ms² (VLF ${f?fmt(f.vlf,0):'—'}, LF ${f?fmt(f.lf,0):'—'}, HF ${f?fmt(f.hf,0):'—'})`,
  `SD1/SD2: ${fmt(m.sd1)} / ${fmt(m.sd2)} ms`,`Sample entropy: ${fmt(m.sampen,2)}`,'',
  'HRV score breakdown:',...(r.hv||r.sc).parts.map(p=>`- ${p.r.l}: ${p.p??'—'}/${p.r.max}${p.per?' (personal threshold)':''}`),'','PulseLens is a wellness and stress-awareness tool; it is not a medical device and does not diagnose.'].join('\n')}
@@ -1134,7 +1139,9 @@ function prepOpen(go){if(ST.get('pulselens.prepSkip')){S.prep=null;go();return}c
  $('#prepSkip').onclick=()=>{try{ST.set('pulselens.prepSkip','1')}catch(e){}o.classList.remove('on');S.prep.t=Date.now();go()}}
 
 /* ---------- home: measure + last result ---------- */
-async function measure(){go('analiz');scrollTo(0,0);if(RH){prepOpen(measureGo);return}$('#file').click()}
+async function measure(){go('analiz');scrollTo(0,0);if(RH){prepOpen(measureGo);return}webMeasure()}
+function webMeasure(){const o=$('#webm');o.classList.add('on');const x=()=>o.classList.remove('on');
+ $('#webmX').onclick=x;$('#webmFile').onclick=()=>{x();$('#file').click()};$('#webmDemo').onclick=()=>{x();analyze(synth('rest'))};$('#webmBreath').onclick=()=>{x();breath()}}
 async function measureGo(){
  if(RH&&RH.os==='android'){if(S.res||S.watch)newAnalysis();try{await RH.api.startWatchMeasurement();toast('PulseLens ECG opened on your watch: place a finger on the top button and keep still for 30 s')}catch(e){toast('No connected watch found. Open the PulseLens ECG app on your watch and measure there.')}return}
  if(RH&&RH.os==='ios'){if(S.res||S.watch)newAnalysis();toast('Open the ECG app on your watch and record for 30 s; the result appears here');watchRefresh(false);return}
@@ -1153,7 +1160,7 @@ function renderLast(){const c=$('#lastCard');if(!c)return;const h=load().filter(
   ${wk.length>2?`<div class="spark" aria-label="Stress in recent measurements">${wk.map(x=>`<span title="${x.score}" style="height:${Math.max(6,x.score)}%;background:color-mix(in srgb,var(${mlLevel(x.score).c}) 55%,var(--card))"></span>`).join('')}</div><div class="spark-l"><span>${dd(wk[0].date)}</span><span>Last ${wk.length} measurements</span><span>${dd(wk[wk.length-1].date)}</span></div>`:''}
   ${ws.w.length?`<p class="small mute" style="margin:10px 0 0">This week: ${ws.cnt.ok} calm · ${ws.cnt.amber} a bit tense · ${ws.cnt.red} tense</p>`:''}</div>`;
  $('#lastOpen').onclick=()=>openHist(e.id)}
-$('#measureBtn').onclick=measure;
+$('#measureBtn').onclick=()=>RH?measure():$('#file').click();
 
 /* ---------- nav ---------- */
 const NAV=[['analiz','Today','<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>'],['gecmis','History','<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>'],['olc','Measure','<path d="M3 12h4l2-6 4 12 2-6h6"/>'],['bilgi','Profile','<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>']];
@@ -1212,20 +1219,21 @@ const mo=new MutationObserver(redraw);mo.observe(document.documentElement,{attri
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',redraw);
 
 /* ---------- onboarding, consent, profile, privacy ---------- */
-const VS={ad:'[Data controller name]',eposta:'[contact e-mail address]'}; // TODO: fill in before publishing
-function aydinlatmaHTML(){return`<p style="margin-top:0"><b>Privacy notice</b></p>
-<h4>Data controller</h4><p>${VS.ad} · Contact: ${VS.eposta}</p>
-<h4>Data processed</h4><p>Profile: year of birth, sex, optional height, weight and exercise habit. Health data (special category): ECG recordings, heart rate, heart rate variability measurements, analysis results and optional medication information.</p>
-<h4>How it is collected</h4><p>Information you enter; measurements read from Apple Health or Galaxy Watch when you allow it; files you upload. Automatically, inside the app.</p>
-<h4>Purpose</h4><p>To analyse stress and heart rate variability, interpret results by your age and your own history, and show your past measurements.</p>
-<h4>Legal basis</h4><p>Your health data is processed only with your explicit consent; your profile information because it is needed to provide the features of the app.</p>
-<h4>Transfer</h4><p>Data does not leave your device: it is not transferred to the developer, to third parties or abroad. The app does not connect to the internet for analysis.</p>
-<h4>Storage and security</h4><p>Data is kept encrypted on this device only (Android: AES-256 with a hardware-backed device key; iOS: Data Protection). It is not included in device backups. The last 60 analyses are kept and older ones are deleted automatically. All data is deleted when you withdraw consent or delete the app.</p>
-<h4>Your rights</h4><p>You have the right to learn whether your data is processed, request information about it and its purpose, ask for it to be corrected if incomplete or wrong, ask for it to be deleted, object to a result produced by automated analysis, and claim compensation if you suffer damage. You can view, correct, export and delete your data yourself under Profile › Privacy and my data; for other requests write to the contact address above.</p>`}
+const VS={ad:'[Data controller full name]',adres:'[Data controller postal address]',eposta:'[Contact e-mail address]',tarih:'[Effective date]'}; // TODO: fill in before publishing (docs/store/yayin-kontrol-listesi.md)
+function aydinlatmaHTML(){return`<p style="margin-top:0"><b>Privacy notice</b><br>Effective: ${VS.tarih}</p>
+<h4>Data controller</h4><p>${VS.ad} · Address: ${VS.adres} · E-mail: ${VS.eposta}</p>
+<h4>Data processed</h4><p>Profile: year of birth, sex, the watch you use and, optionally, your exercise habit. Health data (special category): ECG recordings, heart rate, resting heart rate, heart rate variability, results calculated from them, the context tags you add to a measurement (coffee, exercise, short sleep, illness, alcohol, busy day) and, optionally, whether you take medication.</p>
+<h4>How it is collected</h4><p>Information you enter in the app; when you allow it, ECG, heart rate and heart rate variability readings from Apple Health (HealthKit) on iPhone or Health Connect on Android; ECG recordings the PulseLens Galaxy Watch app sends from your watch to your phone; files you choose. Data is processed automatically, on your device.</p>
+<h4>Purpose</h4><p>To analyse stress and heart rate variability, interpret results by your age and your own history, and show your past measurements. Data is not used for advertising, marketing or profiling, and it is never sold.</p>
+<h4>Legal basis</h4><p>Your health data is processed only with your explicit consent; your profile information because it is needed to provide the features of the app. If you do not give consent you can still use the app; then no measurement is stored.</p>
+<h4>Transfer</h4><p>Your measurements and profile do not leave your device: they are not transferred to the developer, to third parties or abroad. The app has no server, account, advertising or analytics tools and does not connect to the internet for analysis. Nothing is written to Apple Health or Health Connect. When you open the web version in a browser, the page is loaded from GitHub Pages (GitHub, USA), which may process technical access data such as your IP address under its own policy. Your measurements are not sent.</p>
+<h4>Storage and security</h4><p>In the phone app, data is kept encrypted on this device only (Android: AES-256 with a hardware-backed device key; iPhone: Data Protection) and is not included in device backups. In the web version it is kept in the browser’s local storage on this device. The last 60 analyses are kept and older ones are deleted automatically. All data is deleted when you withdraw consent or delete the app.</p>
+<h4>Your rights</h4><p>You have the right to learn whether your data is processed, request information about it and its purpose, know who it is shared with, ask for it to be corrected if incomplete or wrong, ask for it to be deleted, object to a result produced by automated analysis, and claim compensation if you suffer damage. You can view, correct, export and delete your data yourself under Profile › Privacy and my data. Send other requests in writing to the e-mail address above; they are answered free of charge within 30 days. You also have the right to complain to your data protection authority.</p>
+<h4>Not a medical device</h4><p>PulseLens is a wellness and stress-awareness tool. It does not look for disease, does not diagnose and is not for treatment decisions. It is not intended for children under 13.</p>`}
 const PF={};
-function onbStep(n){$$('#onb .step').forEach(s=>s.classList.toggle('on',s.dataset.s==n));$$('#onb .dots i').forEach((d,i)=>d.classList.toggle('on',i<n));$('#onb').scrollTop=0}
+function onbStep(n){if(n==4&&$('#pSave'))$('#pSave').textContent=canStore()?'Save and start':'Start without saving';$$('#onb .step').forEach(s=>s.classList.toggle('on',s.dataset.s==n));$$('#onb .dots i').forEach((d,i)=>d.classList.toggle('on',i<n));$('#onb').scrollTop=0}
 function onbOpen(step=1){$('#aydinlatma').innerHTML=aydinlatmaHTML();const p=profile();Object.assign(PF,{sex:p.sex??null,ex:p.ex??null,med:p.med??null,watch:p.watch??null});
- $('#pBy').value=p.by||'';$('#pH').value=p.h||'';$('#pW').value=p.w||'';$$('#onb .seg').forEach(g=>g.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',PF[g.dataset.k]===b.dataset.v)));
+ $('#pBy').value=p.by||'';$('#pSave').textContent=canStore()?'Save and start':'Start without saving';$$('#onb .seg').forEach(g=>g.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',PF[g.dataset.k]===b.dataset.v)));
  $('#onb').classList.add('on');onbStep(step)}
 function onbClose(){$('#onb').classList.remove('on');if(S.res)renderResult();renderPrivacy();renderNoWatch()}
 $('#onb').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)onbStep(+g.dataset.go);
@@ -1233,20 +1241,20 @@ $('#onb').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(
 $('#rz').onchange=e=>{$('#rzOk').disabled=!e.target.checked};
 $('#rzOk').onclick=()=>{ST.set('pulselens.consent',JSON.stringify({health:true,v:1,date:new Date().toISOString()}));onbStep(3)};
 $('#rzNo').onclick=()=>{ST.set('pulselens.consent',JSON.stringify({health:false,v:1,date:new Date().toISOString()}));toast('No-save mode: no measurement will be stored');onbStep(3)};
-$('#pSave').onclick=()=>{const by=+$('#pBy').value,h=+$('#pH').value,w=+$('#pW').value,y=new Date().getFullYear();
+$('#pSave').onclick=()=>{const by=+$('#pBy').value,y=new Date().getFullYear();
  if(by&&(by<1920||by>y-13)){toast('Check your year of birth (13 or older)');return}
- const p={};if(by)p.by=by;if(PF.sex!=null)p.sex=PF.sex;if(PF.ex)p.ex=PF.ex;if(h>=100&&h<=230)p.h=h;if(w>=30&&w<=250)p.w=w;
+ const p={};if(by)p.by=by;if(PF.sex!=null)p.sex=PF.sex;if(PF.ex)p.ex=PF.ex;
  if(PF.med)p.med=PF.med;if(PF.watch)p.watch=PF.watch;
  if(canStore()){MEMPROF=null;ST.set('pulselens.profile',JSON.stringify(p));toast('Profile saved')}
  else{MEMPROF=p;toast('Profile will be used for this session only (no-save mode)')}
  onbClose()};
 $('#pSkip').onclick=onbClose;
 $('#langSw').onclick=()=>setLang(document.documentElement.lang==='en'?'tr':'en');
-function renderPrivacy(){const c=$('#privacy');if(!c)return;const p=profile(),k=consent(),age=ageOf(p),bmi=p.h&&p.w?p.w/((p.h/100)**2):null;
+function renderPrivacy(){const c=$('#privacy');if(!c)return;const p=profile(),k=consent(),age=ageOf(p);
  const SX={f:'Female',m:'Male','':'Not stated'},YN={yes:'Yes',no:'No',unk:"Don't know"},WT={apple:'Apple Watch',galaxy:'Galaxy Watch',other:'Other watch / strap',none:'No watch'};
  const CH='<span class="hgo" aria-hidden="true">›</span>';
  c.innerHTML=`<div class="card"><b>My details</b>
- <div class="prof" style="margin-top:10px"><span>Age</span><b>${age??'—'}</b><span>Sex</span><b>${p.sex!=null?SX[p.sex]:'—'}</b><span>Regular exercise</span><b>${p.ex?(p.ex==='yes'?'3+ days a week':'Less'):'—'}</b><span>Heart medication</span><b>${p.med?YN[p.med]:'—'}</b><span>Watch</span><b>${p.watch?WT[p.watch]:'—'}</b><span>Body mass index</span><b>${bmi?fmt(bmi,1):'—'}</b></div>
+ <div class="prof" style="margin-top:10px"><span>Age</span><b>${age??'—'}</b><span>Sex</span><b>${p.sex!=null?SX[p.sex]:'—'}</b><span>Regular exercise</span><b>${p.ex?(p.ex==='yes'?'3+ days a week':'Less'):'—'}</b><span>Heart medication</span><b>${p.med?YN[p.med]:'—'}</b><span>Watch</span><b>${p.watch?WT[p.watch]:'—'}</b></div>
  <button class="btn" id="pvEdit" style="width:100%;margin-top:14px">Edit profile</button></div>
  <h3 class="sub">Privacy and my data</h3>
  <div class="card hl2 menu">

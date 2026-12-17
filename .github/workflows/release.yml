@@ -35,12 +35,18 @@ jobs:
             echo "::warning::ANDROID_KEYSTORE_B64 secret yok; APK geçici bir anahtarla imzalanacak ve bir sonraki sürüm üstüne kurulamayacak."
             echo "SIGNED=temporary" >> $GITHUB_ENV
           fi
-      - run: cd android && chmod +x gradlew && ./gradlew assembleRelease
+      - name: Build APK and Play Store bundle (AAB)
+        env:
+          PULSELENS_VERSION_CODE: ${{ github.run_number }}
+          PULSELENS_VERSION_NAME: 1.0.${{ github.run_number }}
+        run: cd android && chmod +x gradlew && ./gradlew assembleRelease :app:bundleRelease
       - name: Collect APKs
         run: |
           mkdir -p out
           cp android/app/build/outputs/apk/release/app-release.apk out/PulseLens.apk
           if [ -f android/wear/build/outputs/apk/release/wear-release.apk ]; then cp android/wear/build/outputs/apk/release/wear-release.apk out/PulseLens-GalaxyWatch.apk; fi
+          # Play Store bundle only when signed with the real upload key; a temporary key must never reach Play Console
+          if [ "$SIGNED" = "stable" ]; then cp android/app/build/outputs/bundle/release/app-release.aab out/PulseLens-play.aab; else echo "::warning::Play Store paketi (AAB) eklenmedi: imza anahtarı secret'ları yok."; fi
           ls -la out
       - name: Publish GitHub release
         env:
@@ -48,6 +54,7 @@ jobs:
         run: |
           TAG="v1.0.${{ github.run_number }}"
           NOTE="Android telefon uygulaması: PulseLens.apk dosyasını indirip telefona kur (Ayarlar > bilinmeyen kaynaklardan yüklemeye izin ver).
+          PulseLens-play.aab: Google Play Console'a yüklenecek paket (sürüm kodu ${{ github.run_number }}); telefona kurulmaz.
           Kalıcı indirme bağlantısı: https://github.com/${{ github.repository }}/releases/latest/download/PulseLens.apk
           İmza: ${SIGNED}. Değişiklik: ${{ github.event.head_commit.message }}"
-          gh release create "$TAG" out/*.apk --repo "${{ github.repository }}" --title "PulseLens $TAG" --notes "$NOTE" --latest
+          gh release create "$TAG" out/* --repo "${{ github.repository }}" --title "PulseLens $TAG" --notes "$NOTE" --latest

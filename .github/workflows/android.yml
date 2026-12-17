@@ -12,7 +12,8 @@ jobs:
       - run: npm install
       - run: npx cap sync android
       # Builds the phone app, and the Galaxy Watch app too if android/wear/libs/samsung-health-sensor-api.aar is in the repo
-      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      # Also builds the Play Store bundle (AAB) to check it still builds; without the upload key it is signed with the debug key and only checked here
+      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug :app:bundleRelease
       - uses: actions/upload-artifact@v4
         with:
           name: pulselens-apk

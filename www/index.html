@@ -31,6 +31,7 @@ button{cursor:pointer}
 .btn{min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:10px 16px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .txtbtn{width:100%;border:0;background:none;color:var(--mute);margin-top:8px;font-weight:600}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
+.btn:disabled,.btn.pri:disabled{background:var(--chip);border-color:var(--line);color:var(--mute);box-shadow:none;cursor:not-allowed;opacity:.75}
 .mute{color:var(--mute)}
 .small{font-size:14px}
 canvas{display:block;width:100%;touch-action:none}
@@ -304,6 +305,7 @@ details.ex>summary::after{content:"+";margin-left:auto;font-size:24px;color:var(
   <button class="chip" id="langSw" style="float:right;min-height:36px;padding:4px 12px">English</button>
   <h2>PulseLens'e hoş geldin</h2>
   <p class="lead mute">Kalp ritmine bakarak stres seviyeni gösterir ve ne yapabileceğini önerir.</p>
+  <p class="small mute" style="margin:8px 0 0">Bir iyi oluş ve stres farkındalığı uygulamasıdır; tıbbi cihaz değildir, hastalık aramaz ve teşhis koymaz.</p>
   <div class="card"><b>Verilerin sende kalır</b><p class="small mute" style="margin:6px 0 0">Ölçümlerin ve profilin yalnızca bu cihazda, şifreli olarak saklanır. Sunucumuz yok; hiçbir veri geliştiriciye ya da üçüncü kişilere gönderilmez.</p></div>
   <details class="ex"><summary>Aydınlatma metnini oku (KVKK)</summary><div class="card legal" id="aydinlatma"></div></details>
   <button class="btn pri" style="width:100%" data-go="2">Devam</button>
@@ -311,7 +313,7 @@ details.ex>summary::after{content:"+";margin-left:auto;font-size:24px;color:var(
  <section class="step" data-s="2">
   <h2>Açık rıza</h2>
   <p class="mute">Kalp ölçümleri <b>sağlık verisi</b>dir. KVKK gereği bunları saklamak için açık onayın gerekir. Onay vermezsen uygulamayı yine kullanabilirsin, ama hiçbir ölçüm ve profil bilgisi kaydedilmez.</p>
-  <label class="chk"><input type="checkbox" id="rz"><span class="small">Aydınlatma metnini okudum. EKG, nabız ve kalp hızı değişkenliği ölçümlerimin ve isteğe bağlı olarak verdiğim ilaç kullanımı bilgimin; stres analizi yapılması, sonuçlarımın yaşıma ve geçmişime göre yorumlanması ve geçmiş ölçümlerimin gösterilmesi amacıyla <b>yalnızca bu cihazda</b> işlenmesine ve saklanmasına açık rıza veriyorum. Rızamı istediğim zaman uygulama içinden geri çekebilirim.</span></label>
+  <label class="chk"><input type="checkbox" id="rz"><span class="small">Aydınlatma metnini okudum. EKG, nabız ve kalp hızı değişkenliği ölçümlerimin, ölçümlere eklediğim bağlam etiketlerinin ve isteğe bağlı olarak verdiğim ilaç kullanımı bilgimin; stres analizi yapılması, sonuçlarımın yaşıma ve geçmişime göre yorumlanması ve geçmiş ölçümlerimin gösterilmesi amacıyla <b>yalnızca bu cihazda</b> işlenmesine ve saklanmasına açık rıza veriyorum. Rızamı istediğim zaman uygulama içinden geri çekebilirim.</span></label>
   <div class="stack2"><button class="btn pri" id="rzOk" disabled>Onaylıyorum, devam et</button><button class="btn" id="rzNo">Kaydetmeden kullan</button></div>
  </section>
  <section class="step" data-s="3">
@@ -327,8 +329,6 @@ details.ex>summary::after{content:"+";margin-left:auto;font-size:24px;color:var(
   <p class="mute">Bunlar sonuçlarını daha doğru yorumlamamıza yardım eder. Hepsi isteğe bağlı.</p>
   <div class="fld"><label>Düzenli egzersiz yapıyor musun?</label><div class="seg" data-k="ex"><button class="chip" data-v="yes">Haftada 3+ gün</button><button class="chip" data-v="no">Daha az</button></div><small>Sporcularda dinlenik nabız doğal olarak düşüktür; yorumu buna göre yaparız.</small></div>
   <div class="fld"><label>Kalp ritmini etkileyen bir ilaç kullanıyor musun?</label><div class="seg" data-k="med"><button class="chip" data-v="yes">Evet</button><button class="chip" data-v="no">Hayır</button><button class="chip" data-v="unk">Bilmiyorum</button></div><small>Örneğin beta bloker. Bu bir sağlık verisidir; yalnızca açık rıza verdiysen saklanır.</small></div>
-  <div class="row2"><div class="fld"><label for="pH">Boy (cm)</label><input type="number" id="pH" inputmode="numeric" min="100" max="230"></div><div class="fld"><label for="pW">Kilo (kg)</label><input type="number" id="pW" inputmode="decimal" min="30" max="250"></div></div>
-  <p class="small mute" style="margin-top:-6px">Boy ve kilo şimdilik yalnızca profilinde vücut kitle indeksini göstermek için kullanılır; stres hesabını değiştirmez.</p>
   <div class="stack2"><button class="btn pri" id="pSave">Kaydet ve başla</button><button class="btn" data-go="3">Geri</button></div>
  </section>
 </div></div>
@@ -355,6 +355,7 @@ nav .mbtn{color:var(--acc)}nav .mbtn i{width:52px;height:52px;align-self:end;bor
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #prep{position:fixed;inset:0;background:rgb(0 0 0/.45);display:none;align-items:end;justify-content:center;z-index:11;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom));overflow-y:auto}
 #prep.on{display:flex}#prep .card{width:min(560px,100%);margin:0}#prep h3{font-size:20px;font-weight:800}
+#webm{position:fixed;inset:0;background:rgb(0 0 0/.45);display:none;align-items:end;justify-content:center;z-index:11;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom))}#webm.on{display:flex}#webm .card{width:min(560px,100%);margin:0}#webm h3{font-size:20px;font-weight:800}
 #dlg{position:fixed;inset:0;background:rgb(0 0 0/.45);display:none;align-items:end;justify-content:center;z-index:10;padding:16px}
 #dlg.on{display:flex}
 #dlg .card{width:min(640px,100%);margin:0}
@@ -366,6 +367,10 @@ nav .mbtn{color:var(--acc)}nav .mbtn i{width:52px;height:52px;align-self:end;bor
 <div id="prep" role="dialog" aria-label="Ölçüme hazırlık"><div class="card"><div class="ch-h"><h3>Ölçmeden önce</h3><button class="chip sm" id="prepX">Vazgeç</button></div><div id="prepBody"></div>
  <p class="small mute" style="margin:14px 0 8px">İstersen işaretle. Sonuçları yorumlarken ve örüntüleri bulurken kullanılır:</p><div class="seg" id="prepTags"></div>
  <button class="btn pri" id="prepGo" style="width:100%;margin-top:16px">Başla</button><button class="btn txtbtn" id="prepSkip">Başla ve bu ekranı bir daha gösterme</button></div></div>
+<div id="webm" role="dialog" aria-label="Tarayıcıda ölçüm"><div class="card"><div class="ch-h"><h3>Tarayıcıda ölçüm</h3><button class="chip sm" id="webmX">Kapat</button></div>
+ <p class="small mute" style="margin:8px 0 14px">Tarayıcı saatine doğrudan bağlanamaz. Saatinden ya da göğüs bandından dışa aktardığın bir kaydı seç ya da hazır bir örnekle dene. Saatle otomatik ölçüm için telefon uygulamasını kullan.</p>
+ <button class="btn pri" id="webmFile" style="width:100%">Kayıt dosyası seç</button>
+ <div class="row2" style="margin-top:10px"><button class="btn" id="webmDemo">Örnek ölçüm</button><button class="btn" id="webmBreath">Nefes egzersizi</button></div></div></div>
 <div id="dlg"><div class="card"><b id="dlgT">Kopyala</b><p class="small mute" style="margin:4px 0 8px">Pano erişimi yok; metni seçip kopyalayabilirsin.</p><textarea id="dlgX" readonly></textarea><button class="btn pri" id="dlgC" style="width:100%;margin-top:10px">Kapat</button></div></div>
 
 <script>
@@ -830,7 +835,7 @@ function recovery(r){const rm=r.m.rmssd,p=profile(),age=ageOf(p),per=personalRec
 const TIPS={
  '--ok':[['Bu sakinliği korumak için düzenli uyku ve gün içinde kısa yürüyüşler iyi gelir.','✓'],['Yarın aynı saatte tekrar ölç; uygulama değişimi takip etsin.','↻']],
  '--amber':[['2 dakika yavaş nefes al: 4 saniye burnundan al, 6 saniye ağzından ver.','1'],['5 dakika ekrandan uzaklaş, bir bardak su iç.','2'],['Kahve ya da enerji içeceği aldıysan bir süre ara ver.','3']],
- '--red':[['Şimdi otur, omuzlarını gevşet ve 3 dakika yavaş nefes al (4 sn al, 6 sn ver).','1'],['Mümkünse 10 dakika açık havada yürü.','2'],['10–15 dakika sonra tekrar ölç; düşüşü görmek motive eder.','3']]};
+ '--red':[['Şimdi otur, omuzlarını gevşet ve 2 dakika yavaş nefes al (4 sn al, 6 sn ver).','1'],['Mümkünse 10 dakika açık havada yürü.','2'],['10–15 dakika sonra tekrar ölç; düşüşü görmek motive eder.','3']]};
 function tipsHTML(c,extra=[]){const t=[...(TIPS[c]||TIPS['--amber']),...extra.map(x=>[x,'•'])];
  return`<h2 class="sec">Ne yapabilirsin?</h2><div class="card"><ul class="tips">${t.map(([x,n])=>`<li><i>${n}</i><span>${x}</span></li>`).join('')}</ul>
  ${c!=='--ok'?'<button class="btn pri" id="goBreath" style="width:100%;margin-top:14px">2 dakikalık nefes egzersizini başlat</button>':''}
@@ -843,8 +848,8 @@ const prepList=()=>`<ul class="tips" style="margin-top:10px">${PREP_STEPS.map((x
 function plainHTML(r){const PR=profile(),m=r.m,ml=r.ml,score=finScore(r),c=mlLevel(score).c;
  const H={'--ok':['Rahat görünüyorsun','Kalbin dinlenme düzeninde atıyor; vücudun sakin.'],'--amber':['Biraz gerginsin','Vücudun hafif bir tetikte. Kısa bir mola iyi gelebilir.'],'--red':['Stres işaretleri yüksek','Kalbin hızlanmış ve atımları tekdüzeleşmiş; vücudun “alarm” modunda olabilir.']}[c];
  const hr=m.hr,d=ml&&ml.personal?ml.hr-ml.base:null;
-let hrS=hr<50?['Yavaş','--amber','Dinlenirken 60’ın altı sporcularda normal olabilir. Baş dönmesi ya da halsizlik varsa doktora danış.']:hr<=100?['Normal aralıkta','--ok','Dinlenirken 60–100 atım/dk normal kabul edilir.']:['Hızlı','--amber','Dinlenirken 100’ün üstü; yakın zamanda hareket, kahve ya da stres olabilir.'];
- if(hr<60&&PR.ex==='yes')hrS=['Sporcu nabzı','--ok','Düzenli egzersiz yapanlarda dinlenik nabzın 60’ın altında olması normaldir.'];
+let hrS=hr<50?['Düşük','--amber','Dinlenirken 60’ın altı sporcularda sık görülür. Kendini iyi hissetmiyorsan bir sağlık profesyoneline danış.']:hr<=100?['Olağan aralıkta','--ok','Dinlenirken yetişkinlerde genellikle 60–100 atım/dk arasıdır.']:['Yüksek','--amber','Dinlenirken 100’ün üstü; yakın zamanda hareket, kahve ya da stres etkili olabilir.'];
+ if(hr<60&&PR.ex==='yes')hrS=['Sporcu nabzı','--ok','Düzenli egzersiz yapanlarda dinlenik nabzın 60’ın altında olması sık görülür.'];
  if(PR.med==='yes')hrS=[hrS[0],hrS[1],hrS[2]+' Kalp ritmini etkileyen ilaçlar nabzı ve değişkenliği düşürebilir; en doğru yorum kendi geçmişinle karşılaştırmadır.'];
  const RC=recovery(r),L=lvOfC(c);
  const q=m.clean,qS=q>=95?['Çok iyi',95,'--ok']:q>=85?['İyi',80,'--ok']:['Zayıf',40,'--amber'];
@@ -914,8 +919,8 @@ function renderWatch(w,o={}){
  $('#newA').onclick=newAnalysis;if($('#goBreath'))$('#goBreath').onclick=breath;drawCharts()}
 function newAnalysis(){document.body.classList.remove('res-on');S.res=null;S.watch=null;$('#result').hidden=true;$('#empty').hidden=false;$('#hdr').textContent=todayTR();scrollTo(0,0);heroStart()}
 function report(){const r=S.res,m=r.m,f=m.freq,lv=level(r.sc.val),sc0=finScore(r);return[
- 'PulseLens · ölçüm sonucu',`Stres seviyesi: ${sc0}/100 · ${mlLevel(sc0).t} (nabız ve HRV)`,`Kalp hızı: ${fmt(m.hr,0)} atım/dk · Toparlanma gücü: ${m.rmssd<20?'düşük':m.rmssd<40?'orta':'iyi'}`,'','— Teknik ayrıntılar —',`Kayıt: ${r.name} (${r.lead})`,`Tarih: ${new Date(r.date).toLocaleString('tr-TR')}`,`Süre: ${fmt(r.len/60,1)} dk · ${fmt(r.fs,0)} Hz · ${m.beats} atım · %${fmt(m.clean,0)} temiz`,'',
- ...(r.ml?[`Yapay zekâ stres olasılığı: %${r.ml.score} · ${mlLevel(r.ml.score).t} (${r.ml.personal?`kişisel mod, normal nabız ${fmt(r.ml.base,0)}`:'genel mod'})`]:[]),...(r.hv?[`HRV skoru: ${r.hv.val}/100 (${r.hv.nP?`${r.hv.nP}/${r.hv.used} ölçüt kişisel eşikle`:'sabit eşiklerle'})`]:[]),`Kural skoru (sabit eşikler): ${r.sc.val}/100 · ${lv.t}`,`Ortalama nabız: ${fmt(m.hr,0)} atım/dk`,`SDNN: ${fmt(m.sdnn)} ms`,`RMSSD: ${fmt(m.rmssd)} ms`,`pNN50: %${fmt(m.pnn50)}`,
+ 'PulseLens · ölçüm sonucu',`Stres seviyesi: ${mlLevel(sc0).t} (nabız ve HRV birlikte)`,`Kalp hızı: ${fmt(m.hr,0)} atım/dk · Toparlanma gücü: ${m.rmssd<20?'düşük':m.rmssd<40?'orta':'iyi'}`,'','— Teknik ayrıntılar —',`Kayıt: ${r.name} (${r.lead})`,`Tarih: ${new Date(r.date).toLocaleString('tr-TR')}`,`Süre: ${fmt(r.len/60,1)} dk · ${fmt(r.fs,0)} Hz · ${m.beats} atım · %${fmt(m.clean,0)} temiz`,'',
+ ...(r.ml?[`Nabız modeli: ${mlLevel(r.ml.score).t} (${r.ml.personal?`kişisel mod, normal nabız ${fmt(r.ml.base,0)}`:'genel mod'})`]:[]),...(r.hv?[`HRV skoru: ${r.hv.val}/100 (${r.hv.nP?`${r.hv.nP}/${r.hv.used} ölçüt kişisel eşikle`:'sabit eşiklerle'})`]:[]),`Kural skoru (sabit eşikler): ${r.sc.val}/100 · ${lv.t}`,`Ortalama nabız: ${fmt(m.hr,0)} atım/dk`,`SDNN: ${fmt(m.sdnn)} ms`,`RMSSD: ${fmt(m.rmssd)} ms`,`pNN50: %${fmt(m.pnn50)}`,
  `LF/HF: ${f?fmt(f.lfhf,2):'—'}`,`Toplam güç: ${f?fmt(f.total,0):'—'} ms² (VLF ${f?fmt(f.vlf,0):'—'}, LF ${f?fmt(f.lf,0):'—'}, HF ${f?fmt(f.hf,0):'—'})`,
  `SD1/SD2: ${fmt(m.sd1)} / ${fmt(m.sd2)} ms`,`Örnek entropi: ${fmt(m.sampen,2)}`,'',
  'HRV skor dağılımı:',...(r.hv||r.sc).parts.map(p=>`- ${p.r.l}: ${p.p??'—'}/${p.r.max}${p.per?' (kişisel eşik)':''}`),'','PulseLens bir iyi oluş ve stres farkındalığı aracıdır; tıbbi cihaz değildir, teşhis koymaz.'].join('\n')}
@@ -1134,7 +1139,9 @@ function prepOpen(go){if(ST.get('pulselens.prepSkip')){S.prep=null;go();return}c
  $('#prepSkip').onclick=()=>{try{ST.set('pulselens.prepSkip','1')}catch(e){}o.classList.remove('on');S.prep.t=Date.now();go()}}
 
 /* ---------- home: measure + last result ---------- */
-async function measure(){go('analiz');scrollTo(0,0);if(RH){prepOpen(measureGo);return}$('#file').click()}
+async function measure(){go('analiz');scrollTo(0,0);if(RH){prepOpen(measureGo);return}webMeasure()}
+function webMeasure(){const o=$('#webm');o.classList.add('on');const x=()=>o.classList.remove('on');
+ $('#webmX').onclick=x;$('#webmFile').onclick=()=>{x();$('#file').click()};$('#webmDemo').onclick=()=>{x();analyze(synth('rest'))};$('#webmBreath').onclick=()=>{x();breath()}}
 async function measureGo(){
  if(RH&&RH.os==='android'){if(S.res||S.watch)newAnalysis();try{await RH.api.startWatchMeasurement();toast('Saatte PulseLens EKG açıldı: parmağını üst tuşa koy, 30 sn kıpırdama')}catch(e){toast('Bağlı saat bulunamadı. Saatte PulseLens EKG uygulamasını açıp ölç.')}return}
  if(RH&&RH.os==='ios'){if(S.res||S.watch)newAnalysis();toast('Saatinde EKG uygulamasını aç, 30 sn ölç; sonuç burada görünür');watchRefresh(false);return}
@@ -1153,7 +1160,7 @@ function renderLast(){const c=$('#lastCard');if(!c)return;const h=load().filter(
   ${wk.length>2?`<div class="spark" aria-label="Son ölçümlerdeki stres">${wk.map(x=>`<span title="${x.score}" style="height:${Math.max(6,x.score)}%;background:color-mix(in srgb,var(${mlLevel(x.score).c}) 55%,var(--card))"></span>`).join('')}</div><div class="spark-l"><span>${dd(wk[0].date)}</span><span>Son ${wk.length} ölçüm</span><span>${dd(wk[wk.length-1].date)}</span></div>`:''}
   ${ws.w.length?`<p class="small mute" style="margin:10px 0 0">Bu hafta: ${ws.cnt.ok} sakin · ${ws.cnt.amber} biraz gergin · ${ws.cnt.red} gergin</p>`:''}</div>`;
  $('#lastOpen').onclick=()=>openHist(e.id)}
-$('#measureBtn').onclick=measure;
+$('#measureBtn').onclick=()=>RH?measure():$('#file').click();
 
 /* ---------- nav ---------- */
 const NAV=[['analiz','Bugün','<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>'],['gecmis','Geçmiş','<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>'],['olc','Ölç','<path d="M3 12h4l2-6 4 12 2-6h6"/>'],['bilgi','Profil','<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>']];
@@ -1212,20 +1219,21 @@ const mo=new MutationObserver(redraw);mo.observe(document.documentElement,{attri
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',redraw);
 
 /* ---------- onboarding, consent, profile, privacy ---------- */
-const VS={ad:'[Veri sorumlusunun adı / unvanı]',eposta:'[iletişim e-posta adresi]'}; // TODO: yayından önce doldur
-function aydinlatmaHTML(){return`<p style="margin-top:0"><b>6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında aydınlatma metni</b></p>
-<h4>Veri sorumlusu</h4><p>${VS.ad} · İletişim: ${VS.eposta}</p>
-<h4>İşlenen veriler</h4><p>Profil: doğum yılı, cinsiyet, isteğe bağlı boy-kilo ve egzersiz alışkanlığı. Sağlık verileri (özel nitelikli): EKG kayıtları, nabız, kalp hızı değişkenliği ölçümleri, analiz sonuçları ve isteğe bağlı ilaç kullanımı bilgisi.</p>
-<h4>Toplama yöntemi</h4><p>Senin girdiğin bilgiler; izin verdiğinde Apple Sağlık veya Galaxy Watch'tan okunan ölçümler; yüklediğin dosyalar. Otomatik yollarla, uygulama içinde.</p>
-<h4>Amaç</h4><p>Stres ve kalp hızı değişkenliği analizini yapmak, sonuçları yaşına ve kendi geçmişine göre yorumlamak, geçmiş ölçümlerini göstermek.</p>
-<h4>Hukuki sebep</h4><p>Sağlık verilerin KVKK m.6 uyarınca açık rızana dayanılarak; profil bilgilerin, uygulamanın sunduğu hizmetin yerine getirilmesi için gerekli olması nedeniyle (m.5) işlenir.</p>
-<h4>Aktarım</h4><p>Veriler cihazından çıkmaz: geliştiriciye, üçüncü kişilere veya yurt dışına aktarılmaz. Uygulama analiz için internete bağlanmaz.</p>
-<h4>Saklama ve güvenlik</h4><p>Veriler yalnızca bu cihazda şifreli tutulur (Android: cihaz donanım anahtarıyla AES-256; iOS: Veri Koruması). Cihaz yedeklerine dahil edilmez. Son 60 analiz saklanır, eskileri otomatik silinir. Rızanı geri çektiğinde ya da uygulamayı sildiğinde tüm veriler silinir.</p>
-<h4>Hakların (KVKK m.11)</h4><p>Verilerinin işlenip işlenmediğini öğrenme, bilgi isteme, amacını öğrenme, eksik veya yanlış işlenmişse düzeltilmesini, silinmesini isteme, otomatik analiz sonucuna itiraz etme ve zarara uğrarsan giderilmesini talep etme haklarına sahipsin. Görüntüleme, düzeltme, dışa aktarma ve silme işlemlerini Bilgi › Profilim ve gizlilik bölümünden kendin yapabilirsin; diğer talepler için yukarıdaki iletişim adresine yazabilirsin.</p>`}
+const VS={ad:'[Veri sorumlusunun adı soyadı]',adres:'[Veri sorumlusunun açık adresi]',eposta:'[Başvuru e-posta adresi]',tarih:'[Yürürlük tarihi]'}; // TODO: yayından önce doldur (docs/store/yayin-kontrol-listesi.md)
+function aydinlatmaHTML(){return`<p style="margin-top:0"><b>6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında aydınlatma metni</b><br>Yürürlük: ${VS.tarih}</p>
+<h4>Veri sorumlusu</h4><p>${VS.ad} · Adres: ${VS.adres} · E-posta: ${VS.eposta}</p>
+<h4>İşlenen veriler</h4><p>Profil: doğum yılı, cinsiyet, kullandığın saat ve isteğe bağlı egzersiz alışkanlığı. Sağlık verileri (özel nitelikli): EKG kayıtları, nabız, dinlenik nabız, kalp hızı değişkenliği, bunlardan hesaplanan sonuçlar, ölçüme eklediğin bağlam etiketleri (kahve, spor, az uyku, hastalık, alkol, yoğun gün) ve isteğe bağlı ilaç kullanımı bilgisi.</p>
+<h4>Toplama yöntemi</h4><p>Uygulamaya senin girdiğin bilgiler; izin verdiğinde iPhone'da Apple Sağlık'tan (HealthKit), Android'de Health Connect'ten okunan EKG, nabız ve kalp hızı değişkenliği ölçümleri; PulseLens Galaxy Watch uygulamasının saatten telefonuna gönderdiği EKG kayıtları; seçtiğin dosyalar. Veriler otomatik yollarla, cihazının içinde işlenir.</p>
+<h4>Amaç</h4><p>Stres ve kalp hızı değişkenliği analizini yapmak, sonuçları yaşına ve kendi geçmişine göre yorumlamak, geçmiş ölçümlerini göstermek. Veriler reklam, pazarlama ya da profil çıkarma için kullanılmaz ve satılmaz.</p>
+<h4>Hukuki sebep</h4><p>Sağlık verilerin KVKK m.6 uyarınca açık rızana dayanılarak; profil bilgilerin, uygulamanın sunduğu hizmetin yerine getirilmesi için gerekli olması nedeniyle (m.5/2-c) işlenir. Açık rıza vermezsen uygulamayı yine kullanabilirsin; o zaman hiçbir ölçüm saklanmaz.</p>
+<h4>Aktarım</h4><p>Ölçümlerin ve profilin cihazından çıkmaz: geliştiriciye, üçüncü kişilere veya yurt dışına aktarılmaz. Uygulamada sunucu, hesap, reklam ya da analitik aracı yoktur ve analiz için internete bağlanılmaz. Apple Sağlık'a ya da Health Connect'e veri yazılmaz. Web sürümünü tarayıcıda açtığında sayfa GitHub Pages'ten (GitHub, ABD) yüklenir; GitHub bu sırada IP adresi gibi teknik erişim bilgilerini kendi politikasına göre işleyebilir. Ölçümlerin bu sırada gönderilmez.</p>
+<h4>Saklama ve güvenlik</h4><p>Telefon uygulamasında veriler yalnızca bu cihazda şifreli tutulur (Android: cihaz donanım anahtarıyla AES-256; iPhone: Veri Koruması) ve cihaz yedeklerine dahil edilmez. Web sürümünde tarayıcının bu cihazdaki yerel deposunda tutulur. Son 60 analiz saklanır, eskileri kendiliğinden silinir. Rızanı geri çektiğinde ya da uygulamayı sildiğinde tüm veriler silinir.</p>
+<h4>Hakların (KVKK m.11)</h4><p>Verilerinin işlenip işlenmediğini öğrenme, bilgi isteme, amacını öğrenme, aktarıldığı kişileri bilme, eksik veya yanlış işlenmişse düzeltilmesini, silinmesini isteme, otomatik analiz sonucuna itiraz etme ve zarara uğrarsan giderilmesini talep etme haklarına sahipsin. Görüntüleme, düzeltme, dışa aktarma ve silme işlemlerini Profil › Gizlilik ve verilerim bölümünden kendin yapabilirsin. Diğer taleplerini yukarıdaki e-posta adresine yazılı olarak iletebilirsin; en geç 30 gün içinde ücretsiz yanıtlanır. Kişisel Verileri Koruma Kurulu'na şikâyette bulunma hakkın saklıdır.</p>
+<h4>Tıbbi cihaz değildir</h4><p>PulseLens bir iyi oluş ve stres farkındalığı aracıdır. Hastalık aramaz, teşhis koymaz ve tedavi kararı için kullanılmaz. 13 yaşından küçükler için değildir.</p>`}
 const PF={};
-function onbStep(n){$$('#onb .step').forEach(s=>s.classList.toggle('on',s.dataset.s==n));$$('#onb .dots i').forEach((d,i)=>d.classList.toggle('on',i<n));$('#onb').scrollTop=0}
+function onbStep(n){if(n==4&&$('#pSave'))$('#pSave').textContent=canStore()?'Kaydet ve başla':'Kaydetmeden başla';$$('#onb .step').forEach(s=>s.classList.toggle('on',s.dataset.s==n));$$('#onb .dots i').forEach((d,i)=>d.classList.toggle('on',i<n));$('#onb').scrollTop=0}
 function onbOpen(step=1){$('#aydinlatma').innerHTML=aydinlatmaHTML();const p=profile();Object.assign(PF,{sex:p.sex??null,ex:p.ex??null,med:p.med??null,watch:p.watch??null});
- $('#pBy').value=p.by||'';$('#pH').value=p.h||'';$('#pW').value=p.w||'';$$('#onb .seg').forEach(g=>g.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',PF[g.dataset.k]===b.dataset.v)));
+ $('#pBy').value=p.by||'';$('#pSave').textContent=canStore()?'Kaydet ve başla':'Kaydetmeden başla';$$('#onb .seg').forEach(g=>g.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',PF[g.dataset.k]===b.dataset.v)));
  $('#onb').classList.add('on');onbStep(step)}
 function onbClose(){$('#onb').classList.remove('on');if(S.res)renderResult();renderPrivacy();renderNoWatch()}
 $('#onb').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)onbStep(+g.dataset.go);
@@ -1233,20 +1241,20 @@ $('#onb').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(
 $('#rz').onchange=e=>{$('#rzOk').disabled=!e.target.checked};
 $('#rzOk').onclick=()=>{ST.set('pulselens.consent',JSON.stringify({health:true,v:1,date:new Date().toISOString()}));onbStep(3)};
 $('#rzNo').onclick=()=>{ST.set('pulselens.consent',JSON.stringify({health:false,v:1,date:new Date().toISOString()}));toast('Kayıtsız mod: hiçbir ölçüm saklanmayacak');onbStep(3)};
-$('#pSave').onclick=()=>{const by=+$('#pBy').value,h=+$('#pH').value,w=+$('#pW').value,y=new Date().getFullYear();
+$('#pSave').onclick=()=>{const by=+$('#pBy').value,y=new Date().getFullYear();
  if(by&&(by<1920||by>y-13)){toast('Doğum yılını kontrol et (13 yaş ve üstü)');return}
- const p={};if(by)p.by=by;if(PF.sex!=null)p.sex=PF.sex;if(PF.ex)p.ex=PF.ex;if(h>=100&&h<=230)p.h=h;if(w>=30&&w<=250)p.w=w;
+ const p={};if(by)p.by=by;if(PF.sex!=null)p.sex=PF.sex;if(PF.ex)p.ex=PF.ex;
  if(PF.med)p.med=PF.med;if(PF.watch)p.watch=PF.watch;
  if(canStore()){MEMPROF=null;ST.set('pulselens.profile',JSON.stringify(p));toast('Profil kaydedildi')}
  else{MEMPROF=p;toast('Profil yalnızca bu oturumda kullanılacak (kayıtsız mod)')}
  onbClose()};
 $('#pSkip').onclick=onbClose;
 $('#langSw').onclick=()=>setLang(document.documentElement.lang==='en'?'tr':'en');
-function renderPrivacy(){const c=$('#privacy');if(!c)return;const p=profile(),k=consent(),age=ageOf(p),bmi=p.h&&p.w?p.w/((p.h/100)**2):null;
+function renderPrivacy(){const c=$('#privacy');if(!c)return;const p=profile(),k=consent(),age=ageOf(p);
  const SX={f:'Kadın',m:'Erkek','':'Belirtilmedi'},YN={yes:'Evet',no:'Hayır',unk:'Bilmiyorum'},WT={apple:'Apple Watch',galaxy:'Galaxy Watch',other:'Başka saat / bant',none:'Saat yok'};
  const CH='<span class="hgo" aria-hidden="true">›</span>';
  c.innerHTML=`<div class="card"><b>Bilgilerim</b>
- <div class="prof" style="margin-top:10px"><span>Yaş</span><b>${age??'—'}</b><span>Cinsiyet</span><b>${p.sex!=null?SX[p.sex]:'—'}</b><span>Düzenli egzersiz</span><b>${p.ex?(p.ex==='yes'?'Haftada 3+ gün':'Daha az'):'—'}</b><span>Kalp ilacı</span><b>${p.med?YN[p.med]:'—'}</b><span>Saat</span><b>${p.watch?WT[p.watch]:'—'}</b><span>Vücut kitle indeksi</span><b>${bmi?fmt(bmi,1):'—'}</b></div>
+ <div class="prof" style="margin-top:10px"><span>Yaş</span><b>${age??'—'}</b><span>Cinsiyet</span><b>${p.sex!=null?SX[p.sex]:'—'}</b><span>Düzenli egzersiz</span><b>${p.ex?(p.ex==='yes'?'Haftada 3+ gün':'Daha az'):'—'}</b><span>Kalp ilacı</span><b>${p.med?YN[p.med]:'—'}</b><span>Saat</span><b>${p.watch?WT[p.watch]:'—'}</b></div>
  <button class="btn" id="pvEdit" style="width:100%;margin-top:14px">Profili düzenle</button></div>
  <h3 class="sub">Gizlilik ve verilerim</h3>
  <div class="card hl2 menu">
