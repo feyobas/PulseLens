@@ -17,9 +17,16 @@ PulseLens bir iyi oluş ve stres farkındalığı aracıdır: sonucu **sakin / b
 
 | Saat | Nasıl çalışır | Gerekenler |
 |---|---|---|
-| **Apple Watch** | Saatteki EKG uygulamasıyla alınan 30 sn kayıtlar ve nabız geçmişi Sağlık'tan (HealthKit) otomatik okunur. Nabız geçmişi kişisel kalibrasyonu anında yapar. | Mac + Xcode. Kendi iPhone'una ücretsiz Apple ID ile yükleyebilirsin; App Store için Apple Developer Program. |
+| **Apple Watch** | Saatteki EKG uygulamasıyla alınan 30 sn kayıtlar ve nabız geçmişi Sağlık'tan (HealthKit) otomatik okunur. Nabız geçmişi kişisel kalibrasyonu anında yapar. | Apple Developer Program. Mac gerekmez: GitHub Actions derleyip TestFlight'a gönderir ([docs/ios-testflight.md](docs/ios-testflight.md)). Mac varsa Xcode ile de kurulur. |
 | **Android + Health Connect** | Saatin gün içinde ölçtüğü nabız, dinlenik nabız ve HRV Health Connect'ten okunur (Galaxy Watch'ta Samsung Health › Ayarlar › Health Connect eşitlemesi açık olmalı). Samsung ortaklık onayı gerekmez. | Android 8 (API 26) ve üstü, Health Connect uygulaması (Android 14+'ta sistemde). |
 | **Galaxy Watch4+** | Saatteki **PulseLens EKG** uygulaması 30 sn EKG ölçer (500 Hz), Wear OS veri katmanıyla telefona gönderir; telefon otomatik analiz eder. | Samsung Health Sensor SDK (`.aar`), saatte Health Platform geliştirici modu; Play Store'a koymak için Samsung ortaklık onayı. |
+
+## Mağazalarda yayın
+- Sırayla yapılacaklar (hesaplar, ücretler, sözleşmeler, formlar): [docs/yayin-kontrol-listesi.md](docs/yayin-kontrol-listesi.md)
+- Hazır mağaza metinleri ve form cevapları: [Google Play](docs/store/play-store.md) · [App Store](docs/store/app-store.md)
+- Ekran görüntüleri ve öne çıkan görsel: `store/screenshots/` (`Mağaza ekran görüntüleri` iş akışı uygulamanın kendisinden çeker)
+- Gerçek saatle doğrulama: [docs/store/gercek-saat-testi.md](docs/store/gercek-saat-testi.md)
+- Gizlilik politikası ve KVKK aydınlatma: sitede `gizlilik.html` / `privacy.html`
 
 ## 1) Android telefon + Galaxy Watch
 1. Samsung Health Sensor SDK'yı indir: https://developer.samsung.com/health/sensor/process.html → `samsung-health-sensor-api.aar` dosyasını `android/wear/libs/` içine koy. (Dosya yoksa saat modülü atlanır, telefon uygulaması yine derlenir.)
