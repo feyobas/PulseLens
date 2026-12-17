@@ -4,6 +4,7 @@ name: iOS TestFlight
 # (Xcode automatic, cloud-managed signing, no Mac or certificate file needed) and uploads it to TestFlight.
 # Without the secrets it only checks that an unsigned device build compiles, so CI stays green.
 # Turkish setup guide: docs/ios-testflight.md
+# macOS runners can queue for a long time when GitHub is busy; a job that never got a runner shows as cancelled, just run it again.
 on:
   workflow_dispatch:
     inputs:
