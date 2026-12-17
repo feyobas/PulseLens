@@ -25,7 +25,7 @@ final class PassiveFlowTests: XCTestCase {
         let allowLabels = ["Allow", "İzin Ver"]
         let t0 = Date()
         var turned = false, shown = false
-        while Date().timeIntervalSince(t0) < 45 {
+        while Date().timeIntervalSince(t0) < 75 {
             let bar = app.navigationBars.firstMatch
             let turnOn = app.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", turnLabels)).firstMatch
             if !shown && (bar.exists || turnOn.exists) {
@@ -51,7 +51,8 @@ final class PassiveFlowTests: XCTestCase {
             }
             usleep(500_000)
         }
-        print("NO HEALTH SHEET (\(name)) tree:\n\(app.debugDescription)")
+        print("NO HEALTH SHEET (\(name)) tree:\n\(app.debugDescription.split(separator: "\n").filter { !$0.contains("Focused") }.joined(separator: "\n"))")
+        print("SPRINGBOARD:\n" + XCUIApplication(bundleIdentifier: "com.apple.springboard").debugDescription.prefix(4000))
         return false
     }
 

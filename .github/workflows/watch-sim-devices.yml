@@ -95,7 +95,10 @@ jobs:
         run: sed -n '/Test Case .*started/,/\*\* TEST/p' sim-out/ios/xcodebuild.log | head -600 || true
       - name: Collect log
         if: always()
-        run: xcrun simctl spawn "$UDID" log show --last 10m --style compact --predicate 'process == "App" OR process == "HealthSeeder"' > sim-out/ios/device-log.txt 2>/dev/null || true
+        run: |
+          xcrun simctl spawn "$UDID" log show --last 15m --style compact --predicate 'process == "App" OR process == "HealthSeeder" OR subsystem BEGINSWITH "com.apple.HealthKit" OR process CONTAINS "Health"' > sim-out/ios/device-log.txt 2>/dev/null || true
+          grep -iE "authoriz|permission|entitle|healthkit|error" sim-out/ios/device-log.txt | grep -v "^Filtering" | tail -120 || true
+          APP=$(find build/Build/Products/Debug-iphonesimulator -maxdepth 1 -name '*.app' | head -1); codesign -d --entitlements - "$APP" 2>&1 | tail -12
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: saat-simulasyonu-ios, path: sim-out/ }
