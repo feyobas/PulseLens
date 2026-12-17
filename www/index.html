@@ -1219,7 +1219,7 @@ const mo=new MutationObserver(redraw);mo.observe(document.documentElement,{attri
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',redraw);
 
 /* ---------- onboarding, consent, profile, privacy ---------- */
-const VS={ad:'[Veri sorumlusunun adı soyadı]',adres:'[Veri sorumlusunun açık adresi]',eposta:'[Başvuru e-posta adresi]',tarih:'[Yürürlük tarihi]'}; // TODO: yayından önce doldur (docs/store/yayin-kontrol-listesi.md)
+const VS={ad:'Feyyaz Başaran',adres:'Muradiye, Manisa',eposta:'feyyazbasaran257@gmail.com',tarih:'17 Aralık 2026'};
 function aydinlatmaHTML(){return`<p style="margin-top:0"><b>6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında aydınlatma metni</b><br>Yürürlük: ${VS.tarih}</p>
 <h4>Veri sorumlusu</h4><p>${VS.ad} · Adres: ${VS.adres} · E-posta: ${VS.eposta}</p>
 <h4>İşlenen veriler</h4><p>Profil: doğum yılı, cinsiyet, kullandığın saat ve isteğe bağlı egzersiz alışkanlığı. Sağlık verileri (özel nitelikli): EKG kayıtları, nabız, dinlenik nabız, kalp hızı değişkenliği, bunlardan hesaplanan sonuçlar, ölçüme eklediğin bağlam etiketleri (kahve, spor, az uyku, hastalık, alkol, yoğun gün) ve isteğe bağlı ilaç kullanımı bilgisi.</p>

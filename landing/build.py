@@ -9,10 +9,10 @@ HERE = pathlib.Path(__file__).parent
 APK = "https://github.com/feyobas/PulseLens/releases/latest/download/PulseLens.apk"
 SRC = "https://github.com/feyobas/PulseLens"
 
-# TODO: yayından önce doldur (docs/store/yayin-kontrol-listesi.md). Uygulamadaki VS ile aynı olmalı (www/index.html).
+# Veri sorumlusu bilgileri. Uygulamadaki VS ile aynı olmalı (www/index.html).
 CONTROLLER = {
- "tr": dict(ad="[Veri sorumlusunun adı soyadı]", adres="[Veri sorumlusunun açık adresi]", eposta="[Başvuru e-posta adresi]", tarih="[Yürürlük tarihi]"),
- "en": dict(ad="[Data controller full name]", adres="[Data controller postal address]", eposta="[Contact e-mail address]", tarih="[Effective date]"),
+ "tr": dict(ad="Feyyaz Başaran", adres="Muradiye, Manisa", eposta="feyyazbasaran257@gmail.com", tarih="17 Aralık 2026"),
+ "en": dict(ad="Feyyaz Başaran", adres="Muradiye, Manisa, Turkey", eposta="feyyazbasaran257@gmail.com", tarih="17 December 2026"),
 }
 
 T = {

@@ -1219,7 +1219,7 @@ const mo=new MutationObserver(redraw);mo.observe(document.documentElement,{attri
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',redraw);
 
 /* ---------- onboarding, consent, profile, privacy ---------- */
-const VS={ad:'[Data controller full name]',adres:'[Data controller postal address]',eposta:'[Contact e-mail address]',tarih:'[Effective date]'}; // TODO: fill in before publishing (docs/store/yayin-kontrol-listesi.md)
+const VS={ad:'Feyyaz Başaran',adres:'Muradiye, Manisa, Turkey',eposta:'feyyazbasaran257@gmail.com',tarih:'17 December 2026'};
 function aydinlatmaHTML(){return`<p style="margin-top:0"><b>Privacy notice</b><br>Effective: ${VS.tarih}</p>
 <h4>Data controller</h4><p>${VS.ad} · Address: ${VS.adres} · E-mail: ${VS.eposta}</p>
 <h4>Data processed</h4><p>Profile: year of birth, sex, the watch you use and, optionally, your exercise habit. Health data (special category): ECG recordings, heart rate, resting heart rate, heart rate variability, results calculated from them, the context tags you add to a measurement (coffee, exercise, short sleep, illness, alcohol, busy day) and, optionally, whether you take medication.</p>

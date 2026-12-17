@@ -11,10 +11,7 @@ Hazır metinler ve form cevapları:
 
 ## A. Önce (iki mağaza için ortak)
 
-1. **Veri sorumlusu bilgilerini doldur.** KVKK aydınlatma metninde dört alan köşeli parantezle bekliyor: **ad soyad**, **açık adres**, **başvuru e-posta adresi**, **yürürlük tarihi**. Bilgileri bana yazman yeterli, iki yere de ben işlerim:
-   - uygulama içi metin: `www/index.html` içinde `VS` (Profil › Gizlilik ve verilerim › Aydınlatma metni)
-   - site sayfaları: `landing/build.py` içinde `CONTROLLER` (gizlilik.html ve privacy.html)
-   E-posta, mağazalarda "destek e-postası" olarak da görünecek; bunun için ayrı bir adres açmak istersen şimdi aç.
+1. ~~**Veri sorumlusu bilgilerini doldur.**~~ Yapıldı (17 Aralık 2026): ad soyad, e-posta, adres (Muradiye, Manisa) ve yürürlük tarihi uygulamadaki aydınlatma metnine ve sitedeki gizlilik sayfalarına işlendi. Açık adresi sonradan eklemek istersen `www/index.html` içindeki `VS` ve `landing/build.py` içindeki `CONTROLLER` değişir.
 2. **VERBİS sorusu.** Yurt içinde yerleşik gerçek kişi veri sorumlularında VERBİS kaydı yükümlülüğü çalışan sayısı ve bilanço eşiklerine bağlı; ayrıca sağlık verisi özel nitelikli kişisel veri. Uygulama veriyi senin sunucuna hiç göndermediği için yükümlülüğün doğmama ihtimali yüksek, ama bunu bir hukukçuya ya da mali müşavirine bir kez sormanı öneririm. Kesin hüküm veremem.
 3. **Gerçek saat testi.** [store/gercek-saat-testi.md](store/gercek-saat-testi.md): en az 3 gün. Sonuç tablosunu bana gönder.
 4. **Ana dala birleştirme.** Bu dalı onayladığında `main`'e birleştiririm; site, APK ve Play için AAB yeni sürümle çıkar.
