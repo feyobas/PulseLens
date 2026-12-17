@@ -17,7 +17,7 @@ Writes:
   OUTDIR/screens.json                     what each screen showed (level, heart rate), for a quick check
   landing/img/{tr,en}-{result,history,quality}.webp   780 x 1538, the website's phone pictures
 """
-import base64, functools, html, http.server, io, json, os, struct, sys, threading, time
+import base64, functools, html, http.server, io, json, os, random, struct, sys, threading, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, 'tests', 'sim'))
@@ -100,7 +100,7 @@ PAST = [(0.8, 8, 24, []), (1.6, 19, 38, ['is']), (2.7, 8, 21, []), (3.6, 20, 47,
 
 SEED_JS = """(past) => { const P = window.__pulselens, KEY = 'pulselens.history.v1';
   const h = JSON.parse(P.ST.get(KEY) || '[]'), t = h[0]; if (!t) return 0;
-  const out = [t], now = Date.now();
+  const out = [], now = Date.now();
   for (const [dd, hour, score, tags] of past) { const d = new Date(now - dd * 864e5); d.setHours(hour, Math.round(dd * 37) % 60, 0, 0);
     const k = +d; out.push({...t, id: k, rid: t.rid + '|' + k, date: k, score, ml: score, hr: Math.round(58 + score * .34),
       rmssd: Math.round((64 - score * .5) * 10) / 10, sdnn: Math.round((72 - score * .5) * 10) / 10, tags}) }
@@ -134,15 +134,35 @@ def galaxy(case):
     return list(struct.unpack('<%df' % (len(raw) // 4), raw))
 
 
+def calm_ecg(fs):
+    """A relaxed 30 s recording (heart rate about 58, high variability), in mV, made with the same signal model."""
+    rng = random.Random(58)
+    x, _ = watchsim.ecg(rng, fs, 30, 58, lf=0.04, hf=0.07, jitter=0.01)
+    return watchsim.add_wander_noise(rng, x, fs, wander=0.05, white=0.008)
+
+
 def ecgs_for(os_, now):
     if os_ == 'ios':
-        good, bad = CASE['apple_rest_68'], CASE['apple_motion']
-        mk = lambda c, i, ago, hr: {'meta': {'id': f'6F1C2A0E-1111-4C4B-9A55-00000000000{i}', 'start': now - ago, 'fs': 512, 'n': 15360, 'avgHR': hr, 'source': 'Apple Watch'},
-                                    'b64': f32b64(apple_mv(c))}
-        return mk(good, 1, 600e3, 68), mk(bad, 2, 7200e3, 80)
-    good, bad = CASE['galaxy_rest_70'], CASE['galaxy_loose_strap']
-    mk = lambda c: {'meta': {'id': c['id'], 'start': int(c['id']), 'fs': 500.0, 'n': 15000, 'leadOff': 0, 'source': 'Galaxy Watch'}, 'b64': f32b64(galaxy(c))}
-    return mk(good), mk(bad)
+        bad = CASE['apple_motion']
+        good = {'meta': {'id': '6F1C2A0E-1111-4C4B-9A55-000000000001', 'start': now - 600e3, 'fs': 512, 'n': 15360, 'avgHR': 58, 'source': 'Apple Watch'},
+                'b64': f32b64(calm_ecg(512))}
+        return good, {'meta': {'id': '6F1C2A0E-1111-4C4B-9A55-000000000002', 'start': now - 7200e3, 'fs': 512, 'n': 15360, 'avgHR': 80, 'source': 'Apple Watch'},
+                      'b64': f32b64(apple_mv(bad))}
+    bad = CASE['galaxy_loose_strap']
+    gid = str(now - 600000)
+    good = {'meta': {'id': gid, 'start': int(gid), 'fs': 500.0, 'n': 15000, 'leadOff': 0, 'source': 'Galaxy Watch'}, 'b64': f32b64(calm_ecg(500))}
+    return good, {'meta': {'id': bad['id'], 'start': int(bad['id']), 'fs': 500.0, 'n': 15000, 'leadOff': 0, 'source': 'Galaxy Watch'}, 'b64': f32b64(galaxy(bad))}
+
+
+def calm_today(p, now):
+    """The simulated all-day data with a relaxed day today: no workout bursts, slightly lower heart rate, higher HRV."""
+    today0 = now - now % 86400000
+    p = json.loads(json.dumps(p))
+    p['hr'] = [round(min(h, watchsim.PASSIVE['hr_sed'] + 4) - 3, 1) if t >= today0 else h for t, h in zip(p['t'], p['hr'])]
+    p['motion'] = [min(m, 1) if t >= today0 else m for t, m in zip(p['t'], p['motion'])]
+    p['rest'] = [v - 2 if t >= today0 else v for t, v in zip(p['restT'], p['rest'])]
+    p['hrv'] = [round(v + 6, 1) if t >= today0 else v for t, v in zip(p['hrvT'], p['hrv'])]
+    return p
 
 
 def onboard(page):
@@ -209,8 +229,9 @@ def run_app(br, base, lang, os_, info):
     page = ctx.new_page()
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
-    passive = watchsim.passive(now, kind='sdnn' if os_ == 'ios' else 'rmssd')
+    passive = calm_today(watchsim.passive(now, kind='sdnn' if os_ == 'ios' else 'rmssd'), now)
     page.add_init_script(script=f'({MOCK})({json.dumps({"os": os_, "granted": False, "passive": passive, "ecgs": [good, bad]})})')
+    page.add_init_script(script="document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '#toast{display:none!important}'; document.head.appendChild(s) })")
     page.goto(base + ('/index.html' if lang == 'tr' else '/en.html'))
     onboard(page)
     page.wait_for_selector('#pAsk', timeout=20000)
@@ -220,14 +241,15 @@ def run_app(br, base, lang, os_, info):
     page.evaluate('() => scrollTo(0, 0)')
     shot(page, f'{raw}/today.png')
 
-    r = open_ecg(page, os_, good)
+    open_ecg(page, os_, good)                     # first measurement: template for the past entries
+    n = page.evaluate(SEED_JS, PAST)
+    info[f'{os_}/{lang}/history_entries'] = n
+    r = open_ecg(page, os_, good)                 # same recording again, now with two weeks of history behind it
     info[f'{os_}/{lang}/result'] = r
     shot(page, f'{raw}/result.png')
     if os_ == 'android':
         landing_shot(page, f'{lang}-result')
 
-    n = page.evaluate(SEED_JS, PAST)
-    info[f'{os_}/{lang}/history_entries'] = n
     page.evaluate('() => document.querySelector(\'#nav [data-v="gecmis"]\').click()')
     page.wait_for_timeout(900)
     page.evaluate('() => scrollTo(0, 0)')
@@ -265,9 +287,9 @@ p{margin:%(gap)dpx 0 0;font-size:%(f2)dpx;line-height:1.3;opacity:.86;text-align
 FEATURE = """<!doctype html><html><head><meta charset="utf-8"><style>
 *{box-sizing:border-box}html,body{margin:0;width:1024px;height:500px;overflow:hidden}
 body{background:linear-gradient(120deg,#0e6b6b,#083c44);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;display:flex;align-items:center;padding:0 0 0 64px;gap:40px}
-.t{flex:1}.b{display:flex;align-items:center;gap:16px;margin-bottom:22px}.b img{width:72px;height:72px;border-radius:16px}
+.t{flex:1;min-width:0}.b{display:flex;align-items:center;gap:16px;margin-bottom:22px}.b img{width:72px;height:72px;border-radius:16px}
 .b span{font-size:44px;font-weight:800}h1{margin:0;font-size:38px;line-height:1.15;font-weight:800}p{margin:14px 0 0;font-size:21px;opacity:.86}
-.ph{align-self:flex-start;margin-top:48px;width:300px;border-radius:26px 26px 0 0;overflow:hidden;box-shadow:0 0 0 6px #0f1c1f,0 18px 40px rgb(0 0 0/.4)}
+.ph{flex:none;align-self:flex-start;margin-top:48px;width:290px;border-radius:26px 26px 0 0;overflow:hidden;box-shadow:0 0 0 6px #0f1c1f,0 18px 40px rgb(0 0 0/.4)}
 .ph img{display:block;width:100%%}.ft{position:absolute;left:64px;bottom:22px;font-size:15px;opacity:.7}
 </style></head><body><div class="t"><div class="b"><img src="data:image/png;base64,%(icon)s"><span>PulseLens</span></div><h1>%(t)s</h1><p>%(s)s</p></div>
 <div class="ph"><img src="data:image/png;base64,%(img)s"></div><div class="ft">%(foot)s</div></body></html>"""
@@ -328,7 +350,7 @@ def main():
     json.dump(info, open(f'{OUT}/screens.json', 'w'), indent=1, ensure_ascii=False)
     print(json.dumps(info, indent=1, ensure_ascii=False))
     bad = [k for k, v in info.items() if k.endswith('js_errors') and v]
-    bad += [k for k, v in info.items() if k.endswith('/result') and (not v or v.get('state') != 'accepted')]
+    bad += [k for k, v in info.items() if k.endswith('/result') and (not v or v.get('state') != 'accepted' or (v.get('level') or 100) >= 35)]
     bad += [k for k, v in info.items() if k.endswith('/quality') and (not v or v.get('state') != 'rejected')]
     if bad:
         print('PROBLEM:', bad)
