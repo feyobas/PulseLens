@@ -29,6 +29,9 @@ PulseLens bir iyi oluş ve stres farkındalığı aracıdır: sonucu **sakin / b
 5. Telefonda PulseLens › **Saatte ölçüm başlat** ya da saatte **PulseLens EKG**'yi aç → parmağını üst tuşa koy → 30 sn. Sonuç telefonda kendiliğinden açılır.
 
 ## 2) iPhone + Apple Watch
+**Mac yoksa:** GitHub Actions uygulamayı derleyip TestFlight'a gönderir; iPhone'a TestFlight uygulamasından kurulur. Adımlar: [docs/ios-testflight.md](docs/ios-testflight.md) (Apple Developer Program üyeliği gerekir).
+
+**Mac varsa:**
 1. Mac'te: `npm install && npx cap sync ios && npx cap open ios`
 2. Xcode › App hedefi › Signing & Capabilities: Team seç, **HealthKit** yetkisinin göründüğünü kontrol et (entitlement dosyası hazır).
 3. iPhone'u bağla, ▶ Run. Uygulamada **EKG'leri getir** → Sağlık izinlerini onayla.
@@ -44,7 +47,8 @@ Uygulama Türkçe ve İngilizcedir. Cihazın dili Türkçeyse Türkçe, değilse
 
 ## GitHub Actions
 - `Android derle`: telefon APK'sı (+ `.aar` repoda varsa saat APK'sı). CI'da iki APK aynı debug anahtarıyla imzalanır.
-- `iOS derle`: kodun derlendiğini doğrular (imzasız, simülatör). Cihaza kurulum Xcode ile yapılır.
+- `iOS derle`: kodun derlendiğini doğrular (imzasız, simülatör).
+- `iOS TestFlight`: Apple anahtarları repoda varsa cihaz sürümünü imzalayıp TestFlight'a gönderir (elle ya da `main`'deki her APK sürümünden sonra); yoksa imzasız cihaz derlemesi yapar. Kurulum: `docs/ios-testflight.md`.
 - `Web sürümünü yayınla`: `main`'e her gönderimde tanıtım sayfasını köke, uygulamayı `/app/` yoluna koyar.
 - `Saat simülasyonu (dosya ve uygulama içi)`: her gönderimde (~3 dk). `tests/sim/watchsim.py` gerçek saat biçimlerinde
   sentetik kayıtlar üretir (Apple Sağlık EKG dışa aktarımı 512 Hz µV, Samsung 500 Hz CSV, Galaxy Watch ham kaydı; hareket,
