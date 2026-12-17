@@ -1,0 +1,46 @@
+{
+ "ios/tr/result": {
+  "state": "accepted",
+  "hr": 68,
+  "level": 46,
+  "personal": true
+ },
+ "ios/tr/history_entries": 13,
+ "ios/tr/quality": {
+  "state": "rejected"
+ },
+ "ios/tr/js_errors": [],
+ "ios/en/result": {
+  "state": "accepted",
+  "hr": 68,
+  "level": 46,
+  "personal": true
+ },
+ "ios/en/history_entries": 13,
+ "ios/en/quality": {
+  "state": "rejected"
+ },
+ "ios/en/js_errors": [],
+ "android/tr/result": {
+  "state": "accepted",
+  "hr": 70,
+  "level": 51,
+  "personal": true
+ },
+ "android/tr/history_entries": 13,
+ "android/tr/quality": {
+  "state": "rejected"
+ },
+ "android/tr/js_errors": [],
+ "android/en/result": {
+  "state": "accepted",
+  "hr": 70,
+  "level": 51,
+  "personal": true
+ },
+ "android/en/history_entries": 13,
+ "android/en/quality": {
+  "state": "rejected"
+ },
+ "android/en/js_errors": []
+}
