@@ -1,0 +1,46 @@
+name: Mağaza ekran görüntüleri
+# Takes the App Store and Play screenshots, the Play feature graphic and the website pictures
+# from the real app (simulated watch data, same as the simulation tests).
+# On a work branch the pictures are committed back to that branch, so they are reviewed with the change.
+# On main nothing is committed: download them from the run's "magaza-gorselleri" artifact.
+on:
+  push:
+    branches-ignore: [main]
+    paths: ['tools/store/**', '.github/workflows/store-screens.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: store-screens-${{ github.ref }}, cancel-in-progress: true }
+jobs:
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Install headless browser
+        run: pip install playwright==1.49.1 pillow && python -m playwright install --with-deps chromium
+      - name: Take the pictures
+        run: python3 tools/store/screens.py store-out
+      - name: Copy into the repository
+        run: |
+          rm -rf store/screenshots && mkdir -p store/screenshots
+          cp -r store-out/appstore store-out/play store-out/screens.json store/screenshots/
+          python3 - <<'PY'
+          import glob
+          from PIL import Image
+          for p in glob.glob('store/screenshots/**/*.png', recursive=True):
+              Image.open(p).save(p, optimize=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with: { name: magaza-gorselleri, path: store/screenshots/ }
+      - name: Commit to the work branch
+        if: github.ref != 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add store/screenshots landing/img
+          git diff --cached --quiet && { echo "No change"; exit 0; }
+          git commit -m "Store screenshots and website pictures from the app"
+          git push
