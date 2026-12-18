@@ -95,12 +95,11 @@ jobs:
                   em = (x["attributes"].get("email") or "").lower()
                   print("İÇ testçi e-postası hesap Apple ID'si ile aynı mı:", any(em == (u["attributes"].get("username") or "").lower() for u in u0), "| alan adı:", em.split("@")[-1])
                   rel = f"/v1/betaGroups/{g['id']}/relationships/betaTesters"
-                  st, r = send("DELETE", rel, {"data": [{"type": "betaTesters", "id": x["id"]}]})
+                  st, r = (0, "atlandı") if True else send("DELETE", rel, {"data": [{"type": "betaTesters", "id": x["id"]}]})
                   print("İÇ gruptan çıkarıldı:", st, r if st >= 300 else "")
-                  time.sleep(20)
-                  st, r = send("POST", rel, {"data": [{"type": "betaTesters", "id": x["id"]}]})
+                  pass
+                  st, r = (0, "atlandı") if True else send("POST", rel, {"data": [{"type": "betaTesters", "id": x["id"]}]})
                   print("İÇ gruba yeniden eklendi:", st, r if st >= 300 else "")
-                  time.sleep(10)
                   print("İÇ son durum:", [y["attributes"] for y in get(f"/v1/betaGroups/{g['id']}/betaTesters?fields[betaTesters]=state,inviteType")["data"]])
           bd = get("/v1/builds?filter[app]=%s&filter[version]=17&include=buildBetaDetail" % app)
           print("İÇ build 17 durum:", [i["attributes"] for i in bd.get("included", [])])
@@ -167,7 +166,7 @@ jobs:
                   except Exception as e:
                       print(path, "okunamadı", e)
               print("uygulama ana dili:", get(f"/v1/apps/{app}?fields[apps]=primaryLocale")["data"]["attributes"])
-              for attempt in range(0):
+              for attempt in range(1):
                   st, r = send("POST", "/v1/betaAppReviewSubmissions", {"data": {"type": "betaAppReviewSubmissions",
                       "relationships": {"build": {"data": {"type": "builds", "id": bid}}}}})
                   print("incelemeye gönderim deneme", attempt + 1, ":", st, r if st >= 300 else r["data"]["attributes"])
