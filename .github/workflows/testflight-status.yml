@@ -52,6 +52,25 @@ jobs:
               r = subprocess.run(["openssl", "pkeyutl", "-encrypt", "-pubin", "-inkey", "/tmp/pub.pem", "-pkeyopt", "rsa_padding_mode:oaep"],
                                  input=text.encode(), capture_output=True)
               import base64; return base64.b64encode(r.stdout).decode()
+          def tryget(label, path):
+              try:
+                  d = get(path); print("TANI", label, json.dumps(d.get("data"), ensure_ascii=False)[:900])
+                  return d
+              except urllib.error.HTTPError as e:
+                  print("TANI", label, "HATA", e.code, e.read().decode(errors="replace")[:300])
+          tryget("app", f"/v1/apps/{app}?fields[apps]=name,primaryLocale,contentRightsDeclaration,isOrEverWasMadeForKids,sku")
+          tryget("lisans", f"/v1/apps/{app}/betaLicenseAgreement")
+          infos = tryget("appInfos", f"/v1/apps/{app}/appInfos")
+          if infos:
+              for i in infos["data"]:
+                  tryget("yaş", f"/v1/appInfos/{i['id']}/ageRatingDeclaration")
+                  tryget("kategori", f"/v1/appInfos/{i['id']}/primaryCategory")
+                  tryget("infoLoc", f"/v1/appInfos/{i['id']}/appInfoLocalizations")
+          tryget("sürümler", f"/v1/apps/{app}/appStoreVersions?fields[appStoreVersions]=versionString,appStoreState,platform")
+          tryget("fiyat", f"/v1/apps/{app}/appPriceSchedule")
+          rdd = get(f"/v1/apps/{app}/betaAppReviewDetail")["data"]["attributes"]
+          print("TANI reviewDetail", {k: (bool(v) if k.startswith("contact") or k in ("notes", "demoAccountName", "demoAccountPassword") else v) for k, v in rdd.items()})
+          tryget("buildDetay", "/v1/builds?filter[app]=%s&filter[version]=17&fields[builds]=version,usesNonExemptEncryption,minOsVersion,expired,processingState,buildAudienceType" % app)
           user = get("/v1/users?limit=5&fields[users]=firstName,lastName,username,roles")["data"][0]["attributes"]
           # build 17
           b = get(f"/v1/builds?filter[app]={app}&filter[version]=17&fields[builds]=version,processingState")["data"]
@@ -115,7 +134,7 @@ jobs:
                   except Exception as e:
                       print(path, "okunamadı", e)
               print("uygulama ana dili:", get(f"/v1/apps/{app}?fields[apps]=primaryLocale")["data"]["attributes"])
-              for attempt in range(2):
+              for attempt in range(1):
                   st, r = send("POST", "/v1/betaAppReviewSubmissions", {"data": {"type": "betaAppReviewSubmissions",
                       "relationships": {"build": {"data": {"type": "builds", "id": bid}}}}})
                   print("incelemeye gönderim deneme", attempt + 1, ":", st, r if st >= 300 else r["data"]["attributes"])
