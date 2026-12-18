@@ -107,9 +107,14 @@ jobs:
           if subs:
               print("inceleme durumu:", subs[0]["attributes"])
           elif have_phone:
-              st, r = send("POST", "/v1/betaAppReviewSubmissions", {"data": {"type": "betaAppReviewSubmissions",
-                  "relationships": {"build": {"data": {"type": "builds", "id": bid}}}}})
-              print("incelemeye gönderim:", st, r if st >= 300 else r["data"]["attributes"])
+              print("uygulama ana dili:", get(f"/v1/apps/{app}?fields[apps]=primaryLocale")["data"]["attributes"])
+              for attempt in range(4):
+                  st, r = send("POST", "/v1/betaAppReviewSubmissions", {"data": {"type": "betaAppReviewSubmissions",
+                      "relationships": {"build": {"data": {"type": "builds", "id": bid}}}}})
+                  print("incelemeye gönderim deneme", attempt + 1, ":", st, r if st >= 300 else r["data"]["attributes"])
+                  if st < 300:
+                      break
+                  time.sleep(60)
           else:
               print("incelemeye gönderilmedi: iletişim telefonu eksik")
           g2 = get(f"/v1/betaGroups/{gid}")["data"]["attributes"]
