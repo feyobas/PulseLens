@@ -74,6 +74,13 @@ jobs:
                   "primaryCategory": {"data": {"type": "appCategories", "id": "HEALTH_AND_FITNESS"}}}}})
               print("TANI kategori ayarı:", st, r if st >= 300 else "Sağlık ve Fitness")
           rdd = get(f"/v1/apps/{app}/betaAppReviewDetail")["data"]["attributes"]
+          import re as _re
+          def shape(v):
+              return _re.sub(r"[A-Za-z]", "a", _re.sub(r"[0-9]", "9", v or ""))
+          print("TANI telefon biçimi:", shape(rdd.get("contactPhone")), "| e-posta biçimi:", _re.sub(r"[^@.]", "", rdd.get("contactEmail") or ""), len(rdd.get("contactEmail") or ""))
+          for x in get(f"/v1/apps/{app}/betaAppLocalizations")["data"]:
+              a = x["attributes"]; print("TANI betaLoc", a.get("locale"), "açıklama uzunluğu", len(a.get("description") or ""), "geri bildirim e-posta biçimi", _re.sub(r"[^@.]", "", a.get("feedbackEmail") or ""))
+          print("TANI not uzunluğu:", len(rdd.get("notes") or ""))
           print("TANI reviewDetail", {k: (bool(v) if k.startswith("contact") or k in ("notes", "demoAccountName", "demoAccountPassword") else v) for k, v in rdd.items()})
           tryget("buildDetay", "/v1/builds?filter[app]=%s&filter[version]=17&fields[builds]=version,usesNonExemptEncryption,minOsVersion,expired,processingState,buildAudienceType" % app)
           user = get("/v1/users?limit=5&fields[users]=firstName,lastName,username,roles")["data"][0]["attributes"]
