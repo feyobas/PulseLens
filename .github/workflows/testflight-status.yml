@@ -58,6 +58,11 @@ jobs:
                   for v in ("17", "14"):
                       if v in bmap and v not in have:
                           print("yapı", v, "gruba ekleniyor:", send("POST", f"/v1/betaGroups/{gid}/relationships/builds", {"data": [{"type": "builds", "id": bmap[v]}]}))
+                  for t in get(f"/v1/betaGroups/{gid}/betaTesters?limit=50&fields[betaTesters]=state")["data"]:
+                      print("davet yeniden gönderiliyor:", send("POST", "/v1/betaTesterInvitations",
+                            {"data": {"type": "betaTesterInvitations", "relationships": {
+                                "app": {"data": {"type": "apps", "id": app}},
+                                "betaTester": {"data": {"type": "betaTesters", "id": t["id"]}}}}}))
                   if not testers and len(users) == 1:
                       email = users[0]["attributes"]["username"]
                       print("hesap sahibi gruba test eden olarak ekleniyor:", send("POST", "/v1/betaTesters",
