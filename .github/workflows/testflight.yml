@@ -32,7 +32,7 @@ jobs:
   ios:
     name: iOS derle ve TestFlight'a gönder
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
-    runs-on: macos-15
+    runs-on: macos-15-intel   # TEMP test: arm64 macOS runners were not being assigned
     timeout-minutes: 60
     env:
       ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
