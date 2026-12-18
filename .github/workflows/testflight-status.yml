@@ -83,6 +83,14 @@ jobs:
           print("TANI not uzunluğu:", len(rdd.get("notes") or ""))
           print("TANI reviewDetail", {k: (bool(v) if k.startswith("contact") or k in ("notes", "demoAccountName", "demoAccountPassword") else v) for k, v in rdd.items()})
           tryget("buildDetay", "/v1/builds?filter[app]=%s&filter[version]=17&fields[builds]=version,usesNonExemptEncryption,minOsVersion,expired,processingState,buildAudienceType" % app)
+          for g in get(f"/v1/betaGroups?filter[app]={app}&filter[isInternalGroup]=true&fields[betaGroups]=name,hasAccessToAllBuilds,isInternalGroup")["data"]:
+              print("İÇ grup:", g["attributes"])
+              bl = get(f"/v1/betaGroups/{g['id']}/builds?fields[builds]=version,processingState,usesNonExemptEncryption")["data"]
+              print("İÇ grup buildleri:", [(x["attributes"]["version"], x["attributes"]["processingState"], x["attributes"]["usesNonExemptEncryption"]) for x in bl])
+              ts = get(f"/v1/betaGroups/{g['id']}/betaTesters?fields[betaTesters]=state,inviteType")["data"]
+              print("İÇ grup testçileri:", [x["attributes"] for x in ts])
+          bd = get("/v1/builds?filter[app]=%s&filter[version]=17&include=buildBetaDetail" % app)
+          print("İÇ build 17 durum:", [i["attributes"] for i in bd.get("included", [])])
           user = get("/v1/users?limit=5&fields[users]=firstName,lastName,username,roles")["data"][0]["attributes"]
           # build 17
           b = get(f"/v1/builds?filter[app]={app}&filter[version]=17&fields[builds]=version,processingState")["data"]
@@ -146,7 +154,7 @@ jobs:
                   except Exception as e:
                       print(path, "okunamadı", e)
               print("uygulama ana dili:", get(f"/v1/apps/{app}?fields[apps]=primaryLocale")["data"]["attributes"])
-              for attempt in range(1):
+              for attempt in range(0):
                   st, r = send("POST", "/v1/betaAppReviewSubmissions", {"data": {"type": "betaAppReviewSubmissions",
                       "relationships": {"build": {"data": {"type": "builds", "id": bid}}}}})
                   print("incelemeye gönderim deneme", attempt + 1, ":", st, r if st >= 300 else r["data"]["attributes"])
