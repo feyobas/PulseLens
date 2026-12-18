@@ -107,8 +107,15 @@ jobs:
           if subs:
               print("inceleme durumu:", subs[0]["attributes"])
           elif have_phone:
+              print("build 17 dış durum:", get(f"/v1/builds/{bid}/buildBetaDetail")["data"]["attributes"])
+              for path in (f"/v1/betaAppReviewSubmissions?filter[build]={bid}", f"/v1/apps/{app}/betaAppLocalizations", f"/v1/builds/{bid}/betaBuildLocalizations"):
+                  try:
+                      d = get(path)["data"]
+                      print(path.split("?")[0].split("/")[-1], [ {k: v for k, v in x["attributes"].items() if k in ("betaReviewState", "locale", "submittedDate", "whatsNew", "description", "feedbackEmail", "privacyPolicyUrl", "marketingUrl", "tvOsPrivacyPolicy")} and {k: (bool(v) if k in ("feedbackEmail", "description", "whatsNew") else v) for k, v in x["attributes"].items() if k in ("betaReviewState", "locale", "submittedDate", "whatsNew", "description", "feedbackEmail", "privacyPolicyUrl", "marketingUrl")} for x in d])
+                  except Exception as e:
+                      print(path, "okunamadı", e)
               print("uygulama ana dili:", get(f"/v1/apps/{app}?fields[apps]=primaryLocale")["data"]["attributes"])
-              for attempt in range(4):
+              for attempt in range(2):
                   st, r = send("POST", "/v1/betaAppReviewSubmissions", {"data": {"type": "betaAppReviewSubmissions",
                       "relationships": {"build": {"data": {"type": "builds", "id": bid}}}}})
                   print("incelemeye gönderim deneme", attempt + 1, ":", st, r if st >= 300 else r["data"]["attributes"])
