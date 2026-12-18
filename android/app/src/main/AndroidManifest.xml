@@ -40,6 +40,15 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- AdMob. The app ID comes from android/app/build.gradle (Google's test ID until the real one is set).
+             Ads are only shown on the History and Profile screens; no health data is ever passed to the ad SDK. -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="${admobAppId}" />
+        <meta-data
+            android:name="com.google.android.gms.ads.DELAY_APP_MEASUREMENT_INIT"
+            android:value="true" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

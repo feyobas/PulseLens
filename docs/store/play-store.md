@@ -47,7 +47,8 @@ UZMAN GÖRÜNÜMÜ
 • SDNN, RMSSD, pNN50, LF/HF ve toplam güç gibi HRV göstergeleri, sinyal grafiği ve teknik ayrıntılar.
 
 GİZLİLİK
-• Hesap yok, reklam yok, sunucu yok. Ölçümlerin yalnızca telefonunda saklanır ve hiçbir yere gönderilmez.
+• Hesap yok, sunucu yok. Ölçümlerin yalnızca telefonunda saklanır ve hiçbir yere gönderilmez.
+• Geçmiş ve Profil ekranlarının altında küçük bir reklam şeridi olabilir; ölçüm ve sonuç ekranlarında reklam yok. Kişiselleştirilmemiş reklamı ya da hiç reklam görmemeyi seçebilirsin. Reklam ağı sağlık verilerini hiç görmez.
 • Verilerini istediğin an uygulamanın içinden silebilirsin.
 
 SAATLER
@@ -94,7 +95,8 @@ EXPERT VIEW
 • HRV measures such as SDNN, RMSSD, pNN50, LF/HF and total power, the signal chart and technical details.
 
 PRIVACY
-• No account, no ads, no server. Your measurements are stored only on your phone and are never sent anywhere.
+• No account, no server. Your measurements are stored only on your phone and are never sent anywhere.
+• A small ad banner may appear at the bottom of the History and Profile screens; there are no ads on the measurement and result screens. You can choose non-personalised ads or no ads at all. The ad network never sees your health data.
 • You can delete your data at any time from inside the app.
 
 WATCHES
@@ -122,7 +124,13 @@ Görüntüler uygulamanın kendisinden, simüle saat verisiyle otomatik çekilir
 `https://feyobas.github.io/PulseLens/gizlilik.html`
 
 ### Reklamlar
-**Hayır**, uygulamada reklam yok.
+**Evet**, uygulamada reklam var (Google AdMob alt şeridi, yalnızca Geçmiş ve Profil ekranlarında). Reklamlı ilk AAB'yi yüklemeden önce bu cevabı Evet yap; Play mağaza sayfasında "Reklam içerir" etiketi çıkar.
+
+### Reklam kimliği (Advertising ID) beyanı
+Play Console › Uygulama içeriği › **Reklam kimliği**:
+- Uygulama reklam kimliğini kullanıyor mu? → **Evet**
+- Amaç: **Reklam veya pazarlama** (ve AdMob'un kendi ölçümü için **Analiz**).
+- `com.google.android.gms.permission.AD_ID` izni AdMob kütüphanesinden kendiliğinden ekleniyor; ayrıca bir şey yapman gerekmez.
 
 ### Uygulama erişimi
 **Tüm işlevler özel erişim gerektirmeden kullanılabilir.** Hesap ya da giriş yok. (İnceleme ekibi saat olmadan da deneyebilir: kurulumdaki saat sorusunda "Saatim yok" seçilince ana ekranda "Örnek ölçüm" ve nefes egzersizi çıkar.)
@@ -136,7 +144,8 @@ Görüntüler uygulamanın kendisinden, simüle saat verisiyle otomatik çekilir
 - Beklenen sonuç: tüm yaşlar için uygun derece (ör. PEGI 3 / Herkes).
 
 ### Hedef kitle ve içerik
-- Önerim: **18 ve üzeri**. Uygulama 13 yaş altını zaten kabul etmiyor; 18+ seçmek çocuk ve aile politikalarının ek şartlarını devreden çıkarır.
+- Önerim: **18 ve üzeri**. Uygulama 13 yaş altını zaten kabul etmiyor; 18+ seçmek çocuk ve aile politikalarının (Aileler programı ve onaylı reklam ağı şartı) devreden çıkmasını sağlar. 13 yaş altını hedef kitleye eklersen AdMob ayarlarının da değişmesi gerekir; ekleme.
+- Uygulama yine de 18 yaş altı olduğunu söyleyen kullanıcıya kişiselleştirilmiş reklam seçeneğini göstermez ve AdMob'a "rıza yaşının altında" işaretini gönderir.
 - Uygulama çocuklara hitap ediyor mu: **Hayır**.
 
 ### Haber uygulaması
@@ -165,16 +174,28 @@ Play Console › Uygulama içeriği › **Health Connect** (ya da "Sağlık izin
 Diğer cevaplar:
 - Uygulama Health Connect'e **veri yazmıyor**, yalnızca okuyor.
 - Arka planda okuma (`READ_HEALTH_DATA_IN_BACKGROUND`) ve 30 günden eski geçmiş (`READ_HEALTH_DATA_HISTORY`) **istenmiyor**.
-- Veriler cihazdan çıkmıyor, reklam ya da satış için kullanılmıyor, üçüncü kişiyle paylaşılmıyor. Gizlilik politikasında Health Connect için "Sınırlı Kullanım" bölümü var.
+- Health Connect verileri cihazdan çıkmıyor, reklam ya da satış için kullanılmıyor, reklam ağı dahil üçüncü kişiyle paylaşılmıyor. Reklamlar sağlık verisine göre seçilmiyor. Gizlilik politikasında Health Connect için "Sınırlı Kullanım" bölümü var.
 - Uygulamada izin gerekçesi ekranı var (Health Connect'in "izin kullanımını göster" bağlantısı gizlilik politikasına götürür).
 
 ### Veri güvenliği (Data safety)
-Uygulama hiçbir veriyi cihazdan dışarı göndermiyor (sunucu yok, analiz aracı yok, reklam SDK'sı yok, çökme raporu servisi yok). Bu yüzden cevaplar:
+> Reklamlı ilk AAB'den itibaren geçerli. Sağlık verileri, profil ve ölçümler hâlâ cihazdan çıkmıyor; aşağıdakiler yalnızca **Google Mobile Ads SDK** (AdMob) üzerinden, reklam gösterilirken Google'a gider. Kullanıcı "Reklam istemiyorum" derse SDK başlatılmaz.
 
-1. **Uygulamanız gerekli kullanıcı veri türlerinden herhangi birini topluyor ya da paylaşıyor mu?** → **Hayır**
-   (Google'ın tanımına göre yalnızca cihazda işlenen ve cihazdan çıkmayan veri "toplanan veri" sayılmaz.)
-2. Bu cevapla form "Veri toplanmıyor, paylaşılmıyor" özetini gösterir. Şifreleme ve silme talebi soruları bu durumda sorulmaz.
-3. İsteğe bağlı rozet: "Bağımsız güvenlik incelemesi" **yok**, işaretleme.
+1. **Uygulamanız gerekli kullanıcı veri türlerinden herhangi birini topluyor ya da paylaşıyor mu?** → **Evet**
+2. **Toplanan tüm veriler aktarım sırasında şifreleniyor mu?** → **Evet**
+3. **Kullanıcılar verilerinin silinmesini isteyebilir mi?** → Uygulama hesabı yok; uygulamadaki veriler Profil › Gizlilik › "Tüm verileri sil" ile silinir. Google'a giden reklam verisi için bu soruyu Google'ın AdMob rehberindeki cevapla doldur (Google kullanıcıların reklam kimliğini sıfırlamasına izin verir). Kararsız kalırsan bana sor.
+4. Veri türleri (Google'ın AdMob için Data safety rehberine göre):
+
+| Veri türü | Toplanıyor | Paylaşılıyor | Amaç |
+|---|---|---|---|
+| Konum › **Yaklaşık konum** (IP'den) | Evet | Evet | Reklam veya pazarlama, Analiz, Dolandırıcılık önleme |
+| Uygulama etkinliği › **Uygulama etkileşimleri** | Evet | Evet | Reklam veya pazarlama, Analiz, Dolandırıcılık önleme |
+| Uygulama bilgileri ve performans › **Kilitlenme günlükleri**, **Teşhis**, **Diğer performans verileri** | Evet | Evet | Reklam veya pazarlama, Analiz, Dolandırıcılık önleme |
+| Cihaz veya diğer kimlikler (reklam kimliği) | Evet | Evet | Reklam veya pazarlama, Analiz, Dolandırıcılık önleme |
+
+- Her satırda: **İsteğe bağlı mı?** → Evet (kullanıcı "Reklam istemiyorum" diyebilir). **Geçici olarak mı işleniyor?** → Hayır.
+- **Sağlık ve fitness** veri türleri **seçilmez**: Health Connect verisi ve ölçümler cihazdan çıkmıyor.
+- İsteğe bağlı rozet: "Bağımsız güvenlik incelemesi" **yok**, işaretleme.
+- Göndermeden önce Google'ın güncel "Google Mobile Ads SDK Data safety" sayfasına bir kez bak; liste SDK sürümüyle değişebilir.
 
 > Bir gün çökme raporu, analiz ya da bulut yedeği eklenirse bu form ve gizlilik politikası birlikte güncellenmeli.
 

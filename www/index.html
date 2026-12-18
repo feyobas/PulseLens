@@ -306,7 +306,7 @@ details.ex>summary::after{content:"+";margin-left:auto;font-size:24px;color:var(
   <h2>PulseLens'e hoş geldin</h2>
   <p class="lead mute">Kalp ritmine bakarak stres seviyeni gösterir ve ne yapabileceğini önerir.</p>
   <p class="small mute" style="margin:8px 0 0">Bir iyi oluş ve stres farkındalığı uygulamasıdır; tıbbi cihaz değildir, hastalık aramaz ve teşhis koymaz.</p>
-  <div class="card"><b>Verilerin sende kalır</b><p class="small mute" style="margin:6px 0 0">Ölçümlerin ve profilin yalnızca bu cihazda, şifreli olarak saklanır. Sunucumuz yok; hiçbir veri geliştiriciye ya da üçüncü kişilere gönderilmez.</p></div>
+  <div class="card"><b>Verilerin sende kalır</b><p class="small mute" style="margin:6px 0 0">Ölçümlerin ve profilin yalnızca bu cihazda, şifreli olarak saklanır. Sunucumuz yok; ölçümlerin geliştiriciye ya da üçüncü kişilere gönderilmez. Telefon uygulamasında reklam gösterilip gösterilmeyeceğini sen seçersin; reklam ağı sağlık verilerini hiç görmez.</p></div>
   <details class="ex"><summary>Aydınlatma metnini oku (KVKK)</summary><div class="card legal" id="aydinlatma"></div></details>
   <button class="btn pri" style="width:100%" data-go="2">Devam</button>
  </section>
@@ -356,6 +356,12 @@ nav .mbtn{color:var(--acc)}nav .mbtn i{width:52px;height:52px;align-self:end;bor
 #prep{position:fixed;inset:0;background:rgb(0 0 0/.45);display:none;align-items:end;justify-content:center;z-index:11;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom));overflow-y:auto}
 #prep.on{display:flex}#prep .card{width:min(560px,100%);margin:0}#prep h3{font-size:20px;font-weight:800}
 #webm{position:fixed;inset:0;background:rgb(0 0 0/.45);display:none;align-items:end;justify-content:center;z-index:11;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom))}#webm.on{display:flex}#webm .card{width:min(560px,100%);margin:0}#webm h3{font-size:20px;font-weight:800}
+#adSheet{position:fixed;inset:0;background:rgb(0 0 0/.45);display:none;align-items:end;justify-content:center;z-index:21;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom));overflow-y:auto}#adSheet.on{display:flex}#adSheet .card{width:min(560px,100%);margin:0}#adSheet h3{font-size:20px;font-weight:800}
+#adPad{display:none}
+body.ad-on #adPad{display:block;position:fixed;left:0;right:0;bottom:0;height:calc(var(--adh,0px) + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);z-index:5}
+body.ad-on{padding-bottom:calc(84px + var(--adh,0px) + env(safe-area-inset-bottom))}
+@media (max-width:899px){body.ad-on nav{bottom:calc(var(--adh,0px) + env(safe-area-inset-bottom));padding-bottom:0}}
+@media (min-width:900px){body.ad-on{padding-bottom:calc(32px + var(--adh,0px))}}
 #dlg{position:fixed;inset:0;background:rgb(0 0 0/.45);display:none;align-items:end;justify-content:center;z-index:10;padding:16px}
 #dlg.on{display:flex}
 #dlg .card{width:min(640px,100%);margin:0}
@@ -371,6 +377,16 @@ nav .mbtn{color:var(--acc)}nav .mbtn i{width:52px;height:52px;align-self:end;bor
  <p class="small mute" style="margin:8px 0 14px">Tarayıcı saatine doğrudan bağlanamaz. Saatinden ya da göğüs bandından dışa aktardığın bir kaydı seç ya da hazır bir örnekle dene. Saatle otomatik ölçüm için telefon uygulamasını kullan.</p>
  <button class="btn pri" id="webmFile" style="width:100%">Kayıt dosyası seç</button>
  <div class="row2" style="margin-top:10px"><button class="btn" id="webmDemo">Örnek ölçüm</button><button class="btn" id="webmBreath">Nefes egzersizi</button></div></div></div>
+<div id="adSheet" role="dialog" aria-label="Reklam tercihi"><div class="card"><h3>Reklamlar</h3>
+ <p class="small mute" style="margin:8px 0 12px">PulseLens'i ücretsiz tutmak için telefon uygulamasında Geçmiş ve Profil ekranlarının altında küçük bir reklam şeridi gösterebiliriz. Ölçüm, sonuç, nefes ve kurulum ekranlarında reklam yok.</p>
+ <div class="card" style="margin:0 0 12px"><b>Sağlık verilerin reklamda kullanılmaz</b><p class="small mute" style="margin:4px 0 0">EKG, nabız, HRV, sonuçların, etiketlerin, profilin ve Apple Sağlık ya da Health Connect verilerin reklam ağına gitmez ve reklam seçmek için kullanılmaz.</p></div>
+ <p class="small mute" style="margin:0 0 14px">Reklamı Google AdMob gösterir. Bunun için IP adresin, reklam kimliğin, cihaz ve uygulama bilgisi ile gördüğün reklamlar Google'a, yurt dışına (ABD dahil) gider. Aşağıdaki iki kabul seçeneğinden biri bu aktarıma açık rızandır. Tercihini Profil › Reklam tercihi bölümünden istediğin zaman değiştirebilirsin.</p>
+ <button class="btn pri" id="adNpa" style="width:100%">Kişiselleştirilmemiş reklamı kabul et</button>
+ <p class="small mute" style="margin:6px 2px 12px">Reklamlar ilgi alanlarına göre seçilmez.</p>
+ <button class="btn" id="adPers" style="width:100%">Kişiselleştirilmiş reklamı kabul et</button>
+ <p class="small mute" id="adPersNote" style="margin:6px 2px 0">Google reklamları ilgi alanlarına göre seçebilir. iPhone'da ayrıca izin sorulur.</p>
+ <button class="btn txtbtn" id="adOff">Reklam istemiyorum</button></div></div>
+<div id="adPad" aria-hidden="true"></div>
 <div id="dlg"><div class="card"><b id="dlgT">Kopyala</b><p class="small mute" style="margin:4px 0 8px">Pano erişimi yok; metni seçip kopyalayabilirsin.</p><textarea id="dlgX" readonly></textarea><button class="btn pri" id="dlgC" style="width:100%;margin-top:10px">Kapat</button></div></div>
 
 <script>
@@ -1218,15 +1234,61 @@ const ro=new ResizeObserver(()=>requestAnimationFrame(redraw));ro.observe(docume
 const mo=new MutationObserver(redraw);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',redraw);
 
+/* ---------- ads (phone app only, kept apart from health data) ----------
+   App Store 5.1.3, Google Play / Health Connect rules and KVKK: this block never reads measurements, results,
+   tags, the profile's health fields or anything from Apple Health / Health Connect, and ad requests carry no
+   keywords, content URL or custom targeting. Its only inputs are the open screen, the user's ad choice and
+   whether the user is under 18 (personalised ads off). Ads only on History and Profile; never on measuring,
+   results, breathing or setup. No ads at all in the web version (no ad plugin there). */
+const ADS_UNIT={android:'ca-app-pub-3940256099942544/9214589741',ios:'ca-app-pub-3940256099942544/2435281174'}; // Google's test banner IDs until the real AdMob ad unit IDs are set
+const ADS_VIEWS=['gecmis','bilgi'],ADS_OVER=['#onb','#prep','#breath','#webm','#dlg','#adSheet'];
+const AD=(()=>{try{const C=window.Capacitor,N='AdMob';
+ if(!C||!C.nativePromise||!(C.isNativePlatform&&C.isNativePlatform())||!(C.PluginHeaders||[]).some(h=>h.name===N))return null;
+ return{call:(m,o)=>C.nativePromise(N,m,o||{}),on:(ev,cb)=>C.nativeCallback(N,'addListener',{eventName:ev},d=>{if(d)cb(d)}),os:C.getPlatform()}}catch(e){}return null})();
+const ADS={init:false,ready:false,loaded:false,shown:false,h:0,last:0,npa:true,priv:false,q:Promise.resolve()};
+const adChoice=()=>{try{return JSON.parse(ST.get('pulselens.ads'))}catch(e){return null}};
+const adMinor=()=>{const a=ageOf(profile());return a!=null&&a<18};
+const adTest=u=>/^ca-app-pub-3940256099942544\//.test(u);
+function adHeight(h){ADS.h=h>0&&ADS.shown?h:0;document.documentElement.style.setProperty('--adh',ADS.h+'px');document.body.classList.toggle('ad-on',ADS.h>0)}
+function adWant(){if(!ADS.ready||document.hidden)return false;const v=(($('.view.on')||{}).id||'').slice(2);
+ return ADS_VIEWS.includes(v)&&!ADS_OVER.some(s=>{const e=$(s);return e&&e.classList.contains('on')})}
+function adSync(){if(!AD)return;const w=adWant();if(w===ADS.shown)return;ADS.shown=w;
+ ADS.q=ADS.q.then(async()=>{try{
+  if(w&&ADS.shown){if(!ADS.loaded){const u=ADS_UNIT[AD.os]||ADS_UNIT.android;ADS.loaded=true;
+    await AD.call('showBanner',{adId:u,adSize:'ADAPTIVE_BANNER',position:'BOTTOM_CENTER',margin:0,npa:ADS.npa,isTesting:adTest(u)})}
+   else await AD.call('resumeBanner');adHeight(ADS.last)}
+  else if(!w&&!ADS.shown&&ADS.loaded){await AD.call('hideBanner');adHeight(0)}}catch(e){console.warn('ad',e)}})}
+async function adStart(){const c=adChoice();if(!AD||!c||c.mode==='off')return;
+ if(!ADS.init){try{await AD.call('initialize',{maxAdContentRating:'General',tagForUnderAgeOfConsent:adMinor()});ADS.init=true;
+   AD.on('bannerAdSizeChanged',d=>{if(d.height>0)ADS.last=d.height;adHeight(d.height)});
+   AD.on('bannerAdFailedToLoad',()=>{ADS.loaded=false;adHeight(0)});
+   const mo=new MutationObserver(()=>adSync());[...ADS_OVER,'.view'].forEach(s=>$$(s).forEach(e=>mo.observe(e,{attributes:true,attributeFilter:['class']})));
+   document.addEventListener('visibilitychange',adSync)}catch(e){console.warn('ad init',e);return}}
+ let pers=c.mode==='pers'&&!adMinor();
+ try{let ci=await AD.call('requestConsentInfo',{tagForUnderAgeOfConsent:adMinor()});   // Google's consent form, where the law needs it (EEA, UK, Switzerland)
+  if(ci.status==='REQUIRED'&&ci.isConsentFormAvailable)ci=await AD.call('showConsentForm');
+  ADS.priv=ci.privacyOptionsRequirementStatus==='REQUIRED';if(ci.canRequestAds===false){renderPrivacy();return}}catch(e){console.warn('ad consent',e)}
+ if(pers&&AD.os==='ios'){try{let t=(await AD.call('trackingAuthorizationStatus')).status;   // App Tracking Transparency: only asked for personalised ads
+   if(t==='notDetermined'){await AD.call('requestTrackingAuthorization');t=(await AD.call('trackingAuthorizationStatus')).status}
+   if(t!=='authorized')pers=false}catch(e){pers=false}}
+ ADS.npa=!pers;ADS.ready=true;renderPrivacy();adSync()}
+function adStop(){ADS.ready=false;ADS.shown=false;
+ ADS.q=ADS.q.then(async()=>{if(ADS.loaded){try{await AD.call('removeBanner')}catch(e){}ADS.loaded=false}adHeight(0)});return ADS.q}
+function adAsk(){if(!AD)return;$('#adPers').hidden=$('#adPersNote').hidden=adMinor();$('#adSheet').classList.add('on')}
+function adSet(mode){ST.set('pulselens.ads',JSON.stringify({mode,v:1,date:new Date().toISOString()}));$('#adSheet').classList.remove('on');
+ toast(mode==='off'?'Reklam gösterilmeyecek':'Reklam tercihin kaydedildi');adStop().then(()=>mode!=='off'&&adStart());renderPrivacy()}
+$('#adNpa').onclick=()=>adSet('npa');$('#adPers').onclick=()=>adSet('pers');$('#adOff').onclick=()=>adSet('off');
+
 /* ---------- onboarding, consent, profile, privacy ---------- */
-const VS={ad:'Feyyaz Başaran',adres:'Muradiye, Manisa',eposta:'feyyazbasaran257@gmail.com',tarih:'17 Aralık 2026'};
+const VS={ad:'Feyyaz Başaran',adres:'Muradiye, Manisa',eposta:'feyyazbasaran257@gmail.com',tarih:'18 Aralık 2026'};
 function aydinlatmaHTML(){return`<p style="margin-top:0"><b>6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında aydınlatma metni</b><br>Yürürlük: ${VS.tarih}</p>
 <h4>Veri sorumlusu</h4><p>${VS.ad} · Adres: ${VS.adres} · E-posta: ${VS.eposta}</p>
 <h4>İşlenen veriler</h4><p>Profil: doğum yılı, cinsiyet, kullandığın saat ve isteğe bağlı egzersiz alışkanlığı. Sağlık verileri (özel nitelikli): EKG kayıtları, nabız, dinlenik nabız, kalp hızı değişkenliği, bunlardan hesaplanan sonuçlar, ölçüme eklediğin bağlam etiketleri (kahve, spor, az uyku, hastalık, alkol, yoğun gün) ve isteğe bağlı ilaç kullanımı bilgisi.</p>
 <h4>Toplama yöntemi</h4><p>Uygulamaya senin girdiğin bilgiler; izin verdiğinde iPhone'da Apple Sağlık'tan (HealthKit), Android'de Health Connect'ten okunan EKG, nabız ve kalp hızı değişkenliği ölçümleri; PulseLens Galaxy Watch uygulamasının saatten telefonuna gönderdiği EKG kayıtları; seçtiğin dosyalar. Veriler otomatik yollarla, cihazının içinde işlenir.</p>
-<h4>Amaç</h4><p>Stres ve kalp hızı değişkenliği analizini yapmak, sonuçları yaşına ve kendi geçmişine göre yorumlamak, geçmiş ölçümlerini göstermek. Veriler reklam, pazarlama ya da profil çıkarma için kullanılmaz ve satılmaz.</p>
+<h4>Amaç</h4><p>Stres ve kalp hızı değişkenliği analizini yapmak, sonuçları yaşına ve kendi geçmişine göre yorumlamak, geçmiş ölçümlerini göstermek. Sağlık verilerin ve profilin reklam, pazarlama ya da profil çıkarma için kullanılmaz ve satılmaz.</p>
 <h4>Hukuki sebep</h4><p>Sağlık verilerin KVKK m.6 uyarınca açık rızana dayanılarak; profil bilgilerin, uygulamanın sunduğu hizmetin yerine getirilmesi için gerekli olması nedeniyle (m.5/2-c) işlenir. Açık rıza vermezsen uygulamayı yine kullanabilirsin; o zaman hiçbir ölçüm saklanmaz.</p>
-<h4>Aktarım</h4><p>Ölçümlerin ve profilin cihazından çıkmaz: geliştiriciye, üçüncü kişilere veya yurt dışına aktarılmaz. Uygulamada sunucu, hesap, reklam ya da analitik aracı yoktur ve analiz için internete bağlanılmaz. Apple Sağlık'a ya da Health Connect'e veri yazılmaz. Web sürümünü tarayıcıda açtığında sayfa GitHub Pages'ten (GitHub, ABD) yüklenir; GitHub bu sırada IP adresi gibi teknik erişim bilgilerini kendi politikasına göre işleyebilir. Ölçümlerin bu sırada gönderilmez.</p>
+<h4>Aktarım</h4><p>Ölçümlerin ve profilin cihazından çıkmaz: geliştiriciye, üçüncü kişilere veya yurt dışına aktarılmaz. Uygulamada sunucu, hesap ya da analitik aracı yoktur ve analiz için internete bağlanılmaz. Telefon uygulamasındaki reklam için aşağıdaki Reklamlar bölümüne bak. Apple Sağlık'a ya da Health Connect'e veri yazılmaz. Web sürümünü tarayıcıda açtığında sayfa GitHub Pages'ten (GitHub, ABD) yüklenir; GitHub bu sırada IP adresi gibi teknik erişim bilgilerini kendi politikasına göre işleyebilir. Ölçümlerin bu sırada gönderilmez.</p>
+<h4>Reklamlar (yalnızca telefon uygulaması)</h4><p>Reklamı kabul edersen telefon uygulamasında Geçmiş ve Profil ekranlarının altında Google AdMob reklamı gösterilir. Ölçüm, sonuç, nefes ve kurulum ekranlarında ve web sürümünde reklam yoktur. Reklam için Google'a (Google LLC ve Google Ireland Ltd.) şu veriler gider: IP adresi ve buradan çıkarılan kaba konum, reklam kimliği (Android reklam kimliği; iPhone'da yalnızca izin verirsen), cihaz ve uygulama bilgisi, gösterilen ve tıklanan reklamlar, çökme ve performans bilgisi. Amaç reklam göstermek, gösterimi ölçmek ve sahtekârlığı önlemektir; kişiselleştirilmiş reklamı seçtiysen reklamlar ilgi alanlarına göre de seçilebilir. 18 yaşından küçüklere kişiselleştirilmiş reklam gösterilmez. Sağlık verilerin, sonuçların, etiketlerin, profilin ve Apple Sağlık ya da Health Connect'ten okunan hiçbir veri reklam ağına gönderilmez ve reklam seçmek için kullanılmaz. Bu aktarım ve kişiselleştirme açık rızana dayanır (KVKK m.5/1, yurt dışına aktarım için m.9); veriler ABD dahil yurt dışındaki Google sunucularında Google'ın gizlilik politikasına göre işlenir ve saklanır. Rıza vermezsen reklam gösterilmez ve uygulama aynı şekilde çalışır. Tercihini Profil › Reklam tercihi bölümünden istediğin zaman değiştirebilir ya da geri çekebilirsin.</p>
 <h4>Saklama ve güvenlik</h4><p>Telefon uygulamasında veriler yalnızca bu cihazda şifreli tutulur (Android: cihaz donanım anahtarıyla AES-256; iPhone: Veri Koruması) ve cihaz yedeklerine dahil edilmez. Web sürümünde tarayıcının bu cihazdaki yerel deposunda tutulur. Son 60 analiz saklanır, eskileri kendiliğinden silinir. Rızanı geri çektiğinde ya da uygulamayı sildiğinde tüm veriler silinir.</p>
 <h4>Hakların (KVKK m.11)</h4><p>Verilerinin işlenip işlenmediğini öğrenme, bilgi isteme, amacını öğrenme, aktarıldığı kişileri bilme, eksik veya yanlış işlenmişse düzeltilmesini, silinmesini isteme, otomatik analiz sonucuna itiraz etme ve zarara uğrarsan giderilmesini talep etme haklarına sahipsin. Görüntüleme, düzeltme, dışa aktarma ve silme işlemlerini Profil › Gizlilik ve verilerim bölümünden kendin yapabilirsin. Diğer taleplerini yukarıdaki e-posta adresine yazılı olarak iletebilirsin; en geç 30 gün içinde ücretsiz yanıtlanır. Kişisel Verileri Koruma Kurulu'na şikâyette bulunma hakkın saklıdır.</p>
 <h4>Tıbbi cihaz değildir</h4><p>PulseLens bir iyi oluş ve stres farkındalığı aracıdır. Hastalık aramaz, teşhis koymaz ve tedavi kararı için kullanılmaz. 13 yaşından küçükler için değildir.</p>`}
@@ -1235,7 +1297,7 @@ function onbStep(n){if(n==4&&$('#pSave'))$('#pSave').textContent=canStore()?'Kay
 function onbOpen(step=1){$('#aydinlatma').innerHTML=aydinlatmaHTML();const p=profile();Object.assign(PF,{sex:p.sex??null,ex:p.ex??null,med:p.med??null,watch:p.watch??null});
  $('#pBy').value=p.by||'';$('#pSave').textContent=canStore()?'Kaydet ve başla':'Kaydetmeden başla';$$('#onb .seg').forEach(g=>g.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',PF[g.dataset.k]===b.dataset.v)));
  $('#onb').classList.add('on');onbStep(step)}
-function onbClose(){$('#onb').classList.remove('on');if(S.res)renderResult();renderPrivacy();renderNoWatch()}
+function onbClose(){$('#onb').classList.remove('on');if(S.res)renderResult();renderPrivacy();renderNoWatch();if(AD&&!adChoice())adAsk()}
 $('#onb').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)onbStep(+g.dataset.go);
  const c=e.target.closest('.seg .chip');if(c){const k=c.parentElement.dataset.k;PF[k]=PF[k]===c.dataset.v?null:c.dataset.v;c.parentElement.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',PF[k]===b.dataset.v))}});
 $('#rz').onchange=e=>{$('#rzOk').disabled=!e.target.checked};
@@ -1262,19 +1324,24 @@ function renderPrivacy(){const c=$('#privacy');if(!c)return;const p=profile(),k=
   ${k?.health?'':`<button class="hrow mrow" id="pvConsent"><span>Açık rıza ver ve kaydetmeyi aç</span>${CH}</button>`}
   <button class="hrow mrow" id="pvExport"><span>Verilerimi dışa aktar (JSON)</span>${CH}</button>
   <button class="hrow mrow" id="pvLegal"><span>Aydınlatma metni (KVKK)</span>${CH}</button></div>
+ ${AD?`<h3 class="sub">Reklamlar</h3>
+ <div class="card hl2 menu">
+  <button class="hrow mrow" id="pvAds"><span>Reklam tercihi</span><b class="mute">${{npa:'Kişiselleştirilmemiş',pers:ADS.ready&&ADS.npa?'Kişiselleştirilmemiş (izin yok)':'Kişiselleştirilmiş',off:'Kapalı'}[adChoice()?.mode]||'Seçilmedi'}</b></button>
+  ${ADS.priv?`<button class="hrow mrow" id="pvAdPriv"><span>Google gizlilik seçenekleri</span>${CH}</button>`:''}
+  <a class="hrow mrow" id="pvAdReport" style="color:inherit;text-decoration:none" href="mailto:${VS.eposta}?subject=${encodeURIComponent('PulseLens uygunsuz reklam bildirimi')}"><span>Uygunsuz bir reklamı bildir</span>${CH}</a></div>`:''}
  <h3 class="sub">Dil</h3>
  <div class="card hl2 menu"><button class="hrow mrow" id="pvLang"><span>Türkçe</span><b class="mute">English'e geç</b></button></div>
  `;
  $('#wipeBox').innerHTML='<button class="btn danger" id="pvWipe">Rızamı geri çek ve tüm verilerimi sil</button>';
- $('#pvEdit').onclick=()=>onbOpen(3);$('#pvLang').onclick=()=>setLang(document.documentElement.lang==='en'?'tr':'en');$('#pvLegal').onclick=()=>onbOpen(1);if($('#pvConsent'))$('#pvConsent').onclick=()=>onbOpen(2);
+ $('#pvEdit').onclick=()=>onbOpen(3);$('#pvLang').onclick=()=>setLang(document.documentElement.lang==='en'?'tr':'en');$('#pvLegal').onclick=()=>onbOpen(1);if($('#pvConsent'))$('#pvConsent').onclick=()=>onbOpen(2);if($('#pvAds'))$('#pvAds').onclick=adAsk;if($('#pvAdPriv'))$('#pvAdPriv').onclick=()=>AD.call('showPrivacyOptionsForm').catch(e=>console.warn('ad privacy',e));
  $('#pvExport').onclick=()=>copy(JSON.stringify({profil:profile(),riza:consent(),analizler:load(),kisisel_nabiz_tabani:baseLoad()},null,1),'Verilerin');
  $('#pvWipe').onclick=async e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Emin misin? Tüm veriler kalıcı olarak silinecek';return}
-  await ST.wipe();MEMPROF=null;S.res=null;S.watch=null;$('#result').hidden=true;$('#empty').hidden=false;renderHist();renderPrivacy();toast('Tüm verilerin silindi');onbOpen(1)}}
+  await ST.wipe();if(AD)adStop();MEMPROF=null;S.res=null;S.watch=null;$('#result').hidden=true;$('#empty').hidden=false;renderHist();renderPrivacy();toast('Tüm verilerin silindi');onbOpen(1)}}
 (async()=>{await ST.init();
  try{const f=+ST.get('pulselens.fs');if(f>0){S.fs=f;fsUI()}}catch(e){}
- homeTexts();go('analiz');renderHist();renderPrivacy();if(!consent())onbOpen(1);
+ homeTexts();go('analiz');renderHist();renderPrivacy();if(!consent())onbOpen(1);else if(AD){if(!adChoice())adAsk();else adStart()}
  if(RH){setTimeout(()=>watchRefresh(true),300);setTimeout(()=>passiveSync(false),900)}})();
-window.__pulselens={ST,consent,profile,S,analyze,sqiECG,score,hrvScore,hrvBaseline,combine,confidence,hints,passiveDigest,analyzeHR,synth,parseCSV,parseWFDB,hrv,detectR,bandpass,windowsHR,parseWatchCSV,parseAppleECG,mlAssess,hrSummary,rrSession,baseLoad,passiveSync,passState:()=>PASS};
+window.__pulselens={ST,consent,profile,S,analyze,sqiECG,score,hrvScore,hrvBaseline,combine,confidence,hints,passiveDigest,analyzeHR,synth,parseCSV,parseWFDB,hrv,detectR,bandpass,windowsHR,parseWatchCSV,parseAppleECG,mlAssess,hrSummary,rrSession,baseLoad,passiveSync,passState:()=>PASS,adState:()=>({on:!!AD,ready:ADS.ready,shown:ADS.shown,loaded:ADS.loaded,npa:ADS.npa,h:ADS.h,choice:adChoice()})};
 }
 </script>
 </body>

@@ -132,12 +132,29 @@ MOCK = r"""
     getEcg: o => { const e = cfg.ecgs.find(x => x.meta.id === o.id); return {...e.meta, samples: e.b64, format: 'float32le'} },
     startWatchMeasurement: () => ({}), getWatches: () => ({watches: []}), deleteEcg: () => ({deleted: true}),
   };
+  // AdMob (only when cfg.ads is set): records every call with its arguments so the test can check
+  // that no health data ever reaches the ad plugin.
+  const ad = cfg.ads, adCalls = [];
+  let att = 'notDetermined';
+  const adReply = {
+    initialize: () => ({}), showBanner: () => ({}), hideBanner: () => ({}), resumeBanner: () => ({}), removeBanner: () => ({}),
+    requestConsentInfo: () => ({status: 'NOT_REQUIRED', canRequestAds: true, privacyOptionsRequirementStatus: 'NOT_REQUIRED'}),
+    showConsentForm: () => ({status: 'OBTAINED', canRequestAds: true, privacyOptionsRequirementStatus: 'REQUIRED'}),
+    trackingAuthorizationStatus: () => ({status: att}),
+    requestTrackingAuthorization: () => { att = ad.att; return {} },
+    showPrivacyOptionsForm: () => ({}),
+  };
+  window.__mock.adCalls = adCalls;
+  const headers = [{name: 'PulseLensHealth', methods: Object.keys(reply).map(name => ({name, rtype: 'promise'}))}];
+  if (ad) headers.push({name: 'AdMob', methods: Object.keys(adReply).map(name => ({name, rtype: 'promise'}))});
   window.Capacitor = {
     isNativePlatform: () => true, getPlatform: () => cfg.os,
-    PluginHeaders: [{name: 'PulseLensHealth', methods: Object.keys(reply).map(name => ({name, rtype: 'promise'}))}],
-    nativePromise: (p, m, o) => { calls.push(m); return new Promise((res, rej) => setTimeout(() => {
+    PluginHeaders: headers,
+    nativePromise: (p, m, o) => {
+      if (p === 'AdMob') { adCalls.push({m, o: o || {}}); return new Promise(res => setTimeout(() => res(adReply[m] ? adReply[m](o || {}) : {}), 10)) }
+      calls.push(m); return new Promise((res, rej) => setTimeout(() => {
       try { res(reply[m](o || {})) } catch (e) { rej(e) } }, 20)) },
-    nativeCallback: (p, m, o, cb) => { H.push({ev: o.eventName, cb}); return String(H.length) },
+    nativeCallback: (p, m, o, cb) => { if (p === 'AdMob') adCalls.push({m: 'addListener', o}); H.push({ev: o.eventName, cb}); return String(H.length) },
   };
 }
 """
@@ -159,6 +176,86 @@ def passive_checks(page, prefix, kind, base_key):
           rest_typ=p['rest']['typ'], hrv_typ=p['hrv']['typ'], kind=p['kind'])
     check(prefix + 'passive_calibration_baseline', p['baseline'].get(base_key, 0) >= 20, baseline=p['baseline'])
     return p
+
+
+AD_STATE = '() => window.__pulselens.adState()'
+AD_CALLS = '() => window.__mock.adCalls.map(c => c.m)'
+# Every key the app may ever send to the ad plugin. Anything else (a measurement, a profile field) fails the test.
+AD_KEYS = {'adId', 'adSize', 'position', 'margin', 'npa', 'isTesting', 'maxAdContentRating', 'tagForUnderAgeOfConsent', 'eventName'}
+
+
+def ad_calls(page, name):
+    return [c for c in page.evaluate('() => window.__mock.adCalls') if c['m'] == name]
+
+
+def ads_checks(br, base, os_name, choice, att, by, prefix):
+    """Ad module: asked after setup, shown only on History and Profile, never with health data."""
+    now = int(time.time() * 1000)
+    cfg = {"os": os_name, "granted": True, "passive": watchsim.passive(now, kind="sdnn" if os_name == 'ios' else "rmssd"), "ecgs": [], "ads": {"att": att}}
+    ctx = br.new_context(locale='tr-TR', timezone_id='UTC', viewport={'width': 412, 'height': 900})
+    page = ctx.new_page()
+    page.on('pageerror', lambda e: results.append({'test': 'js_error_ads', 'ok': False, 'err': str(e)}))
+    page.add_init_script(script=f'({MOCK})({json.dumps(cfg)})')
+    page.goto(base + '/index.html')
+    page.wait_for_function('() => window.__pulselens && document.querySelector("[data-go=\\"2\\"]")')
+    page.click('[data-go="2"]'); page.check('#rz'); page.click('#rzOk')
+    page.fill('#pBy', str(by)); page.click('[data-s="3"] [data-go="4"]'); page.click('#pSave')
+    page.wait_for_selector('#adSheet.on', timeout=10000)
+    check(prefix + 'asked_after_setup', True)
+    check(prefix + 'no_ad_before_choice', not ad_calls(page, 'showBanner') and not ad_calls(page, 'initialize'))
+    minor = time.gmtime().tm_year - by < 18
+    check(prefix + 'personalised_option_' + ('hidden_under_18' if minor else 'shown'), page.is_hidden('#adPers') == minor)
+    page.click({'npa': '#adNpa', 'pers': '#adPers' if not minor else '#adNpa', 'off': '#adOff'}[choice])
+    page.wait_for_function('() => !document.querySelector("#adSheet").classList.contains("on")')
+    if choice == 'off':
+        page.click('#nav [data-v="gecmis"]'); page.wait_for_timeout(600)
+        check(prefix + 'off_means_no_ads', not ad_calls(page, 'initialize') and not ad_calls(page, 'showBanner'), calls=page.evaluate(AD_CALLS))
+        ctx.close(); return
+    page.wait_for_function('() => window.__pulselens.adState().ready', timeout=10000)
+    # Today screen: no banner
+    page.wait_for_timeout(300)
+    check(prefix + 'no_banner_on_today', not ad_calls(page, 'showBanner'), calls=page.evaluate(AD_CALLS))
+    # a measurement on Today, then History: banner shows, with no data from the measurement
+    page.evaluate('() => window.__pulselens.analyze(window.__pulselens.synth("stress"))')
+    wait_result(page)
+    page.click('#nav [data-v="gecmis"]')
+    page.wait_for_function('() => window.__mock.adCalls.some(c => c.m === "showBanner")', timeout=10000)
+    sb = ad_calls(page, 'showBanner')[0]['o']
+    want_npa = not (choice == 'pers' and not minor and (os_name == 'android' or att == 'authorized'))
+    check(prefix + 'banner_on_history', sb.get('adSize') == 'ADAPTIVE_BANNER' and sb.get('position') == 'BOTTOM_CENTER', opts=sb)
+    check(prefix + 'test_ids_mark_testing', sb.get('isTesting') is True and sb.get('adId', '').startswith('ca-app-pub-3940256099942544/'), opts=sb)
+    check(prefix + ('non_personalised' if want_npa else 'personalised'), sb.get('npa') is want_npa, npa=sb.get('npa'))
+    asked_att = bool(ad_calls(page, 'requestTrackingAuthorization'))
+    check(prefix + 'tracking_prompt_' + ('asked' if (os_name == 'ios' and choice == 'pers' and not minor) else 'not_asked'),
+          asked_att == (os_name == 'ios' and choice == 'pers' and not minor))
+    page.evaluate('() => window.__mock.fire("bannerAdSizeChanged", {width: 412, height: 60})')
+    page.wait_for_timeout(100)
+    lay = page.evaluate('() => ({on: document.body.classList.contains("ad-on"), navBottom: getComputedStyle(document.querySelector("nav")).bottom})')
+    check(prefix + 'nav_moves_above_banner', lay['on'] and lay['navBottom'] == '60px', **lay)
+    page.screenshot(path=f'{OUT}/{prefix.strip("/").replace("/", "-")}-history.png')
+    # Measure button opens the prep sheet over History: banner hides
+    page.click('#nav [data-v="olc"]')
+    page.wait_for_timeout(600)
+    prep_on = page.evaluate('() => ["#prep","#webm","#breath"].some(s => document.querySelector(s).classList.contains("on"))')
+    if prep_on:
+        check(prefix + 'banner_hidden_over_measuring', page.evaluate(AD_STATE)['shown'] is False and bool(ad_calls(page, 'hideBanner')))
+        page.evaluate('() => ["#prep","#webm","#breath"].forEach(s => document.querySelector(s).classList.remove("on"))')
+    page.click('#nav [data-v="analiz"]')
+    page.wait_for_function('() => !window.__pulselens.adState().shown', timeout=5000)
+    page.wait_for_timeout(200)
+    check(prefix + 'banner_hidden_on_today', not page.evaluate('() => document.body.classList.contains("ad-on")') and bool(ad_calls(page, 'hideBanner')))
+    page.click('#nav [data-v="bilgi"]')
+    page.wait_for_function('() => window.__mock.adCalls.some(c => c.m === "resumeBanner")', timeout=5000)
+    check(prefix + 'banner_on_profile', True)
+    check(prefix + 'profile_has_ad_rows', bool(page.query_selector('#pvAds')) and bool(page.query_selector('#pvAdReport')))
+    # nothing from health data ever reaches the ad plugin
+    allc = page.evaluate('() => window.__mock.adCalls')
+    keys = set(k for c in allc for k in c['o'].keys())
+    blob = json.dumps(allc).lower()
+    leak = [w for w in ('rmssd', 'sdnn', 'pnn50', 'ecg', 'ekg', 'stress', 'stres', 'hrv', 'heart', 'nabız', 'birth', 'by', 'sex', 'med') if w in keys or ('"' + w) in blob]
+    check(prefix + 'no_health_data_to_ads', keys <= AD_KEYS and not leak, keys=sorted(keys), leak=leak)
+    check(prefix + 'ad_content_rating_general', any(c['o'].get('maxAdContentRating') == 'General' for c in ad_calls(page, 'initialize')))
+    ctx.close()
 
 
 def run():
@@ -242,6 +339,14 @@ def run():
             if c is g_ok:
                 check('android/ecg_uses_personal_normal_from_all_day_data', bool(r) and r.get('personal') is True, personal=r and r.get('personal'))
         ctx.close()
+
+        # ---------------- 4. ads (AdMob mock): choice, placement, no health data
+        ads_checks(br, base, 'android', 'npa', 'denied', 1995, 'ads/android_npa/')
+        ads_checks(br, base, 'android', 'pers', 'denied', 1995, 'ads/android_pers/')
+        ads_checks(br, base, 'ios', 'pers', 'authorized', 1995, 'ads/ios_pers_allowed/')
+        ads_checks(br, base, 'ios', 'pers', 'denied', 1995, 'ads/ios_pers_denied/')
+        ads_checks(br, base, 'ios', 'pers', 'authorized', time.gmtime().tm_year - 16, 'ads/ios_under18/')
+        ads_checks(br, base, 'android', 'off', 'denied', 1995, 'ads/android_off/')
         br.close()
 
     bad_js = [r for r in results if r['test'].startswith('js_error')]

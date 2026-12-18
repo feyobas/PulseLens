@@ -52,5 +52,18 @@
 	<string>PulseLens only reads health data and never writes anything to Apple Health. / PulseLens sağlık verilerini yalnızca okur, Apple Sağlık'a hiçbir şey yazmaz.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>PulseLens reads the ECGs, heart rate, resting heart rate and heart rate variability your Apple Watch records to show your stress level. Everything stays on this iPhone. / PulseLens, stres seviyeni göstermek için Apple Watch'un kaydettiği EKG, nabız, dinlenik nabız ve kalp hızı değişkenliğini okur. Hepsi bu iPhone'da kalır.</string>
+	<key>GADApplicationIdentifier</key>
+	<string>ca-app-pub-3940256099942544~1458002511</string>
+	<key>GADDelayAppMeasurementInit</key>
+	<true/>
+	<key>NSUserTrackingUsageDescription</key>
+	<string>Only asked if you chose personalised ads in PulseLens. Allowing lets Google choose ads by your interests. Your health data is never used for ads. / Yalnızca PulseLens'te kişiselleştirilmiş reklamı seçtiysen sorulur. İzin verirsen Google reklamları ilgi alanlarına göre seçer. Sağlık verilerin reklam için hiç kullanılmaz.</string>
+	<key>SKAdNetworkItems</key>
+	<array>
+		<dict>
+			<key>SKAdNetworkIdentifier</key>
+			<string>cstr6suwn9.skadnetwork</string>
+		</dict>
+	</array>
 </dict>
 </plist>

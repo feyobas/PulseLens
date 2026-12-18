@@ -26,7 +26,7 @@ Saatinden stres seviyen
 
 **Tanıtım metni** (170 karakter, inceleme gerektirmeden değiştirilebilir)
 ```
-Apple Watch EKG'n ve nabzınla stres seviyeni sakin, biraz gergin ya da gergin olarak gör. Kendi normalinle kıyasla. Hesap yok, veriler iPhone'unda kalır.
+Apple Watch EKG'n ve nabzınla stres seviyeni sakin, biraz gergin ya da gergin olarak gör. Kendi normalinle kıyasla. Hesap yok, sağlık verilerin iPhone'unda kalır.
 ```
 
 **Açıklama**
@@ -51,7 +51,8 @@ UZMAN GÖRÜNÜMÜ
 • SDNN, RMSSD, pNN50, LF/HF ve toplam güç gibi HRV göstergeleri ve sinyal grafiği.
 
 GİZLİLİK
-• Hesap yok, reklam yok, sunucu yok. Sağlık verilerin yalnızca iPhone'unda işlenir ve hiçbir yere gönderilmez. PulseLens Sağlık'a veri yazmaz, yalnızca okur.
+• Hesap yok, sunucu yok. Sağlık verilerin yalnızca iPhone'unda işlenir ve hiçbir yere gönderilmez. PulseLens Sağlık'a veri yazmaz, yalnızca okur.
+• Uygulamada Geçmiş ve Profil ekranlarının altında küçük bir reklam şeridi olabilir. Ölçüm ve sonuç ekranlarında reklam yok. Reklamı kişiselleştirmeden görmeyi ya da hiç görmemeyi sen seçersin; reklam ağı sağlık verilerini hiç görmez.
 
 ÖNEMLİ
 PulseLens bir iyi oluş ve stres farkındalığı uygulamasıdır. Tıbbi cihaz değildir, hastalık aramaz, teşhis koymaz ve tedavi önermez. Sağlığınla ilgili bir endişen varsa bir sağlık profesyoneline danış.
@@ -69,7 +70,7 @@ stres,hrv,nabız,kalp hızı,ekg,apple watch,nefes,rahatlama,iyi oluş,dinlenik 
 
 **Promotional text**
 ```
-See your stress level from your Apple Watch ECG and heart rate as calm, a bit tense or tense. Compare with your own normal. No account; data stays on your iPhone.
+See your stress level from your Apple Watch ECG and heart rate as calm, a bit tense or tense. Compare with your own normal. No account; your health data stays on your iPhone.
 ```
 
 **Description**
@@ -94,7 +95,8 @@ EXPERT VIEW
 • HRV measures such as SDNN, RMSSD, pNN50, LF/HF and total power, and the signal chart.
 
 PRIVACY
-• No account, no ads, no server. Your health data is processed only on your iPhone and is never sent anywhere. PulseLens only reads from Health and never writes to it.
+• No account, no server. Your health data is processed only on your iPhone and is never sent anywhere. PulseLens only reads from Health and never writes to it.
+• A small ad banner may appear at the bottom of the History and Profile screens. There are no ads on the measurement and result screens. You choose non-personalised ads or no ads at all; the ad network never sees your health data.
 
 IMPORTANT
 PulseLens is a wellbeing and stress awareness app. It is not a medical device, does not look for any disease, does not diagnose and does not suggest treatment. If you are worried about your health, talk to a healthcare professional.
@@ -110,14 +112,29 @@ stress,hrv,heart rate,ecg,apple watch,breathing,relax,wellbeing,resting heart ra
 
 ## 2. Uygulama Gizliliği (App Privacy)
 
-- **Veri toplanıyor mu?** → **Hayır, bu uygulamadan veri toplamıyoruz** ("Data Not Collected").
-  Apple'ın tanımında "toplama", verinin cihazdan çıkıp geliştiriciye ya da üçüncü kişiye gitmesidir. PulseLens'te sunucu, analiz aracı, reklam ve çökme raporu servisi yok; sağlık verileri yalnızca iPhone'da işleniyor.
-- Gizlilik politikası adresi yukarıda.
+> **Reklamlı sürümden itibaren geçerli.** 1.0.23 (17) ve öncesi reklamsız: o sürüm için cevap "Data Not Collected" olarak kalır. Reklamlı ilk derlemeyi incelemeye göndermeden önce bu bölümü App Store Connect'te güncelle. Uygulama Gizliliği uygulamanın tamamı için tek form; güncel sürüm reklamlı olunca cevaplar bunlar olmalı.
 
-> İleride çökme raporu, analiz ya da bulut yedeği eklenirse bu cevap ve gizlilik politikası birlikte değişmeli.
+Sağlık verileri (EKG, nabız, HRV), profil ve ölçümler hâlâ cihazdan çıkmıyor; aşağıdaki veriler yalnızca **Google Mobile Ads SDK** (AdMob) üzerinden, reklam gösterilirken Google'a gider. Kullanıcı "Reklam istemiyorum" derse SDK hiç başlatılmaz.
+
+**Veri toplanıyor mu?** → **Evet**. Seçilecek türler (Google'ın AdMob için Apple gizlilik rehberine göre):
+
+| Veri türü | Amaç | Kimliğe bağlı mı | İzleme (tracking) için mi |
+|---|---|---|---|
+| Kimlik › **Cihaz kimliği** (IDFA, yalnızca izin verilirse) | Üçüncü taraf reklam, Analiz | Hayır | **Evet** |
+| Kullanım verisi › **Reklam verisi** | Üçüncü taraf reklam, Analiz | Hayır | **Evet** |
+| Kullanım verisi › **Ürün etkileşimi** | Üçüncü taraf reklam, Analiz | Hayır | Hayır |
+| Konum › **Yaklaşık konum** (IP'den) | Üçüncü taraf reklam, Analiz | Hayır | Hayır |
+| Tanılama › **Çökme verisi**, **Performans verisi**, **Diğer tanılama verisi** | Üçüncü taraf reklam, Analiz | Hayır | Hayır |
+
+- "İzleme" cevabı Evet olduğu için uygulama **ATT** (izleme izni) sorar; yalnızca kullanıcı kişiselleştirilmiş reklamı seçtiyse ve yalnızca iOS'ta. İzin verilmezse reklamlar kişiselleştirilmeden gösterilir. İzin metni `Info.plist` › `NSUserTrackingUsageDescription`.
+- **Sağlık ve Fitness** veri türü **seçilmez**: HealthKit verisi uygulamadan çıkmıyor ve reklam ağına hiç verilmiyor (Apple yönergesi 5.1.3).
+- Hesap olmadığı için "kimliğe bağlı" cevaplarının hepsi Hayır.
+- Göndermeden önce Google'ın güncel "Apple App Store privacy details" sayfasına bir kez bak; Google SDK sürümüyle listeyi değiştirebilir.
 
 ## 3. Yaş derecelendirmesi
 Anketteki her içerik sorusuna (şiddet, cinsellik, küfür, kumar, uyuşturucu, korku) **Yok**.
+- **Reklam (Advertising) sorusu:** 1.0.23 (17) için **Hayır** olarak kaldı (o derlemede reklam yok). Reklamlı ilk sürümü incelemeye gönderirken **Evet** yap.
+- Reklamlar yaş derecesine uygun tutulur: kod AdMob'a en düşük içerik düzeyini (**G, genel izleyici**) istiyor. AdMob panelinde de hassas kategorileri kapat (kontrol listesine bak). Kullanıcı uygunsuz bir reklamı Profil › Gizlilik › "Uygunsuz bir reklamı bildir" ile e-postayla bildirebilir (yönerge 2.5.18).
 - "Tıbbi ya da tedavi bilgisi" sorusu: **Yok**. Uygulama tıbbi bilgi ya da tedavi önerisi vermiyor; nefes egzersizi ve genel iyi oluş önerileri bu kapsamda değil.
 - Kullanıcı tarafından oluşturulan içerik, sınırsız web erişimi: **Hayır**.
 - Beklenen sonuç: **4+**.
@@ -126,7 +143,8 @@ Anketteki her içerik sorusuna (şiddet, cinsellik, küfür, kumar, uyuşturucu,
 - Yetenek (capability): HealthKit açık (`App.entitlements`). Klinik kayıtlar (Clinical Health Records) ve arka plan teslimi **kapalı**.
 - İzin metni (`Info.plist`, `NSHealthShareUsageDescription`), TR ve EN birlikte:
   *PulseLens reads the ECGs, heart rate, resting heart rate and heart rate variability your Apple Watch records to show your stress level. Everything stays on this iPhone.* / *PulseLens, stres seviyeni göstermek için Apple Watch'un kaydettiği EKG, nabız, dinlenik nabız ve kalp hızı değişkenliğini okur. Hepsi bu iPhone'da kalır.*
-- Uygulama Sağlık'a yazmadığı için `NSHealthUpdateUsageDescription` kaldırıldı.
+- Uygulama Sağlık'a yazmıyor. App Store Connect HealthKit uygulamalarında `NSHealthUpdateUsageDescription` istediği için bu anahtar "yalnızca okur, yazmaz" metniyle duruyor.
+- HealthKit verisi reklamda kullanılmaz ve reklam ağına gitmez. Reklam kodu ölçüm verisine hiç dokunmuyor; bunu web testi her derlemede denetliyor.
 - `UIRequiredDeviceCapabilities` içinde `healthkit` var: HealthKit olmayan cihazlar (iPad gibi) uygulamayı göremez. Hedef cihaz yalnızca iPhone.
 
 ## 5. İnceleme notları (App Review Information › Notes)
@@ -137,7 +155,9 @@ PulseLens is a wellbeing and stress awareness app. It is not a medical device an
 
 No account or sign-in. All data stays on the device; there is no server.
 
-HealthKit: the app only READS electrocardiograms, heart rate, resting heart rate and heart rate variability (SDNN) to compute a stress level (calm / a bit tense / tense) compared with the user's own normal. It never writes to Health. The data is not used for advertising and is not shared.
+HealthKit: the app only READS electrocardiograms, heart rate, resting heart rate and heart rate variability (SDNN) to compute a stress level (calm / a bit tense / tense) compared with the user's own normal. It never writes to Health. HealthKit data is never used for advertising and is never shared with the ad network or anyone else.
+
+Ads: a Google AdMob banner is shown only at the bottom of the History and Profile screens, never on measurement, result or breathing screens. After setup the user chooses non-personalised ads, personalised ads, or no ads at all; this can be changed in Profile > Privacy > Ad choice. The App Tracking Transparency prompt is shown only if the user picks personalised ads. Ads are limited to general-audience content, and Profile > Privacy has "Report an inappropriate ad".
 
 How to review without an Apple Watch: during setup, answer the watch question with "I don't have one". The Today screen then offers "Sample measurement" (a full result from a built-in sample) and the breathing exercise. With an Apple Watch: take an ECG with the watch's ECG app, open PulseLens, tap "Get ECGs" and allow Health access.
 

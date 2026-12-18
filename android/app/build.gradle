@@ -11,6 +11,9 @@ android {
         // (same numbers as the GitHub release v1.0.N and the TestFlight build).
         versionCode((System.getenv("PULSELENS_VERSION_CODE") ?: "1") as int)
         versionName(System.getenv("PULSELENS_VERSION_NAME") ?: "1.0")
+        // AdMob app ID. Google's sample (test) ID until the real one from the AdMob console is put here
+        // or given as ADMOB_APP_ID_ANDROID in CI. The real ID must be set before a store release.
+        manifestPlaceholders = [admobAppId: System.getenv("ADMOB_APP_ID_ANDROID") ?: "ca-app-pub-3940256099942544~3347511713"]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
