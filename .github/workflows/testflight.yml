@@ -167,7 +167,39 @@ jobs:
           grep -qiE "agreement" "$L" && echo "::error::Apple'ın güncel sözleşmesi kabul edilmemiş. developer.apple.com > Account sayfasındaki sözleşmeyi hesap sahibi kabul etmeli."
           grep -qiE "bundle version must be higher|CFBundleVersion.*(already|previous)" "$L" && echo "::error::Bu yapı numarası daha önce yüklenmiş. İş akışını yeniden çalıştır (yeni numara alır)."
           grep -qiE "not authorized|forbidden|insufficient|status code 40[13]" "$L" && echo "::error::API anahtarının yetkisi yetmiyor. Anahtarı Admin rolüyle oluştur (rehbere bak)."
+          grep -qiE "Error Downloading App Information" "$L" && echo "::error::Apple uygulama bilgisini veremedi: App Store Connect'te com.feyobas.pulselens paket kimliğiyle bir uygulama kaydı olmalı ve API anahtarı o ekibe ait olmalı. Aşağıdaki 'Apple hesabını kontrol et' adımına bak."
+          echo "--- Apple dağıtım günlüğü (yalnız hata satırları)"
+          find /var/folders -name 'IDEDistribution*.log' -path '*xcdistributionlogs*' 2>/dev/null | while read f; do
+            grep -iE "error|fail|denied|not found|no app|record" "$f" | grep -viE "bearer|authorization|token" | tail -40
+          done
           exit 1
+
+      - name: Apple hesabını kontrol et
+        # On a failed upload, show what the API key can see (app records and bundle IDs), never the key itself.
+        if: failure() && env.SIGN == 'yes' && env.KEYFILE != ''
+        run: |
+          python3 -m pip install --quiet --break-system-packages pyjwt cryptography >/dev/null 2>&1 || python3 -m pip install --quiet pyjwt cryptography >/dev/null
+          python3 - <<'PY'
+          import os, time, json, urllib.request, urllib.error, jwt
+          key = open(os.environ["KEYFILE"]).read()
+          tok = jwt.encode({"iss": os.environ["ASC_ISSUER_ID"], "iat": int(time.time()), "exp": int(time.time()) + 600, "aud": "appstoreconnect-v1"},
+                           key, algorithm="ES256", headers={"kid": os.environ["ASC_KEY_ID"], "typ": "JWT"})
+          def get(path):
+              req = urllib.request.Request("https://api.appstoreconnect.apple.com" + path, headers={"Authorization": "Bearer " + tok})
+              try:
+                  return json.load(urllib.request.urlopen(req, timeout=30))
+              except urllib.error.HTTPError as e:
+                  body = e.read().decode(errors="replace")
+                  print(f"{path}: HTTP {e.code} {body[:400]}"); return None
+          apps = get("/v1/apps?limit=50&fields[apps]=name,bundleId,sku")
+          if apps is not None:
+              print("Uygulama kayıtları:", [(a["attributes"]["name"], a["attributes"]["bundleId"]) for a in apps["data"]] or "YOK")
+          bids = get("/v1/bundleIds?limit=50&fields[bundleIds]=identifier,name,platform&include=bundleIdCapabilities")
+          if bids is not None:
+              print("Paket kimlikleri:", [(b["attributes"]["identifier"], b["attributes"]["platform"]) for b in bids["data"]] or "YOK")
+              caps = [c["attributes"].get("capabilityType") for c in bids.get("included", [])]
+              print("Yetenekler:", caps)
+          PY
 
       - name: Summary
         if: env.SIGN == 'yes'
