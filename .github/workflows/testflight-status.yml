@@ -1,0 +1,36 @@
+name: TestFlight yapı durumu (geçici)
+# Temporary: polls App Store Connect until the latest PulseLens builds finish processing. Branch-only, deleted afterwards.
+on:
+  push:
+    branches: [claude/testflight-status-check]
+permissions:
+  contents: read
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      ASC_KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
+    steps:
+      - run: python3 -m pip install --quiet pyjwt cryptography
+      - shell: python3 {0}
+        run: |
+          import os, time, json, urllib.request, jwt
+          key = os.environ["ASC_KEY"].replace("\r", "")
+          kid = os.environ["ASC_KEY_ID"].strip(); iss = os.environ["ASC_ISSUER_ID"].strip()
+          def get(path):
+              t = jwt.encode({"iss": iss, "iat": int(time.time()), "exp": int(time.time()) + 600, "aud": "appstoreconnect-v1"},
+                             key, algorithm="ES256", headers={"kid": kid, "typ": "JWT"})
+              req = urllib.request.Request("https://api.appstoreconnect.apple.com" + path, headers={"Authorization": "Bearer " + t})
+              return json.load(urllib.request.urlopen(req, timeout=30))
+          app = get("/v1/apps?filter[bundleId]=com.feyobas.pulselens")["data"][0]["id"]
+          for i in range(80):
+              b = get(f"/v1/builds?filter[app]={app}&sort=-uploadedDate&limit=5&include=preReleaseVersion&fields[builds]=version,processingState,uploadedDate,usesNonExemptEncryption&fields[preReleaseVersions]=version")
+              vers = {v["id"]: v["attributes"]["version"] for v in b.get("included", [])}
+              rows = [(vers.get(x["relationships"]["preReleaseVersion"]["data"]["id"], "?"), x["attributes"]["version"], x["attributes"]["processingState"], x["attributes"].get("usesNonExemptEncryption")) for x in b["data"]]
+              print(time.strftime("%H:%M:%S"), rows, flush=True)
+              if rows and all(r[2] != "PROCESSING" for r in rows):
+                  break
+              time.sleep(30)
