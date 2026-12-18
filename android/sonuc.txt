@@ -1,0 +1,24 @@
+PLUGIN: ["PulseLensHealth","CapacitorCookies","WebView","CapacitorHttp"]
+JS_HATALARI: []
+KURULUM: kapandi
+KART: Your Galaxy Watch measurements
+
+Measure with the PulseLens ECG app on your watch; the recording arrives on your phone by itself.
+
+Refresh list
+Dec 6, 05:46 AM
+Analyse
+Galaxy Watch (test) · 30 s
+SONUC: {"ad":"Galaxy Watch ECG · Dec 6, 05:46 AM","fs":500,"atim":41,"nabiz":83,"rmssd":32,"stres":51,"mod":"genel","kural":56}
+HATA: 
+JS_HATALARI: []
+SIFRELI_DEPO: {"sifreli_dosya":true,"riza":true,"profil":"{\"by\":1995,\"sex\":\"m\"}","analiz_sayisi":1}
+total 24
+drwx------ 2 u0_a192 u0_a192 4096 2026-12-18 19:40 ecg
+-rw------- 1 u0_a192 u0_a192   24 2026-12-18 19:40 profileInstalled
+-rw------- 1 u0_a192 u0_a192 1367 2026-12-18 19:40 state.enc
+state.enc sifreli (duz metin yok)
+12-18 19:40:55.131  4019  4019 I Capacitor/Console: File:  - Line 333 - Msg: undefined
+12-18 19:40:56.300  4019  4019 I Capacitor/Console: File:  - Line 333 - Msg: undefined
+12-18 19:40:58.573  4019  4019 I Capacitor/Console: File:  - Line 333 - Msg: undefined
+SMOKE_OK=1
