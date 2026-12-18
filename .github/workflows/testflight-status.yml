@@ -89,6 +89,14 @@ jobs:
               print("İÇ grup buildleri:", [(x["attributes"]["version"], x["attributes"]["processingState"], x["attributes"]["usesNonExemptEncryption"]) for x in bl])
               ts = get(f"/v1/betaGroups/{g['id']}/betaTesters?fields[betaTesters]=state,inviteType")["data"]
               print("İÇ grup testçileri:", [x["attributes"] for x in ts])
+          u0 = get("/v1/users?limit=5&fields[users]=username,roles")["data"]
+          for g in get(f"/v1/betaGroups?filter[app]={app}&filter[isInternalGroup]=true")["data"]:
+              for x in get(f"/v1/betaGroups/{g['id']}/betaTesters?fields[betaTesters]=email,state")["data"]:
+                  em = (x["attributes"].get("email") or "").lower()
+                  print("İÇ testçi e-postası hesap Apple ID'si ile aynı mı:", any(em == (u["attributes"].get("username") or "").lower() for u in u0), "| alan adı:", em.split("@")[-1])
+                  st, r = send("POST", "/v1/betaTesterInvitations", {"data": {"type": "betaTesterInvitations", "relationships": {
+                      "app": {"data": {"type": "apps", "id": app}}, "betaTester": {"data": {"type": "betaTesters", "id": x["id"]}}}}})
+                  print("İÇ davet yeniden gönderildi:", st, r if st >= 300 else "")
           bd = get("/v1/builds?filter[app]=%s&filter[version]=17&include=buildBetaDetail" % app)
           print("İÇ build 17 durum:", [i["attributes"] for i in bd.get("included", [])])
           user = get("/v1/users?limit=5&fields[users]=firstName,lastName,username,roles")["data"][0]["attributes"]
