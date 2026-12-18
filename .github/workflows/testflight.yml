@@ -65,7 +65,7 @@ jobs:
           if [ -n "$missing" ]; then
             echo "SIGN=no" >> $GITHUB_ENV
             echo "::notice::Apple anahtarları eksik:$missing. İmzasız derleme yapılıyor, TestFlight'a gönderilmeyecek. Kurulum: docs/ios-testflight.md"
-          elif [ "${{ github.event_name }}" = "push" ]; then
+          elif [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" != "refs/heads/claude/project-thread-8otbpw" ]; then
             echo "SIGN=no" >> $GITHUB_ENV
             echo "::notice::Kod gönderiminde yalnızca derleme kontrol edilir. TestFlight'a gönderim: Actions > iOS TestFlight > Run workflow, ya da main'deki her APK sürümünden sonra otomatik."
           else
@@ -128,10 +128,13 @@ jobs:
         run: |
           set -o pipefail
           cd ios/App
+          # Archive with a local (ad-hoc) signature: automatic signing would want an iOS Development profile,
+          # which Apple only issues once a device is registered. The ad-hoc signature keeps the entitlements;
+          # the upload step re-signs with the App Store distribution certificate (cloud-managed, no device needed).
           xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/PulseLens.xcarchive" \
-            -allowProvisioningUpdates -authenticationKeyPath "$KEYFILE" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            PROVISIONING_PROFILE_SPECIFIER= PROVISIONING_PROFILE= \
             MARKETING_VERSION="$MARKETING_VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             archive 2>&1 | tee "$RUNNER_TEMP/build.log" | grep -E "error:|\*\* ARCHIVE" || true
           grep -q "ARCHIVE SUCCEEDED" "$RUNNER_TEMP/build.log" || { tail -80 "$RUNNER_TEMP/build.log"; exit 1; }
