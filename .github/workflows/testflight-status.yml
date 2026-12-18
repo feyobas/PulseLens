@@ -13,6 +13,16 @@ jobs:
       ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
       ASC_KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
+      SEAL_PUB: |
+          -----BEGIN PUBLIC KEY-----
+          MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAhY3jkDHHG25AQIe4vSGk
+          puLIwJnynQ48/xywx++NvZ3vOU+Ll4LdCA6rePcqfhsNYNa9mSgYJkvTFoezmwP1
+          EdDfGiFgDtYO8FlrrjhiZ+iEsuNkcCeJEIpLUzHDWEUQBfowGv1n69nelotor/0K
+          t2pSUVjAi6AHzQtCsOuRc+VsQfLjWHrve0RZt4KBatRhL+UBDeIzQ58QPPWlAFGk
+          FCR2AoMwdOTpubtx0xymEaYlGUrGzpCp6GzFG1RqIBhjFKI3WzEp7Ca4iNVIr0eZ
+          ikHhvE03mZQCNeJb3ifV6QHoZ2gu2kE0YzDYzksIi2T1/bWrgwDQYFJ3gr5fA+Pp
+          BQIDAQAB
+          -----END PUBLIC KEY-----
     steps:
       - run: python3 -m pip install --quiet pyjwt cryptography
       - shell: python3 {0}
@@ -26,48 +36,81 @@ jobs:
               req = urllib.request.Request("https://api.appstoreconnect.apple.com" + path, headers={"Authorization": "Bearer " + t})
               return json.load(urllib.request.urlopen(req, timeout=30))
           app = get("/v1/apps?filter[bundleId]=com.feyobas.pulselens")["data"][0]["id"]
+          import urllib.error, subprocess
           def send(method, path, body):
               t = jwt.encode({"iss": iss, "iat": int(time.time()), "exp": int(time.time()) + 600, "aud": "appstoreconnect-v1"},
                              key, algorithm="ES256", headers={"kid": kid, "typ": "JWT"})
               req = urllib.request.Request("https://api.appstoreconnect.apple.com" + path, data=json.dumps(body).encode(), method=method,
                                            headers={"Authorization": "Bearer " + t, "Content-Type": "application/json"})
               try:
-                  r = urllib.request.urlopen(req, timeout=30); return r.status, ""
+                  r = urllib.request.urlopen(req, timeout=30); txt = r.read().decode(); return r.status, (json.loads(txt) if txt else {})
               except urllib.error.HTTPError as e:
-                  return e.code, e.read().decode(errors="replace")[:600]
-          import urllib.error
-          builds = get(f"/v1/builds?filter[app]={app}&limit=10&include=buildBetaDetail&fields[builds]=version,processingState,usesNonExemptEncryption,expired,buildBetaDetail")
-          detail = {d["id"]: d["attributes"] for d in builds.get("included", [])}
-          bmap = {}
-          for x in builds["data"]:
-              did = ((x.get("relationships") or {}).get("buildBetaDetail") or {}).get("data", {}).get("id")
-              bmap[x["attributes"]["version"]] = x["id"]
-              print("build", x["attributes"]["version"], x["attributes"]["processingState"], "encryption:", x["attributes"].get("usesNonExemptEncryption"),
-                    "expired:", x["attributes"].get("expired"), "beta:", detail.get(did))
-          groups = get(f"/v1/betaGroups?filter[app]={app}&fields[betaGroups]=name,isInternalGroup,hasAccessToAllBuilds,publicLinkEnabled")
-          users = get("/v1/users?limit=10&fields[users]=roles,username")["data"]
-          print("App Store Connect kullanıcı sayısı:", len(users), "rolleri:", [u["attributes"].get("roles") for u in users])
-          for g in groups["data"]:
-              a = g["attributes"]; gid = g["id"]
-              testers = get(f"/v1/betaGroups/{gid}/betaTesters?limit=50&fields[betaTesters]=inviteType,state")["data"]
-              gb = get(f"/v1/betaGroups/{gid}/builds?limit=20&fields[builds]=version")["data"]
-              print("grup", a["name"], "internal:", a.get("isInternalGroup"), "tümYapılar:", a.get("hasAccessToAllBuilds"),
-                    "test eden sayısı:", len(testers), [t["attributes"] for t in testers], "yapılar:", [b["attributes"]["version"] for b in gb])
-              if a.get("isInternalGroup") and a["name"].lower() == "pulselens":
-                  have = {b["attributes"]["version"] for b in gb}
-                  for v in ("17", "14"):
-                      if v in bmap and v not in have:
-                          print("yapı", v, "gruba ekleniyor:", send("POST", f"/v1/betaGroups/{gid}/relationships/builds", {"data": [{"type": "builds", "id": bmap[v]}]}))
-                  for t in get(f"/v1/betaGroups/{gid}/betaTesters?limit=50&fields[betaTesters]=state")["data"]:
-                      print("davet yeniden gönderiliyor:", send("POST", "/v1/betaTesterInvitations",
-                            {"data": {"type": "betaTesterInvitations", "relationships": {
-                                "app": {"data": {"type": "apps", "id": app}},
-                                "betaTester": {"data": {"type": "betaTesters", "id": t["id"]}}}}}))
-                  if not testers and len(users) == 1:
-                      email = users[0]["attributes"]["username"]
-                      print("hesap sahibi gruba test eden olarak ekleniyor:", send("POST", "/v1/betaTesters",
-                            {"data": {"type": "betaTesters", "attributes": {"email": email},
-                                      "relationships": {"betaGroups": {"data": [{"type": "betaGroups", "id": gid}]}}}}))
-                  gb = get(f"/v1/betaGroups/{gid}/builds?limit=20&fields[builds]=version")["data"]
-                  testers = get(f"/v1/betaGroups/{gid}/betaTesters?limit=50&fields[betaTesters]=inviteType,state")["data"]
-                  print("sonra: yapılar", [b["attributes"]["version"] for b in gb], "test eden sayısı", len(testers), [t["attributes"] for t in testers])
+                  return e.code, e.read().decode(errors="replace")[:800]
+          def seal(text):
+              # The repo is public: the public link is encrypted for the maintainer, never printed in the clear.
+              open("/tmp/pub.pem", "w").write(os.environ["SEAL_PUB"])
+              r = subprocess.run(["openssl", "pkeyutl", "-encrypt", "-pubin", "-inkey", "/tmp/pub.pem", "-pkeyopt", "rsa_padding_mode:oaep"],
+                                 input=text.encode(), capture_output=True)
+              import base64; return base64.b64encode(r.stdout).decode()
+          user = get("/v1/users?limit=5&fields[users]=firstName,lastName,username,roles")["data"][0]["attributes"]
+          # build 17
+          b = get(f"/v1/builds?filter[app]={app}&filter[version]=17&fields[builds]=version,processingState")["data"]
+          bid = b[0]["id"]; print("yapı 17:", b[0]["attributes"]["processingState"])
+          # external group with a public link, capped at 10 testers
+          groups = get(f"/v1/betaGroups?filter[app]={app}&fields[betaGroups]=name,isInternalGroup,publicLinkEnabled,publicLinkLimit,publicLink")["data"]
+          g = next((x for x in groups if not x["attributes"]["isInternalGroup"]), None)
+          if g is None:
+              st, r = send("POST", "/v1/betaGroups", {"data": {"type": "betaGroups", "attributes": {"name": "Herkese açık", "publicLinkEnabled": True,
+                  "publicLinkLimitEnabled": True, "publicLinkLimit": 10, "feedbackEnabled": True},
+                  "relationships": {"app": {"data": {"type": "apps", "id": app}}}}})
+              print("dış grup oluşturuldu:", st, "" if st < 300 else r)
+              g = r["data"] if st < 300 else None
+          gid = g["id"]
+          # beta app information (Turkish)
+          locs = get(f"/v1/betaAppLocalizations?filter[app]={app}")["data"]
+          print("mevcut test bilgisi dilleri:", [l["attributes"]["locale"] for l in locs])
+          attrs = {"description": "PulseLens, Apple Watch'un kaydettiği EKG, nabız ve kalp hızı değişkenliğinden stres seviyeni sakin, biraz gergin ya da gergin olarak gösterir ve kendi normalinle karşılaştırır. Hesap yok, veriler iPhone'unda kalır. İyi oluş uygulamasıdır, tıbbi cihaz değildir.",
+                   "feedbackEmail": user["username"], "privacyPolicyUrl": "https://feyobas.github.io/PulseLens/gizlilik.html",
+                   "marketingUrl": "https://feyobas.github.io/PulseLens/"}
+          tr = next((l for l in locs if l["attributes"]["locale"].startswith("tr")), None)
+          if tr:
+              st, r = send("PATCH", f"/v1/betaAppLocalizations/{tr['id']}", {"data": {"type": "betaAppLocalizations", "id": tr["id"], "attributes": attrs}})
+          else:
+              st, r = send("POST", "/v1/betaAppLocalizations", {"data": {"type": "betaAppLocalizations", "attributes": dict(attrs, locale="tr"),
+                  "relationships": {"app": {"data": {"type": "apps", "id": app}}}}})
+          print("test bilgisi (tr):", st, "" if st < 300 else r)
+          # beta app review contact (phone stays whatever the owner typed in App Store Connect)
+          rd = get(f"/v1/apps/{app}/betaAppReviewDetail")["data"]
+          have_phone = bool(rd["attributes"].get("contactPhone"))
+          st, r = send("PATCH", f"/v1/betaAppReviewDetails/{rd['id']}", {"data": {"type": "betaAppReviewDetails", "id": rd["id"], "attributes": {
+              "contactFirstName": user.get("firstName"), "contactLastName": user.get("lastName"), "contactEmail": user["username"],
+              "demoAccountRequired": False,
+              "notes": "PulseLens is a wellness and stress-awareness app. It only reads ECG, heart rate, resting heart rate and HRV from Apple Health (read-only, nothing is written). There is no account or login and no server; data stays on the device. It is not a medical device and makes no diagnostic claims."}}})
+          print("inceleme iletişim bilgisi:", st, "" if st < 300 else r, "| telefon girili:", have_phone)
+          # what to test for build 17
+          bl = get(f"/v1/builds/{bid}/betaBuildLocalizations")["data"]
+          wt = "İlk test sürümü. Apple Watch'ta EKG uygulamasıyla 30 saniyelik ölçüm al, PulseLens'te Sağlık izinlerini ver ve stres seviyesinin, gün boyu kartının ve haftalık özetin doğru göründüğünü kontrol et."
+          trb = next((l for l in bl if l["attributes"]["locale"].startswith("tr")), None)
+          if trb:
+              st, r = send("PATCH", f"/v1/betaBuildLocalizations/{trb['id']}", {"data": {"type": "betaBuildLocalizations", "id": trb["id"], "attributes": {"whatsNew": wt}}})
+          else:
+              st, r = send("POST", "/v1/betaBuildLocalizations", {"data": {"type": "betaBuildLocalizations", "attributes": {"locale": "tr", "whatsNew": wt},
+                  "relationships": {"build": {"data": {"type": "builds", "id": bid}}}}})
+          print("ne test edilecek:", st, "" if st < 300 else r)
+          gb = [x["id"] for x in get(f"/v1/betaGroups/{gid}/builds?limit=20")["data"]]
+          if bid not in gb:
+              st, r = send("POST", f"/v1/betaGroups/{gid}/relationships/builds", {"data": [{"type": "builds", "id": bid}]})
+              print("yapı 17 dış gruba:", st, "" if st < 300 else r)
+          subs = get(f"/v1/betaAppReviewSubmissions?filter[build]={bid}")["data"]
+          if subs:
+              print("inceleme durumu:", subs[0]["attributes"])
+          elif have_phone:
+              st, r = send("POST", "/v1/betaAppReviewSubmissions", {"data": {"type": "betaAppReviewSubmissions",
+                  "relationships": {"build": {"data": {"type": "builds", "id": bid}}}}})
+              print("incelemeye gönderim:", st, r if st >= 300 else r["data"]["attributes"])
+          else:
+              print("incelemeye gönderilmedi: iletişim telefonu eksik")
+          g2 = get(f"/v1/betaGroups/{gid}")["data"]["attributes"]
+          print("grup:", g2["name"], "bağlantı açık:", g2.get("publicLinkEnabled"), "sınır:", g2.get("publicLinkLimit"))
+          if g2.get("publicLink"):
+              print("SEALED_LINK", seal(g2["publicLink"]))
