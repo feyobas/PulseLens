@@ -26,11 +26,20 @@ jobs:
               req = urllib.request.Request("https://api.appstoreconnect.apple.com" + path, headers={"Authorization": "Bearer " + t})
               return json.load(urllib.request.urlopen(req, timeout=30))
           app = get("/v1/apps?filter[bundleId]=com.feyobas.pulselens")["data"][0]["id"]
+          def uploads():
+              for path in (f"/v1/apps/{app}/buildUploads?limit=10", f"/v1/buildUploads?filter[app]={app}&limit=10"):
+                  try:
+                      d = get(path)
+                      return [{k: v for k, v in (u.get("attributes") or {}).items() if k in ("cfBundleShortVersionString", "cfBundleVersion", "state", "uploadedDate", "createdDate")} for u in d["data"]]
+                  except Exception as e:
+                      print(path, "->", getattr(e, "code", e))
+              return None
           for i in range(80):
-              b = get(f"/v1/builds?filter[app]={app}&sort=-uploadedDate&limit=5&include=preReleaseVersion&fields[builds]=version,processingState,uploadedDate,usesNonExemptEncryption,preReleaseVersion&fields[preReleaseVersions]=version")
-              vers = {v["id"]: v["attributes"]["version"] for v in b.get("included", [])}
-              rows = [(vers.get(((x.get("relationships") or {}).get("preReleaseVersion") or {}).get("data", {}).get("id"), "?"), x["attributes"]["version"], x["attributes"]["processingState"], x["attributes"].get("usesNonExemptEncryption")) for x in b["data"]]
-              print(time.strftime("%H:%M:%S"), rows, flush=True)
-              if rows and all(r[2] != "PROCESSING" for r in rows):
+              b = get(f"/v1/builds?filter[app]={app}&sort=-uploadedDate&limit=5&fields[builds]=version,processingState,uploadedDate,usesNonExemptEncryption")
+              rows = [(x["attributes"]["version"], x["attributes"]["processingState"], x["attributes"].get("usesNonExemptEncryption")) for x in b["data"]]
+              up = uploads()
+              print(time.strftime("%H:%M:%S"), "builds:", rows, "| uploads:", json.dumps(up, ensure_ascii=False), flush=True)
+              busy = any(r[1] == "PROCESSING" for r in rows) or len(rows) < 2 or (up is not None and "PROCESS" in json.dumps(up).upper())
+              if not busy:
                   break
               time.sleep(30)
