@@ -68,6 +68,11 @@ jobs:
                   tryget("infoLoc", f"/v1/appInfos/{i['id']}/appInfoLocalizations")
           tryget("sürümler", f"/v1/apps/{app}/appStoreVersions?fields[appStoreVersions]=versionString,appStoreState,platform")
           tryget("fiyat", f"/v1/apps/{app}/appPriceSchedule")
+          if infos:
+              iid = infos["data"][0]["id"]
+              st, r = send("PATCH", f"/v1/appInfos/{iid}", {"data": {"type": "appInfos", "id": iid, "relationships": {
+                  "primaryCategory": {"data": {"type": "appCategories", "id": "HEALTH_AND_FITNESS"}}}}})
+              print("TANI kategori ayarı:", st, r if st >= 300 else "Sağlık ve Fitness")
           rdd = get(f"/v1/apps/{app}/betaAppReviewDetail")["data"]["attributes"]
           print("TANI reviewDetail", {k: (bool(v) if k.startswith("contact") or k in ("notes", "demoAccountName", "demoAccountPassword") else v) for k, v in rdd.items()})
           tryget("buildDetay", "/v1/builds?filter[app]=%s&filter[version]=17&fields[builds]=version,usesNonExemptEncryption,minOsVersion,expired,processingState,buildAudienceType" % app)
