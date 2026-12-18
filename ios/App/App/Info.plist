@@ -48,6 +48,8 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>PulseLens only reads health data and never writes anything to Apple Health. / PulseLens sağlık verilerini yalnızca okur, Apple Sağlık'a hiçbir şey yazmaz.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>PulseLens reads the ECGs, heart rate, resting heart rate and heart rate variability your Apple Watch records to show your stress level. Everything stays on this iPhone. / PulseLens, stres seviyeni göstermek için Apple Watch'un kaydettiği EKG, nabız, dinlenik nabız ve kalp hızı değişkenliğini okur. Hepsi bu iPhone'da kalır.</string>
 </dict>
