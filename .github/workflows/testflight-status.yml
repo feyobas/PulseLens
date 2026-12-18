@@ -82,10 +82,12 @@ jobs:
           # beta app review contact (phone stays whatever the owner typed in App Store Connect)
           rd = get(f"/v1/apps/{app}/betaAppReviewDetail")["data"]
           have_phone = bool(rd["attributes"].get("contactPhone"))
-          st, r = send("PATCH", f"/v1/betaAppReviewDetails/{rd['id']}", {"data": {"type": "betaAppReviewDetails", "id": rd["id"], "attributes": {
-              "contactFirstName": user.get("firstName"), "contactLastName": user.get("lastName"), "contactEmail": user["username"],
-              "demoAccountRequired": False,
-              "notes": "PulseLens is a wellness and stress-awareness app. It only reads ECG, heart rate, resting heart rate and HRV from Apple Health (read-only, nothing is written). There is no account or login and no server; data stays on the device. It is not a medical device and makes no diagnostic claims."}}})
+          ra = rd["attributes"]
+          print("iletişim alanları dolu mu:", {k: bool(ra.get(k)) for k in ("contactFirstName", "contactLastName", "contactPhone", "contactEmail")}, "demo hesap:", ra.get("demoAccountRequired"))
+          patch = {"notes": "PulseLens is a wellness and stress-awareness app. It only reads ECG, heart rate, resting heart rate and HRV from Apple Health (read-only, nothing is written). There is no account or login and no server; data stays on the device. It is not a medical device and makes no diagnostic claims."}
+          if not ra.get("demoAccountRequired"):
+              patch["demoAccountRequired"] = False
+          st, r = send("PATCH", f"/v1/betaAppReviewDetails/{rd['id']}", {"data": {"type": "betaAppReviewDetails", "id": rd["id"], "attributes": patch}}) if have_phone else (0, "telefon yok, değiştirilmedi")
           print("inceleme iletişim bilgisi:", st, "" if st < 300 else r, "| telefon girili:", have_phone)
           # what to test for build 17
           bl = get(f"/v1/builds/{bid}/betaBuildLocalizations")["data"]
