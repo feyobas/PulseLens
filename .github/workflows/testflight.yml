@@ -32,7 +32,9 @@ jobs:
   ios:
     name: iOS derle ve TestFlight'a gönder
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
-    runs-on: macos-15-intel   # TEMP test: arm64 macOS runners were not being assigned
+    # Intel image: in Dec 2026 GitHub's arm64 macOS runners were often never assigned ("not acquired"), Intel ones started at once.
+    # macos-15-intel is GitHub's last Intel image; switch back to macos-15 when it is retired.
+    runs-on: macos-15-intel
     timeout-minutes: 60
     env:
       ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
@@ -65,7 +67,7 @@ jobs:
           if [ -n "$missing" ]; then
             echo "SIGN=no" >> $GITHUB_ENV
             echo "::notice::Apple anahtarları eksik:$missing. İmzasız derleme yapılıyor, TestFlight'a gönderilmeyecek. Kurulum: docs/ios-testflight.md"
-          elif [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" != "refs/heads/claude/project-thread-8otbpw" ]; then
+          elif [ "${{ github.event_name }}" = "push" ]; then
             echo "SIGN=no" >> $GITHUB_ENV
             echo "::notice::Kod gönderiminde yalnızca derleme kontrol edilir. TestFlight'a gönderim: Actions > iOS TestFlight > Run workflow, ya da main'deki her APK sürümünden sonra otomatik."
           else
