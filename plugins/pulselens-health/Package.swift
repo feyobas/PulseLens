@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "PulselensHealth",
-    platforms: [.iOS(.v14)],
+    platforms: [.iOS(.v15)],
     products: [
         .library(name: "PulselensHealth", targets: ["PulseLensHealthPlugin"])
     ],
