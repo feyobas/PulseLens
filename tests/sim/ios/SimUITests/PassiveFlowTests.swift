@@ -102,6 +102,12 @@ final class PassiveFlowTests: XCTestCase {
         XCTAssertTrue(reveal(app, agree)); agree.tap()
         let skip = web.buttons["Şimdilik atla"]
         XCTAssertTrue(reveal(app, skip)); skip.tap()
+        // The ad choice comes right after setup; this test is about Health, so answer "no ads".
+        let noAds = web.buttons["Reklam istemiyorum"]
+        if noAds.waitForExistence(timeout: 8) {
+            shot(app, "ios-2b-reklam-secimi")
+            if reveal(app, noAds, timeout: 2) { noAds.tap() }
+        }
         let ask = web.buttons["İzin ver"]
         XCTAssertTrue(reveal(app, ask, timeout: 30), "all-day card did not ask for Health access")
         shot(app, "ios-3-gun-boyu-izin-karti")

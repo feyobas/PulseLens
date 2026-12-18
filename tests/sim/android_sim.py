@@ -220,7 +220,7 @@ def main():
     shot('1-acilis')
     pg = Page()
     pg.connect()
-    pg.ev("""(()=>{const q=s=>document.querySelector(s);q('[data-go="2"]').click();q('#rz').click();q('#rzOk').click();q('#pBy').value='1995';q('[data-k=sex] [data-v=m]').click();q('#pSkip').click();return 1})()""")
+    pg.ev("""(()=>{const q=s=>document.querySelector(s);q('[data-go="2"]').click();q('#rz').click();q('#rzOk').click();q('#pBy').value='1995';q('[data-k=sex] [data-v=m]').click();q('#pSkip').click();if(q('#adSheet')&&q('#adSheet').classList.contains('on'))q('#adOff').click();return 1})()""")
     ask = pg.wait("document.querySelector('#pAsk')&&!document.querySelector('#passCard').hidden", 30)
     check('all_day_card/asks_for_health_connect_permission', bool(ask), card=pg.ev("(document.querySelector('#passCard')||{}).innerText"))
     shot('2-gun-boyu-izin-karti')
