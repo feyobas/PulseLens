@@ -103,6 +103,8 @@ jobs:
                   print("İÇ son durum:", [y["attributes"] for y in get(f"/v1/betaGroups/{g['id']}/betaTesters?fields[betaTesters]=state,inviteType")["data"]])
           bd = get("/v1/builds?filter[app]=%s&filter[version]=17&include=buildBetaDetail" % app)
           print("İÇ build 17 durum:", [i["attributes"] for i in bd.get("included", [])])
+          for g in get(f"/v1/betaGroups?filter[app]={app}&filter[isInternalGroup]=false&fields[betaGroups]=name,publicLinkEnabled")["data"]:
+              print("DIŞ grup:", g["attributes"]["name"], "buildleri:", [x["attributes"]["version"] for x in get(f"/v1/betaGroups/{g['id']}/builds?fields[builds]=version")["data"]])
           user = get("/v1/users?limit=5&fields[users]=firstName,lastName,username,roles")["data"][0]["attributes"]
           # build 17
           b = get(f"/v1/builds?filter[app]={app}&filter[version]=17&fields[builds]=version,processingState")["data"]
